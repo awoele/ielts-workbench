@@ -1,0 +1,1909 @@
+{
+  "schema_version": "catalog.v1",
+  "items": [
+    {
+      "exercise_id": "synthetic.academic.listening.part1.v1",
+      "title": "Tone-coded check-in form (synthetic demo)",
+      "exam_variant": "shared",
+      "skill": "listening",
+      "part": "1",
+      "task_type": "form_completion",
+      "difficulty": "introductory",
+      "duration_seconds": 180,
+      "question_count": 4,
+      "source_class": "synthetic",
+      "marking_mode": "objective",
+      "response_schema": {
+        "fields": [
+          {
+            "field_id": "q1",
+            "label": "1",
+            "kind": "short_text",
+            "required": true,
+            "options": []
+          },
+          {
+            "field_id": "q2",
+            "label": "2",
+            "kind": "short_text",
+            "required": true,
+            "options": []
+          },
+          {
+            "field_id": "q3",
+            "label": "3",
+            "kind": "short_text",
+            "required": true,
+            "options": []
+          },
+          {
+            "field_id": "q4",
+            "label": "4",
+            "kind": "short_text",
+            "required": true,
+            "options": []
+          }
+        ]
+      },
+      "content_blocks": [
+        {
+          "kind": "instructions",
+          "text": "This is an original audio-system demo, not an IELTS question. Enter the three-digit code in each group. Low A=1, C-sharp=2, E=3, high G=4. Groups begin with one, two, three, or four short low cue tones."
+        },
+        {
+          "kind": "prompt",
+          "text": "Complete fields 1–4 using one three-digit code for each audio group."
+        }
+      ],
+      "resources": []
+    },
+    {
+      "exercise_id": "synthetic.academic.reading.short.v1",
+      "title": "Shared gardens above the street (synthetic demo)",
+      "exam_variant": "academic",
+      "skill": "reading",
+      "part": "1",
+      "task_type": "short_answer_and_multiple_choice",
+      "difficulty": "introductory",
+      "duration_seconds": 600,
+      "question_count": 4,
+      "source_class": "synthetic",
+      "marking_mode": "objective",
+      "response_schema": {
+        "fields": [
+          {
+            "field_id": "q1",
+            "label": "1",
+            "kind": "short_text",
+            "required": true,
+            "options": []
+          },
+          {
+            "field_id": "q2",
+            "label": "2",
+            "kind": "short_text",
+            "required": true,
+            "options": []
+          },
+          {
+            "field_id": "q3",
+            "label": "3",
+            "kind": "single_choice",
+            "required": true,
+            "options": [
+              "growing vegetables",
+              "meeting neighbours",
+              "reducing maintenance",
+              "using the lift"
+            ]
+          },
+          {
+            "field_id": "q4",
+            "label": "4",
+            "kind": "single_choice",
+            "required": true,
+            "options": [
+              "solar panels",
+              "soil pumps",
+              "rainwater tanks",
+              "cooling fans"
+            ]
+          }
+        ]
+      },
+      "content_blocks": [
+        {
+          "kind": "instructions",
+          "text": "This original short passage is for testing the local workbench. It is not an IELTS question."
+        },
+        {
+          "kind": "passage",
+          "title": "Shared gardens above the street",
+          "text": "In the fictional city of Northbridge, three apartment buildings converted unused roof space into shared gardens. The first garden opened in April 2024 after residents spent six weekends carrying lightweight soil upstairs. A university team measured the roof temperature before and after planting. On sunny afternoons, the planted surface was usually four degrees cooler than the bare roof. Residents initially expected vegetables to be the main benefit, but a later survey found that most valued meeting neighbours whom they had previously only passed in the lift. Water remained the hardest problem. The buildings therefore installed tanks that collect rain from higher sections of roof. The project did not remove every maintenance cost, yet the residents voted to extend it for another two years."
+        },
+        {
+          "kind": "questions",
+          "items": [
+            "1. In which month did the first garden open?",
+            "2. How many weekends were used to carry the soil upstairs?",
+            "3. What benefit did most surveyed residents value?",
+            "4. Which system addressed the project's hardest problem?"
+          ]
+        }
+      ],
+      "resources": []
+    },
+    {
+      "exercise_id": "synthetic.academic.writing.task2.v1",
+      "title": "Public libraries and digital services (synthetic demo)",
+      "exam_variant": "academic",
+      "skill": "writing",
+      "part": "Task 2",
+      "task_type": "discussion_with_opinion",
+      "difficulty": "exam_standard",
+      "duration_seconds": 2400,
+      "question_count": 1,
+      "source_class": "synthetic",
+      "marking_mode": "coach_review",
+      "response_schema": {
+        "fields": [
+          {
+            "field_id": "essay",
+            "label": "Essay",
+            "kind": "long_text",
+            "required": true,
+            "options": []
+          }
+        ]
+      },
+      "content_blocks": [
+        {
+          "kind": "instructions",
+          "text": "This prompt was written for the local demo and is not an IELTS question. Write at least 250 words."
+        },
+        {
+          "kind": "prompt",
+          "text": "Some people think public libraries should spend most of their budgets on digital services, while others believe physical books and study spaces should remain the priority. Discuss both views and give your own opinion."
+        }
+      ],
+      "resources": []
+    },
+    {
+      "exercise_id": "synthetic.shared.speaking.part2.v1",
+      "title": "Describe a useful skill you learned (synthetic demo)",
+      "exam_variant": "shared",
+      "skill": "speaking",
+      "part": "2",
+      "task_type": "long_turn",
+      "difficulty": "exam_standard",
+      "duration_seconds": 180,
+      "question_count": 1,
+      "source_class": "synthetic",
+      "marking_mode": "coach_review",
+      "response_schema": {
+        "fields": [
+          {
+            "field_id": "notes",
+            "label": "Preparation notes",
+            "kind": "long_text",
+            "required": false,
+            "options": []
+          },
+          {
+            "field_id": "transcript",
+            "label": "Transcript or speaking notes",
+            "kind": "long_text",
+            "required": true,
+            "options": []
+          }
+        ]
+      },
+      "content_blocks": [
+        {
+          "kind": "instructions",
+          "text": "This original cue card is for local practice and is not an IELTS question. Prepare for one minute, then speak for up to two minutes."
+        },
+        {
+          "kind": "cue_card",
+          "text": "Describe a useful skill you learned from another person. You should say what the skill was, who taught you, how you practised it, and explain why it has been useful."
+        }
+      ],
+      "resources": []
+    },
+    {
+      "exercise_id": "official.ielts-org-2023.listening.form-completion.v1",
+      "title": "Official sample — Form completion",
+      "exam_variant": "shared",
+      "skill": "listening",
+      "part": "1",
+      "task_type": "form_completion",
+      "difficulty": "unspecified",
+      "duration_seconds": 600,
+      "question_count": 8,
+      "source_class": "official_sample",
+      "marking_mode": "self_review",
+      "response_schema": {
+        "fields": [
+          {
+            "field_id": "response_1",
+            "label": "Answer 1",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          },
+          {
+            "field_id": "response_2",
+            "label": "Answer 2",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          },
+          {
+            "field_id": "response_3",
+            "label": "Answer 3",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          },
+          {
+            "field_id": "response_4",
+            "label": "Answer 4",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          },
+          {
+            "field_id": "response_5",
+            "label": "Answer 5",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          },
+          {
+            "field_id": "response_6",
+            "label": "Answer 6",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          },
+          {
+            "field_id": "response_7",
+            "label": "Answer 7",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          },
+          {
+            "field_id": "response_8",
+            "label": "Answer 8",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          }
+        ]
+      },
+      "content_blocks": [],
+      "resources": [
+        {
+          "asset_id": "listening-tasks-pdf",
+          "url": "https://ielts.org/cdn/ielts-sample-tests/ielts-listening-sample-tasks-2023.pdf",
+          "media_type": "application/pdf",
+          "role": "question_document",
+          "presentation_mode": "official_new_tab",
+          "page_start": 3,
+          "page_end": 3
+        },
+        {
+          "asset_id": "listening-task-1-audio",
+          "url": "https://ielts.org/cdn/ielts-sample-tests/ielts-listening/ielts-listening-sample-task-1-form-completion.mp3",
+          "media_type": "audio/mpeg",
+          "role": "question_audio",
+          "presentation_mode": "inline_if_allowed"
+        }
+      ]
+    },
+    {
+      "exercise_id": "official.ielts-org-2023.listening.multiple-choice.v1",
+      "title": "Official sample — Multiple choice",
+      "exam_variant": "shared",
+      "skill": "listening",
+      "part": "1",
+      "task_type": "multiple_choice",
+      "difficulty": "unspecified",
+      "duration_seconds": 300,
+      "question_count": 2,
+      "source_class": "official_sample",
+      "marking_mode": "self_review",
+      "response_schema": {
+        "fields": [
+          {
+            "field_id": "response_1",
+            "label": "Answer 1",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          },
+          {
+            "field_id": "response_2",
+            "label": "Answer 2",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          }
+        ]
+      },
+      "content_blocks": [],
+      "resources": [
+        {
+          "asset_id": "listening-tasks-pdf",
+          "url": "https://ielts.org/cdn/ielts-sample-tests/ielts-listening-sample-tasks-2023.pdf",
+          "media_type": "application/pdf",
+          "role": "question_document",
+          "presentation_mode": "official_new_tab",
+          "page_start": 8,
+          "page_end": 8
+        },
+        {
+          "asset_id": "listening-task-2-audio",
+          "url": "https://ielts.org/cdn/ielts-sample-tests/ielts-listening/ielts-listening-sample-task-2-multiple-choice.mp3",
+          "media_type": "audio/mpeg",
+          "role": "question_audio",
+          "presentation_mode": "inline_if_allowed"
+        }
+      ]
+    },
+    {
+      "exercise_id": "official.ielts-org-2023.listening.short-answer.v1",
+      "title": "Official sample — Short-answer questions",
+      "exam_variant": "shared",
+      "skill": "listening",
+      "part": "2",
+      "task_type": "short_answer",
+      "difficulty": "unspecified",
+      "duration_seconds": 600,
+      "question_count": 6,
+      "source_class": "official_sample",
+      "marking_mode": "self_review",
+      "response_schema": {
+        "fields": [
+          {
+            "field_id": "response_1",
+            "label": "Answer 1",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          },
+          {
+            "field_id": "response_2",
+            "label": "Answer 2",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          },
+          {
+            "field_id": "response_3",
+            "label": "Answer 3",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          },
+          {
+            "field_id": "response_4",
+            "label": "Answer 4",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          },
+          {
+            "field_id": "response_5",
+            "label": "Answer 5",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          },
+          {
+            "field_id": "response_6",
+            "label": "Answer 6",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          }
+        ]
+      },
+      "content_blocks": [],
+      "resources": [
+        {
+          "asset_id": "listening-tasks-pdf",
+          "url": "https://ielts.org/cdn/ielts-sample-tests/ielts-listening-sample-tasks-2023.pdf",
+          "media_type": "application/pdf",
+          "role": "question_document",
+          "presentation_mode": "official_new_tab",
+          "page_start": 11,
+          "page_end": 11
+        },
+        {
+          "asset_id": "listening-task-3-audio",
+          "url": "https://ielts.org/cdn/ielts-sample-tests/ielts-listening/ielts-listening-sample-task-3-short-answer-questions.mp3",
+          "media_type": "audio/mpeg",
+          "role": "question_audio",
+          "presentation_mode": "inline_if_allowed"
+        }
+      ]
+    },
+    {
+      "exercise_id": "official.ielts-org-2023.listening.sentence-completion.v1",
+      "title": "Official sample — Sentence completion",
+      "exam_variant": "shared",
+      "skill": "listening",
+      "part": "3",
+      "task_type": "sentence_completion",
+      "difficulty": "unspecified",
+      "duration_seconds": 420,
+      "question_count": 4,
+      "source_class": "official_sample",
+      "marking_mode": "self_review",
+      "response_schema": {
+        "fields": [
+          {
+            "field_id": "response_1",
+            "label": "Answer 1",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          },
+          {
+            "field_id": "response_2",
+            "label": "Answer 2",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          },
+          {
+            "field_id": "response_3",
+            "label": "Answer 3",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          },
+          {
+            "field_id": "response_4",
+            "label": "Answer 4",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          }
+        ]
+      },
+      "content_blocks": [],
+      "resources": [
+        {
+          "asset_id": "listening-tasks-pdf",
+          "url": "https://ielts.org/cdn/ielts-sample-tests/ielts-listening-sample-tasks-2023.pdf",
+          "media_type": "application/pdf",
+          "role": "question_document",
+          "presentation_mode": "official_new_tab",
+          "page_start": 14,
+          "page_end": 14
+        },
+        {
+          "asset_id": "listening-task-4-audio",
+          "url": "https://ielts.org/cdn/ielts-sample-tests/ielts-listening/ielts-listening-sample-task-4-sentence-completion.mp3",
+          "media_type": "audio/mpeg",
+          "role": "question_audio",
+          "presentation_mode": "inline_if_allowed"
+        }
+      ]
+    },
+    {
+      "exercise_id": "official.ielts-org-2023.listening.matching-1.v1",
+      "title": "Official sample — Matching 1",
+      "exam_variant": "shared",
+      "skill": "listening",
+      "part": "3",
+      "task_type": "matching",
+      "difficulty": "unspecified",
+      "duration_seconds": 600,
+      "question_count": 5,
+      "source_class": "official_sample",
+      "marking_mode": "self_review",
+      "response_schema": {
+        "fields": [
+          {
+            "field_id": "response_1",
+            "label": "Answer 1",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          },
+          {
+            "field_id": "response_2",
+            "label": "Answer 2",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          },
+          {
+            "field_id": "response_3",
+            "label": "Answer 3",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          },
+          {
+            "field_id": "response_4",
+            "label": "Answer 4",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          },
+          {
+            "field_id": "response_5",
+            "label": "Answer 5",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          }
+        ]
+      },
+      "content_blocks": [],
+      "resources": [
+        {
+          "asset_id": "listening-tasks-pdf",
+          "url": "https://ielts.org/cdn/ielts-sample-tests/ielts-listening-sample-tasks-2023.pdf",
+          "media_type": "application/pdf",
+          "role": "question_document",
+          "presentation_mode": "official_new_tab",
+          "page_start": 18,
+          "page_end": 18
+        },
+        {
+          "asset_id": "listening-task-5-audio",
+          "url": "https://ielts.org/cdn/ielts-sample-tests/ielts-listening/ielts-listening-sample-task-5-matching.mp3",
+          "media_type": "audio/mpeg",
+          "role": "question_audio",
+          "presentation_mode": "inline_if_allowed"
+        }
+      ]
+    },
+    {
+      "exercise_id": "official.ielts-org-2023.listening.matching-2.v1",
+      "title": "Official sample — Matching 2",
+      "exam_variant": "shared",
+      "skill": "listening",
+      "part": "1",
+      "task_type": "matching",
+      "difficulty": "unspecified",
+      "duration_seconds": 480,
+      "question_count": 4,
+      "source_class": "official_sample",
+      "marking_mode": "self_review",
+      "response_schema": {
+        "fields": [
+          {
+            "field_id": "response_1",
+            "label": "Answer 1",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          },
+          {
+            "field_id": "response_2",
+            "label": "Answer 2",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          },
+          {
+            "field_id": "response_3",
+            "label": "Answer 3",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          },
+          {
+            "field_id": "response_4",
+            "label": "Answer 4",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          }
+        ]
+      },
+      "content_blocks": [],
+      "resources": [
+        {
+          "asset_id": "listening-tasks-pdf",
+          "url": "https://ielts.org/cdn/ielts-sample-tests/ielts-listening-sample-tasks-2023.pdf",
+          "media_type": "application/pdf",
+          "role": "question_document",
+          "presentation_mode": "official_new_tab",
+          "page_start": 22,
+          "page_end": 22
+        },
+        {
+          "asset_id": "listening-task-6-audio",
+          "url": "https://ielts.org/cdn/ielts-sample-tests/ielts-listening/ielts-listening-sample-task-6-matching.mp3",
+          "media_type": "audio/mpeg",
+          "role": "question_audio",
+          "presentation_mode": "inline_if_allowed"
+        }
+      ]
+    },
+    {
+      "exercise_id": "official.ielts-org-2023.listening.plan-map-diagram.v1",
+      "title": "Official sample — Plan, map or diagram labelling",
+      "exam_variant": "shared",
+      "skill": "listening",
+      "part": "2",
+      "task_type": "plan_map_diagram_labelling",
+      "difficulty": "unspecified",
+      "duration_seconds": 600,
+      "question_count": 5,
+      "source_class": "official_sample",
+      "marking_mode": "self_review",
+      "response_schema": {
+        "fields": [
+          {
+            "field_id": "response_1",
+            "label": "Answer 1",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          },
+          {
+            "field_id": "response_2",
+            "label": "Answer 2",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          },
+          {
+            "field_id": "response_3",
+            "label": "Answer 3",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          },
+          {
+            "field_id": "response_4",
+            "label": "Answer 4",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          },
+          {
+            "field_id": "response_5",
+            "label": "Answer 5",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          }
+        ]
+      },
+      "content_blocks": [],
+      "resources": [
+        {
+          "asset_id": "listening-tasks-pdf",
+          "url": "https://ielts.org/cdn/ielts-sample-tests/ielts-listening-sample-tasks-2023.pdf",
+          "media_type": "application/pdf",
+          "role": "question_document",
+          "presentation_mode": "official_new_tab",
+          "page_start": 26,
+          "page_end": 26
+        },
+        {
+          "asset_id": "listening-task-7-audio",
+          "url": "https://ielts.org/cdn/ielts-sample-tests/ielts-listening/ielts-listening-sample-task-7-plan-map-diagram-labelling.mp3",
+          "media_type": "audio/mpeg",
+          "role": "question_audio",
+          "presentation_mode": "inline_if_allowed"
+        }
+      ]
+    },
+    {
+      "exercise_id": "official.ielts-org-2023.listening.note-completion.v1",
+      "title": "Official sample — Note completion",
+      "exam_variant": "shared",
+      "skill": "listening",
+      "part": "2",
+      "task_type": "note_completion",
+      "difficulty": "unspecified",
+      "duration_seconds": 900,
+      "question_count": 10,
+      "source_class": "official_sample",
+      "marking_mode": "self_review",
+      "response_schema": {
+        "fields": [
+          {
+            "field_id": "response_1",
+            "label": "Answer 1",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          },
+          {
+            "field_id": "response_2",
+            "label": "Answer 2",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          },
+          {
+            "field_id": "response_3",
+            "label": "Answer 3",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          },
+          {
+            "field_id": "response_4",
+            "label": "Answer 4",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          },
+          {
+            "field_id": "response_5",
+            "label": "Answer 5",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          },
+          {
+            "field_id": "response_6",
+            "label": "Answer 6",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          },
+          {
+            "field_id": "response_7",
+            "label": "Answer 7",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          },
+          {
+            "field_id": "response_8",
+            "label": "Answer 8",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          },
+          {
+            "field_id": "response_9",
+            "label": "Answer 9",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          },
+          {
+            "field_id": "response_10",
+            "label": "Answer 10",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          }
+        ]
+      },
+      "content_blocks": [],
+      "resources": [
+        {
+          "asset_id": "listening-tasks-pdf",
+          "url": "https://ielts.org/cdn/ielts-sample-tests/ielts-listening-sample-tasks-2023.pdf",
+          "media_type": "application/pdf",
+          "role": "question_document",
+          "presentation_mode": "official_new_tab",
+          "page_start": 29,
+          "page_end": 30
+        },
+        {
+          "asset_id": "listening-task-8-audio",
+          "url": "https://ielts.org/cdn/ielts-sample-tests/ielts-listening/ielts-listening-sample-task-8-note-completion.mp3",
+          "media_type": "audio/mpeg",
+          "role": "question_audio",
+          "presentation_mode": "inline_if_allowed"
+        }
+      ]
+    },
+    {
+      "exercise_id": "official.ielts-org-2023.reading.matching-features.v1",
+      "title": "Official sample — Matching features",
+      "exam_variant": "academic",
+      "skill": "reading",
+      "part": "Sample",
+      "task_type": "matching_features",
+      "difficulty": "unspecified",
+      "duration_seconds": 600,
+      "question_count": 4,
+      "source_class": "official_sample",
+      "marking_mode": "self_review",
+      "response_schema": {
+        "fields": [
+          {
+            "field_id": "response_1",
+            "label": "Answer 1",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          },
+          {
+            "field_id": "response_2",
+            "label": "Answer 2",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          },
+          {
+            "field_id": "response_3",
+            "label": "Answer 3",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          },
+          {
+            "field_id": "response_4",
+            "label": "Answer 4",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          }
+        ]
+      },
+      "content_blocks": [],
+      "resources": [
+        {
+          "asset_id": "academic-reading-tasks-pdf",
+          "url": "https://ielts.org/cdn/Sample-tests/ielts-academic-reading-sample-tasks-2023.pdf",
+          "media_type": "application/pdf",
+          "role": "question_document",
+          "presentation_mode": "official_new_tab",
+          "page_start": 3,
+          "page_end": 4
+        }
+      ]
+    },
+    {
+      "exercise_id": "official.ielts-org-2023.reading.table-completion.v1",
+      "title": "Official sample — Table completion",
+      "exam_variant": "academic",
+      "skill": "reading",
+      "part": "Sample",
+      "task_type": "table_completion",
+      "difficulty": "unspecified",
+      "duration_seconds": 600,
+      "question_count": 5,
+      "source_class": "official_sample",
+      "marking_mode": "self_review",
+      "response_schema": {
+        "fields": [
+          {
+            "field_id": "response_1",
+            "label": "Answer 1",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          },
+          {
+            "field_id": "response_2",
+            "label": "Answer 2",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          },
+          {
+            "field_id": "response_3",
+            "label": "Answer 3",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          },
+          {
+            "field_id": "response_4",
+            "label": "Answer 4",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          },
+          {
+            "field_id": "response_5",
+            "label": "Answer 5",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          }
+        ]
+      },
+      "content_blocks": [],
+      "resources": [
+        {
+          "asset_id": "academic-reading-tasks-pdf",
+          "url": "https://ielts.org/cdn/Sample-tests/ielts-academic-reading-sample-tasks-2023.pdf",
+          "media_type": "application/pdf",
+          "role": "question_document",
+          "presentation_mode": "official_new_tab",
+          "page_start": 6,
+          "page_end": 7
+        }
+      ]
+    },
+    {
+      "exercise_id": "official.ielts-org-2023.reading.flow-chart-completion.v1",
+      "title": "Official sample — Flow-chart completion",
+      "exam_variant": "academic",
+      "skill": "reading",
+      "part": "Sample",
+      "task_type": "flow_chart_completion",
+      "difficulty": "unspecified",
+      "duration_seconds": 600,
+      "question_count": 3,
+      "source_class": "official_sample",
+      "marking_mode": "self_review",
+      "response_schema": {
+        "fields": [
+          {
+            "field_id": "response_1",
+            "label": "Answer 1",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          },
+          {
+            "field_id": "response_2",
+            "label": "Answer 2",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          },
+          {
+            "field_id": "response_3",
+            "label": "Answer 3",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          }
+        ]
+      },
+      "content_blocks": [],
+      "resources": [
+        {
+          "asset_id": "academic-reading-tasks-pdf",
+          "url": "https://ielts.org/cdn/Sample-tests/ielts-academic-reading-sample-tasks-2023.pdf",
+          "media_type": "application/pdf",
+          "role": "question_document",
+          "presentation_mode": "official_new_tab",
+          "page_start": 9,
+          "page_end": 10
+        }
+      ]
+    },
+    {
+      "exercise_id": "official.ielts-org-2023.reading.true-false-not-given.v1",
+      "title": "Official sample — True, False or Not Given",
+      "exam_variant": "academic",
+      "skill": "reading",
+      "part": "Sample",
+      "task_type": "identifying_information",
+      "difficulty": "unspecified",
+      "duration_seconds": 600,
+      "question_count": 3,
+      "source_class": "official_sample",
+      "marking_mode": "self_review",
+      "response_schema": {
+        "fields": [
+          {
+            "field_id": "response_1",
+            "label": "Answer 1",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          },
+          {
+            "field_id": "response_2",
+            "label": "Answer 2",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          },
+          {
+            "field_id": "response_3",
+            "label": "Answer 3",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          }
+        ]
+      },
+      "content_blocks": [],
+      "resources": [
+        {
+          "asset_id": "academic-reading-tasks-pdf",
+          "url": "https://ielts.org/cdn/Sample-tests/ielts-academic-reading-sample-tasks-2023.pdf",
+          "media_type": "application/pdf",
+          "role": "question_document",
+          "presentation_mode": "official_new_tab",
+          "page_start": 12,
+          "page_end": 13
+        }
+      ]
+    },
+    {
+      "exercise_id": "official.ielts-org-2023.reading.matching-headings.v1",
+      "title": "Official sample — Matching headings",
+      "exam_variant": "academic",
+      "skill": "reading",
+      "part": "Sample",
+      "task_type": "matching_headings",
+      "difficulty": "unspecified",
+      "duration_seconds": 900,
+      "question_count": 7,
+      "source_class": "official_sample",
+      "marking_mode": "self_review",
+      "response_schema": {
+        "fields": [
+          {
+            "field_id": "response_1",
+            "label": "Answer 1",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          },
+          {
+            "field_id": "response_2",
+            "label": "Answer 2",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          },
+          {
+            "field_id": "response_3",
+            "label": "Answer 3",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          },
+          {
+            "field_id": "response_4",
+            "label": "Answer 4",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          },
+          {
+            "field_id": "response_5",
+            "label": "Answer 5",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          },
+          {
+            "field_id": "response_6",
+            "label": "Answer 6",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          },
+          {
+            "field_id": "response_7",
+            "label": "Answer 7",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          }
+        ]
+      },
+      "content_blocks": [],
+      "resources": [
+        {
+          "asset_id": "academic-reading-tasks-pdf",
+          "url": "https://ielts.org/cdn/Sample-tests/ielts-academic-reading-sample-tasks-2023.pdf",
+          "media_type": "application/pdf",
+          "role": "question_document",
+          "presentation_mode": "official_new_tab",
+          "page_start": 15,
+          "page_end": 17
+        }
+      ]
+    },
+    {
+      "exercise_id": "official.ielts-org-2023.reading.matching-sentence-endings.v1",
+      "title": "Official sample — Matching sentence endings",
+      "exam_variant": "academic",
+      "skill": "reading",
+      "part": "Sample",
+      "task_type": "matching_sentence_endings",
+      "difficulty": "unspecified",
+      "duration_seconds": 720,
+      "question_count": 3,
+      "source_class": "official_sample",
+      "marking_mode": "self_review",
+      "response_schema": {
+        "fields": [
+          {
+            "field_id": "response_1",
+            "label": "Answer 1",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          },
+          {
+            "field_id": "response_2",
+            "label": "Answer 2",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          },
+          {
+            "field_id": "response_3",
+            "label": "Answer 3",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          }
+        ]
+      },
+      "content_blocks": [],
+      "resources": [
+        {
+          "asset_id": "academic-reading-tasks-pdf",
+          "url": "https://ielts.org/cdn/Sample-tests/ielts-academic-reading-sample-tasks-2023.pdf",
+          "media_type": "application/pdf",
+          "role": "question_document",
+          "presentation_mode": "official_new_tab",
+          "page_start": 19,
+          "page_end": 21
+        }
+      ]
+    },
+    {
+      "exercise_id": "official.ielts-org-2023.reading.multiple-choice-many.v1",
+      "title": "Official sample — Multiple choice: more than one answer",
+      "exam_variant": "academic",
+      "skill": "reading",
+      "part": "Sample",
+      "task_type": "multiple_choice",
+      "difficulty": "unspecified",
+      "duration_seconds": 600,
+      "question_count": 2,
+      "source_class": "official_sample",
+      "marking_mode": "self_review",
+      "response_schema": {
+        "fields": [
+          {
+            "field_id": "response_1",
+            "label": "Answer 1",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          },
+          {
+            "field_id": "response_2",
+            "label": "Answer 2",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          }
+        ]
+      },
+      "content_blocks": [],
+      "resources": [
+        {
+          "asset_id": "academic-reading-tasks-pdf",
+          "url": "https://ielts.org/cdn/Sample-tests/ielts-academic-reading-sample-tasks-2023.pdf",
+          "media_type": "application/pdf",
+          "role": "question_document",
+          "presentation_mode": "official_new_tab",
+          "page_start": 24,
+          "page_end": 25
+        }
+      ]
+    },
+    {
+      "exercise_id": "official.ielts-org-2023.reading.multiple-choice-one.v1",
+      "title": "Official sample — Multiple choice: one answer",
+      "exam_variant": "academic",
+      "skill": "reading",
+      "part": "Sample",
+      "task_type": "multiple_choice",
+      "difficulty": "unspecified",
+      "duration_seconds": 600,
+      "question_count": 4,
+      "source_class": "official_sample",
+      "marking_mode": "self_review",
+      "response_schema": {
+        "fields": [
+          {
+            "field_id": "response_1",
+            "label": "Answer 1",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          },
+          {
+            "field_id": "response_2",
+            "label": "Answer 2",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          },
+          {
+            "field_id": "response_3",
+            "label": "Answer 3",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          },
+          {
+            "field_id": "response_4",
+            "label": "Answer 4",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          }
+        ]
+      },
+      "content_blocks": [],
+      "resources": [
+        {
+          "asset_id": "academic-reading-tasks-pdf",
+          "url": "https://ielts.org/cdn/Sample-tests/ielts-academic-reading-sample-tasks-2023.pdf",
+          "media_type": "application/pdf",
+          "role": "question_document",
+          "presentation_mode": "official_new_tab",
+          "page_start": 27,
+          "page_end": 28
+        }
+      ]
+    },
+    {
+      "exercise_id": "official.ielts-org-2023.reading.note-completion.v1",
+      "title": "Official sample — Note completion",
+      "exam_variant": "academic",
+      "skill": "reading",
+      "part": "Sample",
+      "task_type": "note_completion",
+      "difficulty": "unspecified",
+      "duration_seconds": 900,
+      "question_count": 6,
+      "source_class": "official_sample",
+      "marking_mode": "self_review",
+      "response_schema": {
+        "fields": [
+          {
+            "field_id": "response_1",
+            "label": "Answer 1",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          },
+          {
+            "field_id": "response_2",
+            "label": "Answer 2",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          },
+          {
+            "field_id": "response_3",
+            "label": "Answer 3",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          },
+          {
+            "field_id": "response_4",
+            "label": "Answer 4",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          },
+          {
+            "field_id": "response_5",
+            "label": "Answer 5",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          },
+          {
+            "field_id": "response_6",
+            "label": "Answer 6",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          }
+        ]
+      },
+      "content_blocks": [],
+      "resources": [
+        {
+          "asset_id": "academic-reading-tasks-pdf",
+          "url": "https://ielts.org/cdn/Sample-tests/ielts-academic-reading-sample-tasks-2023.pdf",
+          "media_type": "application/pdf",
+          "role": "question_document",
+          "presentation_mode": "official_new_tab",
+          "page_start": 30,
+          "page_end": 32
+        }
+      ]
+    },
+    {
+      "exercise_id": "official.ielts-org-2023.reading.sentence-completion.v1",
+      "title": "Official sample — Sentence completion",
+      "exam_variant": "academic",
+      "skill": "reading",
+      "part": "Sample",
+      "task_type": "sentence_completion",
+      "difficulty": "unspecified",
+      "duration_seconds": 900,
+      "question_count": 5,
+      "source_class": "official_sample",
+      "marking_mode": "self_review",
+      "response_schema": {
+        "fields": [
+          {
+            "field_id": "response_1",
+            "label": "Answer 1",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          },
+          {
+            "field_id": "response_2",
+            "label": "Answer 2",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          },
+          {
+            "field_id": "response_3",
+            "label": "Answer 3",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          },
+          {
+            "field_id": "response_4",
+            "label": "Answer 4",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          },
+          {
+            "field_id": "response_5",
+            "label": "Answer 5",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          }
+        ]
+      },
+      "content_blocks": [],
+      "resources": [
+        {
+          "asset_id": "academic-reading-tasks-pdf",
+          "url": "https://ielts.org/cdn/Sample-tests/ielts-academic-reading-sample-tasks-2023.pdf",
+          "media_type": "application/pdf",
+          "role": "question_document",
+          "presentation_mode": "official_new_tab",
+          "page_start": 34,
+          "page_end": 36
+        }
+      ]
+    },
+    {
+      "exercise_id": "official.ielts-org-2023.reading.summary-from-list.v1",
+      "title": "Official sample — Summary completion from a list",
+      "exam_variant": "academic",
+      "skill": "reading",
+      "part": "Sample",
+      "task_type": "summary_completion",
+      "difficulty": "unspecified",
+      "duration_seconds": 600,
+      "question_count": 4,
+      "source_class": "official_sample",
+      "marking_mode": "self_review",
+      "response_schema": {
+        "fields": [
+          {
+            "field_id": "response_1",
+            "label": "Answer 1",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          },
+          {
+            "field_id": "response_2",
+            "label": "Answer 2",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          },
+          {
+            "field_id": "response_3",
+            "label": "Answer 3",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          },
+          {
+            "field_id": "response_4",
+            "label": "Answer 4",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          }
+        ]
+      },
+      "content_blocks": [],
+      "resources": [
+        {
+          "asset_id": "academic-reading-tasks-pdf",
+          "url": "https://ielts.org/cdn/Sample-tests/ielts-academic-reading-sample-tasks-2023.pdf",
+          "media_type": "application/pdf",
+          "role": "question_document",
+          "presentation_mode": "official_new_tab",
+          "page_start": 38,
+          "page_end": 39
+        }
+      ]
+    },
+    {
+      "exercise_id": "official.ielts-org-2023.reading.summary-from-text.v1",
+      "title": "Official sample — Summary completion from the text",
+      "exam_variant": "academic",
+      "skill": "reading",
+      "part": "Sample",
+      "task_type": "summary_completion",
+      "difficulty": "unspecified",
+      "duration_seconds": 600,
+      "question_count": 5,
+      "source_class": "official_sample",
+      "marking_mode": "self_review",
+      "response_schema": {
+        "fields": [
+          {
+            "field_id": "response_1",
+            "label": "Answer 1",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          },
+          {
+            "field_id": "response_2",
+            "label": "Answer 2",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          },
+          {
+            "field_id": "response_3",
+            "label": "Answer 3",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          },
+          {
+            "field_id": "response_4",
+            "label": "Answer 4",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          },
+          {
+            "field_id": "response_5",
+            "label": "Answer 5",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          }
+        ]
+      },
+      "content_blocks": [],
+      "resources": [
+        {
+          "asset_id": "academic-reading-tasks-pdf",
+          "url": "https://ielts.org/cdn/Sample-tests/ielts-academic-reading-sample-tasks-2023.pdf",
+          "media_type": "application/pdf",
+          "role": "question_document",
+          "presentation_mode": "official_new_tab",
+          "page_start": 41,
+          "page_end": 42
+        }
+      ]
+    },
+    {
+      "exercise_id": "official.ielts-org-2023.reading.diagram-label.v1",
+      "title": "Official sample — Diagram label completion",
+      "exam_variant": "academic",
+      "skill": "reading",
+      "part": "Sample",
+      "task_type": "diagram_label_completion",
+      "difficulty": "unspecified",
+      "duration_seconds": 600,
+      "question_count": 5,
+      "source_class": "official_sample",
+      "marking_mode": "self_review",
+      "response_schema": {
+        "fields": [
+          {
+            "field_id": "response_1",
+            "label": "Answer 1",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          },
+          {
+            "field_id": "response_2",
+            "label": "Answer 2",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          },
+          {
+            "field_id": "response_3",
+            "label": "Answer 3",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          },
+          {
+            "field_id": "response_4",
+            "label": "Answer 4",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          },
+          {
+            "field_id": "response_5",
+            "label": "Answer 5",
+            "kind": "short_text",
+            "required": false,
+            "options": []
+          }
+        ]
+      },
+      "content_blocks": [],
+      "resources": [
+        {
+          "asset_id": "academic-reading-tasks-pdf",
+          "url": "https://ielts.org/cdn/Sample-tests/ielts-academic-reading-sample-tasks-2023.pdf",
+          "media_type": "application/pdf",
+          "role": "question_document",
+          "presentation_mode": "official_new_tab",
+          "page_start": 44,
+          "page_end": 45
+        }
+      ]
+    },
+    {
+      "exercise_id": "official.ielts-org-2023.writing.task-1a.v1",
+      "title": "Official sample — Writing Task 1A",
+      "exam_variant": "academic",
+      "skill": "writing",
+      "part": "Task 1",
+      "task_type": "visual_information",
+      "difficulty": "unspecified",
+      "duration_seconds": 1200,
+      "question_count": 1,
+      "source_class": "official_sample",
+      "marking_mode": "coach_review",
+      "response_schema": {
+        "fields": [
+          {
+            "field_id": "essay",
+            "label": "Response",
+            "kind": "long_text",
+            "required": true,
+            "options": []
+          }
+        ]
+      },
+      "content_blocks": [],
+      "resources": [
+        {
+          "asset_id": "academic-writing-tasks-pdf",
+          "url": "https://ielts.org/cdn/Sample-tests/ielts-academic-writing-sample-tasks-2023.pdf",
+          "media_type": "application/pdf",
+          "role": "question_document",
+          "presentation_mode": "official_new_tab",
+          "page_start": 3,
+          "page_end": 3
+        }
+      ]
+    },
+    {
+      "exercise_id": "official.ielts-org-2023.writing.task-1b.v1",
+      "title": "Official sample — Writing Task 1B",
+      "exam_variant": "academic",
+      "skill": "writing",
+      "part": "Task 1",
+      "task_type": "visual_information",
+      "difficulty": "unspecified",
+      "duration_seconds": 1200,
+      "question_count": 1,
+      "source_class": "official_sample",
+      "marking_mode": "coach_review",
+      "response_schema": {
+        "fields": [
+          {
+            "field_id": "essay",
+            "label": "Response",
+            "kind": "long_text",
+            "required": true,
+            "options": []
+          }
+        ]
+      },
+      "content_blocks": [],
+      "resources": [
+        {
+          "asset_id": "academic-writing-tasks-pdf",
+          "url": "https://ielts.org/cdn/Sample-tests/ielts-academic-writing-sample-tasks-2023.pdf",
+          "media_type": "application/pdf",
+          "role": "question_document",
+          "presentation_mode": "official_new_tab",
+          "page_start": 4,
+          "page_end": 4
+        }
+      ]
+    },
+    {
+      "exercise_id": "official.ielts-org-2023.writing.task-1c.v1",
+      "title": "Official sample — Writing Task 1C",
+      "exam_variant": "academic",
+      "skill": "writing",
+      "part": "Task 1",
+      "task_type": "process_diagram",
+      "difficulty": "unspecified",
+      "duration_seconds": 1200,
+      "question_count": 1,
+      "source_class": "official_sample",
+      "marking_mode": "coach_review",
+      "response_schema": {
+        "fields": [
+          {
+            "field_id": "essay",
+            "label": "Response",
+            "kind": "long_text",
+            "required": true,
+            "options": []
+          }
+        ]
+      },
+      "content_blocks": [],
+      "resources": [
+        {
+          "asset_id": "academic-writing-tasks-pdf",
+          "url": "https://ielts.org/cdn/Sample-tests/ielts-academic-writing-sample-tasks-2023.pdf",
+          "media_type": "application/pdf",
+          "role": "question_document",
+          "presentation_mode": "official_new_tab",
+          "page_start": 5,
+          "page_end": 5
+        }
+      ]
+    },
+    {
+      "exercise_id": "official.ielts-org-2023.writing.task-2a.v1",
+      "title": "Official sample — Writing Task 2A",
+      "exam_variant": "academic",
+      "skill": "writing",
+      "part": "Task 2",
+      "task_type": "essay",
+      "difficulty": "unspecified",
+      "duration_seconds": 2400,
+      "question_count": 1,
+      "source_class": "official_sample",
+      "marking_mode": "coach_review",
+      "response_schema": {
+        "fields": [
+          {
+            "field_id": "essay",
+            "label": "Response",
+            "kind": "long_text",
+            "required": true,
+            "options": []
+          }
+        ]
+      },
+      "content_blocks": [],
+      "resources": [
+        {
+          "asset_id": "academic-writing-tasks-pdf",
+          "url": "https://ielts.org/cdn/Sample-tests/ielts-academic-writing-sample-tasks-2023.pdf",
+          "media_type": "application/pdf",
+          "role": "question_document",
+          "presentation_mode": "official_new_tab",
+          "page_start": 6,
+          "page_end": 6
+        }
+      ]
+    },
+    {
+      "exercise_id": "official.ielts-org-2023.writing.task-2b.v1",
+      "title": "Official sample — Writing Task 2B",
+      "exam_variant": "academic",
+      "skill": "writing",
+      "part": "Task 2",
+      "task_type": "essay",
+      "difficulty": "unspecified",
+      "duration_seconds": 2400,
+      "question_count": 1,
+      "source_class": "official_sample",
+      "marking_mode": "coach_review",
+      "response_schema": {
+        "fields": [
+          {
+            "field_id": "essay",
+            "label": "Response",
+            "kind": "long_text",
+            "required": true,
+            "options": []
+          }
+        ]
+      },
+      "content_blocks": [],
+      "resources": [
+        {
+          "asset_id": "academic-writing-tasks-pdf",
+          "url": "https://ielts.org/cdn/Sample-tests/ielts-academic-writing-sample-tasks-2023.pdf",
+          "media_type": "application/pdf",
+          "role": "question_document",
+          "presentation_mode": "official_new_tab",
+          "page_start": 7,
+          "page_end": 7
+        }
+      ]
+    },
+    {
+      "exercise_id": "official.ielts-org-2023.speaking.part-1.v1",
+      "title": "Official sample — Speaking Part 1",
+      "exam_variant": "shared",
+      "skill": "speaking",
+      "part": "1",
+      "task_type": "introduction_and_interview",
+      "difficulty": "unspecified",
+      "duration_seconds": 300,
+      "question_count": 1,
+      "source_class": "official_sample",
+      "marking_mode": "coach_review",
+      "response_schema": {
+        "fields": [
+          {
+            "field_id": "notes",
+            "label": "Preparation notes",
+            "kind": "long_text",
+            "required": false,
+            "options": []
+          },
+          {
+            "field_id": "transcript",
+            "label": "Transcript or speaking notes",
+            "kind": "long_text",
+            "required": true,
+            "options": []
+          }
+        ]
+      },
+      "content_blocks": [],
+      "resources": [
+        {
+          "asset_id": "speaking-tasks-pdf",
+          "url": "https://ielts.org/cdn/ielts-sample-tests/ielts-speaking-sample-tasks-2023.pdf",
+          "media_type": "application/pdf",
+          "role": "question_document",
+          "presentation_mode": "official_new_tab",
+          "page_start": 3,
+          "page_end": 4
+        },
+        {
+          "asset_id": "speaking-part-1-audio",
+          "url": "https://ielts.org/cdn/ielts-sample-tests/ielts-speaking/ielts-speaking-part-1-sample-recording.mp3",
+          "media_type": "audio/mpeg",
+          "role": "sample_response_audio",
+          "presentation_mode": "inline_if_allowed"
+        }
+      ]
+    },
+    {
+      "exercise_id": "official.ielts-org-2023.speaking.part-2.v1",
+      "title": "Official sample — Speaking Part 2",
+      "exam_variant": "shared",
+      "skill": "speaking",
+      "part": "2",
+      "task_type": "long_turn",
+      "difficulty": "unspecified",
+      "duration_seconds": 180,
+      "question_count": 1,
+      "source_class": "official_sample",
+      "marking_mode": "coach_review",
+      "response_schema": {
+        "fields": [
+          {
+            "field_id": "notes",
+            "label": "Preparation notes",
+            "kind": "long_text",
+            "required": false,
+            "options": []
+          },
+          {
+            "field_id": "transcript",
+            "label": "Transcript or speaking notes",
+            "kind": "long_text",
+            "required": true,
+            "options": []
+          }
+        ]
+      },
+      "content_blocks": [],
+      "resources": [
+        {
+          "asset_id": "speaking-tasks-pdf",
+          "url": "https://ielts.org/cdn/ielts-sample-tests/ielts-speaking-sample-tasks-2023.pdf",
+          "media_type": "application/pdf",
+          "role": "question_document",
+          "presentation_mode": "official_new_tab",
+          "page_start": 5,
+          "page_end": 5
+        },
+        {
+          "asset_id": "speaking-part-2-audio",
+          "url": "https://ielts.org/cdn/ielts-sample-tests/ielts-speaking/ielts-speaking-part-2-sample-recording.mp3",
+          "media_type": "audio/mpeg",
+          "role": "sample_response_audio",
+          "presentation_mode": "inline_if_allowed"
+        }
+      ]
+    },
+    {
+      "exercise_id": "official.ielts-org-2023.speaking.part-3.v1",
+      "title": "Official sample — Speaking Part 3",
+      "exam_variant": "shared",
+      "skill": "speaking",
+      "part": "3",
+      "task_type": "two_way_discussion",
+      "difficulty": "unspecified",
+      "duration_seconds": 300,
+      "question_count": 1,
+      "source_class": "official_sample",
+      "marking_mode": "coach_review",
+      "response_schema": {
+        "fields": [
+          {
+            "field_id": "notes",
+            "label": "Preparation notes",
+            "kind": "long_text",
+            "required": false,
+            "options": []
+          },
+          {
+            "field_id": "transcript",
+            "label": "Transcript or speaking notes",
+            "kind": "long_text",
+            "required": true,
+            "options": []
+          }
+        ]
+      },
+      "content_blocks": [],
+      "resources": [
+        {
+          "asset_id": "speaking-tasks-pdf",
+          "url": "https://ielts.org/cdn/ielts-sample-tests/ielts-speaking-sample-tasks-2023.pdf",
+          "media_type": "application/pdf",
+          "role": "question_document",
+          "presentation_mode": "official_new_tab",
+          "page_start": 6,
+          "page_end": 7
+        },
+        {
+          "asset_id": "speaking-part-3-audio",
+          "url": "https://ielts.org/cdn/ielts-sample-tests/ielts-speaking/ielts-speaking-part-3-sample-recording.mp3",
+          "media_type": "audio/mpeg",
+          "role": "sample_response_audio",
+          "presentation_mode": "inline_if_allowed"
+        }
+      ]
+    }
+  ]
+}

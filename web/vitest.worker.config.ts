@@ -10,6 +10,8 @@ export default defineConfig({
     }),
   ],
   test: {
+    fileParallelism: false,
     include: ["tests/worker/**/*.test.ts"],
+    maxWorkers: 1,
   },
 });

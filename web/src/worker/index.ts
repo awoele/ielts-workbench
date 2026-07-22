@@ -2,6 +2,7 @@ import { Hono } from "hono";
 
 import type { ErrorResponse, HealthResponse } from "../shared/contracts";
 import type { Env } from "./env";
+import { catalogRoutes } from "./routes/catalog";
 
 const app = new Hono<{ Bindings: Env }>();
 
@@ -16,6 +17,8 @@ app.get("/api/v1/health", (context) => {
     "Cache-Control": "no-store",
   });
 });
+
+app.route("/api/v1/catalog", catalogRoutes);
 
 app.notFound((context) => {
   const body: ErrorResponse = {

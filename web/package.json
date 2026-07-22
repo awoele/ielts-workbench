@@ -5,13 +5,14 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && node scripts/audit-dist.mjs",
     "preview": "vite preview",
     "typecheck": "tsc -b --pretty false",
     "test": "npm run test:client && npm run test:worker",
     "test:client": "vitest run --config vitest.client.config.ts",
     "test:worker": "vitest run --config vitest.worker.config.ts",
     "test:e2e": "playwright test",
+    "generate:catalog": "node scripts/build-public-catalog.mjs",
     "audit:dist": "node scripts/audit-dist.mjs"
   },
   "dependencies": {

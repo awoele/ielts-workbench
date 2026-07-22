@@ -1,0 +1,157 @@
+{
+  "schema_version": "official-public-allowlist.v1",
+  "source_catalog": {
+    "catalog_id": "ielts-org-academic-samples-2023-v1",
+    "version": "1.0.0",
+    "fingerprint": "b32dc5f7f00edabde0396688cd7c392e8e8eeed285a46675e985c52382264c9b"
+  },
+  "official_bank": {
+    "pack_id": "ielts-org-academic-samples-2023-v1",
+    "parser_id": "ielts-org-academic-2023-static-pages",
+    "parser_version": "1.0.0"
+  },
+  "synthetic_bank": {
+    "pack_id": "synthetic-four-skill-v1",
+    "parser_id": "synthetic-builder",
+    "parser_version": "1.0.0"
+  },
+  "resources": {
+    "listening-tasks-pdf": [
+      "https://ielts.org/cdn/ielts-sample-tests/ielts-listening-sample-tasks-2023.pdf",
+      "application/pdf",
+      "question_document"
+    ],
+    "listening-task-1-audio": [
+      "https://ielts.org/cdn/ielts-sample-tests/ielts-listening/ielts-listening-sample-task-1-form-completion.mp3",
+      "audio/mpeg",
+      "question_audio"
+    ],
+    "listening-task-2-audio": [
+      "https://ielts.org/cdn/ielts-sample-tests/ielts-listening/ielts-listening-sample-task-2-multiple-choice.mp3",
+      "audio/mpeg",
+      "question_audio"
+    ],
+    "listening-task-3-audio": [
+      "https://ielts.org/cdn/ielts-sample-tests/ielts-listening/ielts-listening-sample-task-3-short-answer-questions.mp3",
+      "audio/mpeg",
+      "question_audio"
+    ],
+    "listening-task-4-audio": [
+      "https://ielts.org/cdn/ielts-sample-tests/ielts-listening/ielts-listening-sample-task-4-sentence-completion.mp3",
+      "audio/mpeg",
+      "question_audio"
+    ],
+    "listening-task-5-audio": [
+      "https://ielts.org/cdn/ielts-sample-tests/ielts-listening/ielts-listening-sample-task-5-matching.mp3",
+      "audio/mpeg",
+      "question_audio"
+    ],
+    "listening-task-6-audio": [
+      "https://ielts.org/cdn/ielts-sample-tests/ielts-listening/ielts-listening-sample-task-6-matching.mp3",
+      "audio/mpeg",
+      "question_audio"
+    ],
+    "listening-task-7-audio": [
+      "https://ielts.org/cdn/ielts-sample-tests/ielts-listening/ielts-listening-sample-task-7-plan-map-diagram-labelling.mp3",
+      "audio/mpeg",
+      "question_audio"
+    ],
+    "listening-task-8-audio": [
+      "https://ielts.org/cdn/ielts-sample-tests/ielts-listening/ielts-listening-sample-task-8-note-completion.mp3",
+      "audio/mpeg",
+      "question_audio"
+    ],
+    "academic-reading-tasks-pdf": [
+      "https://ielts.org/cdn/Sample-tests/ielts-academic-reading-sample-tasks-2023.pdf",
+      "application/pdf",
+      "question_document"
+    ],
+    "academic-writing-tasks-pdf": [
+      "https://ielts.org/cdn/Sample-tests/ielts-academic-writing-sample-tasks-2023.pdf",
+      "application/pdf",
+      "question_document"
+    ],
+    "speaking-tasks-pdf": [
+      "https://ielts.org/cdn/ielts-sample-tests/ielts-speaking-sample-tasks-2023.pdf",
+      "application/pdf",
+      "question_document"
+    ],
+    "speaking-part-1-audio": [
+      "https://ielts.org/cdn/ielts-sample-tests/ielts-speaking/ielts-speaking-part-1-sample-recording.mp3",
+      "audio/mpeg",
+      "sample_response_audio"
+    ],
+    "speaking-part-2-audio": [
+      "https://ielts.org/cdn/ielts-sample-tests/ielts-speaking/ielts-speaking-part-2-sample-recording.mp3",
+      "audio/mpeg",
+      "sample_response_audio"
+    ],
+    "speaking-part-3-audio": [
+      "https://ielts.org/cdn/ielts-sample-tests/ielts-speaking/ielts-speaking-part-3-sample-recording.mp3",
+      "audio/mpeg",
+      "sample_response_audio"
+    ]
+  },
+  "exercise_resources": {
+    "official.ielts-org-2023.listening.form-completion.v1": [["listening-tasks-pdf", 3, 3], ["listening-task-1-audio"]],
+    "official.ielts-org-2023.listening.multiple-choice.v1": [["listening-tasks-pdf", 8, 8], ["listening-task-2-audio"]],
+    "official.ielts-org-2023.listening.short-answer.v1": [["listening-tasks-pdf", 11, 11], ["listening-task-3-audio"]],
+    "official.ielts-org-2023.listening.sentence-completion.v1": [["listening-tasks-pdf", 14, 14], ["listening-task-4-audio"]],
+    "official.ielts-org-2023.listening.matching-1.v1": [["listening-tasks-pdf", 18, 18], ["listening-task-5-audio"]],
+    "official.ielts-org-2023.listening.matching-2.v1": [["listening-tasks-pdf", 22, 22], ["listening-task-6-audio"]],
+    "official.ielts-org-2023.listening.plan-map-diagram.v1": [["listening-tasks-pdf", 26, 26], ["listening-task-7-audio"]],
+    "official.ielts-org-2023.listening.note-completion.v1": [["listening-tasks-pdf", 29, 30], ["listening-task-8-audio"]],
+    "official.ielts-org-2023.reading.matching-features.v1": [["academic-reading-tasks-pdf", 3, 4]],
+    "official.ielts-org-2023.reading.table-completion.v1": [["academic-reading-tasks-pdf", 6, 7]],
+    "official.ielts-org-2023.reading.flow-chart-completion.v1": [["academic-reading-tasks-pdf", 9, 10]],
+    "official.ielts-org-2023.reading.true-false-not-given.v1": [["academic-reading-tasks-pdf", 12, 13]],
+    "official.ielts-org-2023.reading.matching-headings.v1": [["academic-reading-tasks-pdf", 15, 17]],
+    "official.ielts-org-2023.reading.matching-sentence-endings.v1": [["academic-reading-tasks-pdf", 19, 21]],
+    "official.ielts-org-2023.reading.multiple-choice-many.v1": [["academic-reading-tasks-pdf", 24, 25]],
+    "official.ielts-org-2023.reading.multiple-choice-one.v1": [["academic-reading-tasks-pdf", 27, 28]],
+    "official.ielts-org-2023.reading.note-completion.v1": [["academic-reading-tasks-pdf", 30, 32]],
+    "official.ielts-org-2023.reading.sentence-completion.v1": [["academic-reading-tasks-pdf", 34, 36]],
+    "official.ielts-org-2023.reading.summary-from-list.v1": [["academic-reading-tasks-pdf", 38, 39]],
+    "official.ielts-org-2023.reading.summary-from-text.v1": [["academic-reading-tasks-pdf", 41, 42]],
+    "official.ielts-org-2023.reading.diagram-label.v1": [["academic-reading-tasks-pdf", 44, 45]],
+    "official.ielts-org-2023.writing.task-1a.v1": [["academic-writing-tasks-pdf", 3, 3]],
+    "official.ielts-org-2023.writing.task-1b.v1": [["academic-writing-tasks-pdf", 4, 4]],
+    "official.ielts-org-2023.writing.task-1c.v1": [["academic-writing-tasks-pdf", 5, 5]],
+    "official.ielts-org-2023.writing.task-2a.v1": [["academic-writing-tasks-pdf", 6, 6]],
+    "official.ielts-org-2023.writing.task-2b.v1": [["academic-writing-tasks-pdf", 7, 7]],
+    "official.ielts-org-2023.speaking.part-1.v1": [["speaking-tasks-pdf", 3, 4], ["speaking-part-1-audio"]],
+    "official.ielts-org-2023.speaking.part-2.v1": [["speaking-tasks-pdf", 5, 5], ["speaking-part-2-audio"]],
+    "official.ielts-org-2023.speaking.part-3.v1": [["speaking-tasks-pdf", 6, 7], ["speaking-part-3-audio"]]
+  },
+  "exercises": {
+    "official.ielts-org-2023.listening.form-completion.v1": ["Official sample — Form completion", "shared", "listening", "1", "form_completion", "unspecified", 600, 8, "self_review", "numbered_short_text"],
+    "official.ielts-org-2023.listening.multiple-choice.v1": ["Official sample — Multiple choice", "shared", "listening", "1", "multiple_choice", "unspecified", 300, 2, "self_review", "numbered_short_text"],
+    "official.ielts-org-2023.listening.short-answer.v1": ["Official sample — Short-answer questions", "shared", "listening", "2", "short_answer", "unspecified", 600, 6, "self_review", "numbered_short_text"],
+    "official.ielts-org-2023.listening.sentence-completion.v1": ["Official sample — Sentence completion", "shared", "listening", "3", "sentence_completion", "unspecified", 420, 4, "self_review", "numbered_short_text"],
+    "official.ielts-org-2023.listening.matching-1.v1": ["Official sample — Matching 1", "shared", "listening", "3", "matching", "unspecified", 600, 5, "self_review", "numbered_short_text"],
+    "official.ielts-org-2023.listening.matching-2.v1": ["Official sample — Matching 2", "shared", "listening", "1", "matching", "unspecified", 480, 4, "self_review", "numbered_short_text"],
+    "official.ielts-org-2023.listening.plan-map-diagram.v1": ["Official sample — Plan, map or diagram labelling", "shared", "listening", "2", "plan_map_diagram_labelling", "unspecified", 600, 5, "self_review", "numbered_short_text"],
+    "official.ielts-org-2023.listening.note-completion.v1": ["Official sample — Note completion", "shared", "listening", "2", "note_completion", "unspecified", 900, 10, "self_review", "numbered_short_text"],
+    "official.ielts-org-2023.reading.matching-features.v1": ["Official sample — Matching features", "academic", "reading", "Sample", "matching_features", "unspecified", 600, 4, "self_review", "numbered_short_text"],
+    "official.ielts-org-2023.reading.table-completion.v1": ["Official sample — Table completion", "academic", "reading", "Sample", "table_completion", "unspecified", 600, 5, "self_review", "numbered_short_text"],
+    "official.ielts-org-2023.reading.flow-chart-completion.v1": ["Official sample — Flow-chart completion", "academic", "reading", "Sample", "flow_chart_completion", "unspecified", 600, 3, "self_review", "numbered_short_text"],
+    "official.ielts-org-2023.reading.true-false-not-given.v1": ["Official sample — True, False or Not Given", "academic", "reading", "Sample", "identifying_information", "unspecified", 600, 3, "self_review", "numbered_short_text"],
+    "official.ielts-org-2023.reading.matching-headings.v1": ["Official sample — Matching headings", "academic", "reading", "Sample", "matching_headings", "unspecified", 900, 7, "self_review", "numbered_short_text"],
+    "official.ielts-org-2023.reading.matching-sentence-endings.v1": ["Official sample — Matching sentence endings", "academic", "reading", "Sample", "matching_sentence_endings", "unspecified", 720, 3, "self_review", "numbered_short_text"],
+    "official.ielts-org-2023.reading.multiple-choice-many.v1": ["Official sample — Multiple choice: more than one answer", "academic", "reading", "Sample", "multiple_choice", "unspecified", 600, 2, "self_review", "numbered_short_text"],
+    "official.ielts-org-2023.reading.multiple-choice-one.v1": ["Official sample — Multiple choice: one answer", "academic", "reading", "Sample", "multiple_choice", "unspecified", 600, 4, "self_review", "numbered_short_text"],
+    "official.ielts-org-2023.reading.note-completion.v1": ["Official sample — Note completion", "academic", "reading", "Sample", "note_completion", "unspecified", 900, 6, "self_review", "numbered_short_text"],
+    "official.ielts-org-2023.reading.sentence-completion.v1": ["Official sample — Sentence completion", "academic", "reading", "Sample", "sentence_completion", "unspecified", 900, 5, "self_review", "numbered_short_text"],
+    "official.ielts-org-2023.reading.summary-from-list.v1": ["Official sample — Summary completion from a list", "academic", "reading", "Sample", "summary_completion", "unspecified", 600, 4, "self_review", "numbered_short_text"],
+    "official.ielts-org-2023.reading.summary-from-text.v1": ["Official sample — Summary completion from the text", "academic", "reading", "Sample", "summary_completion", "unspecified", 600, 5, "self_review", "numbered_short_text"],
+    "official.ielts-org-2023.reading.diagram-label.v1": ["Official sample — Diagram label completion", "academic", "reading", "Sample", "diagram_label_completion", "unspecified", 600, 5, "self_review", "numbered_short_text"],
+    "official.ielts-org-2023.writing.task-1a.v1": ["Official sample — Writing Task 1A", "academic", "writing", "Task 1", "visual_information", "unspecified", 1200, 1, "coach_review", "essay"],
+    "official.ielts-org-2023.writing.task-1b.v1": ["Official sample — Writing Task 1B", "academic", "writing", "Task 1", "visual_information", "unspecified", 1200, 1, "coach_review", "essay"],
+    "official.ielts-org-2023.writing.task-1c.v1": ["Official sample — Writing Task 1C", "academic", "writing", "Task 1", "process_diagram", "unspecified", 1200, 1, "coach_review", "essay"],
+    "official.ielts-org-2023.writing.task-2a.v1": ["Official sample — Writing Task 2A", "academic", "writing", "Task 2", "essay", "unspecified", 2400, 1, "coach_review", "essay"],
+    "official.ielts-org-2023.writing.task-2b.v1": ["Official sample — Writing Task 2B", "academic", "writing", "Task 2", "essay", "unspecified", 2400, 1, "coach_review", "essay"],
+    "official.ielts-org-2023.speaking.part-1.v1": ["Official sample — Speaking Part 1", "shared", "speaking", "1", "introduction_and_interview", "unspecified", 300, 1, "coach_review", "speaking_notes"],
+    "official.ielts-org-2023.speaking.part-2.v1": ["Official sample — Speaking Part 2", "shared", "speaking", "2", "long_turn", "unspecified", 180, 1, "coach_review", "speaking_notes"],
+    "official.ielts-org-2023.speaking.part-3.v1": ["Official sample — Speaking Part 3", "shared", "speaking", "3", "two_way_discussion", "unspecified", 300, 1, "coach_review", "speaking_notes"]
+  }
+}
