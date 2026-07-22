@@ -1,0 +1,4 @@
+interface:
+  display_name: "IELTS Workbench"
+  short_description: "本地雅思四科真题练习、写作口语批改、错题复盘、进度诊断与学习规划助手"
+  default_prompt: "Use $ielts-workbench to review my local IELTS progress and choose the next evidence-based practice."
