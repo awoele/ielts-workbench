@@ -124,7 +124,7 @@ describe("public catalog boundary", () => {
     expect(Object.keys(officialPublicAllowlist.exercise_resources)).toHaveLength(
       29,
     );
-    expect(Object.keys(officialPublicAllowlist.resources)).toHaveLength(15);
+    expect(Object.keys(officialPublicAllowlist.resources)).toHaveLength(18);
     for (const [assetId, expected] of Object.entries(
       officialPublicAllowlist.resources,
     )) {

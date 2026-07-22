@@ -150,7 +150,7 @@ export const STUDY_RESOURCES: StudyResource[] = [
   {
     title: "IELTS Exam.net",
     owner: "IELTS Exam",
-    url: "https://www.ielts-exam.net/",
+    url: "https://www.ielts-writing.info/EXAM/",
     category: "practice-bank",
     useFor: "听说读写练习与样例。",
     answerMode: "answer-sheet",

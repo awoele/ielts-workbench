@@ -25,6 +25,11 @@
       "application/pdf",
       "question_document"
     ],
+    "listening-answer-sheet-pdf": [
+      "https://ielts.org/cdn/ielts-sample-tests/ielts-listening/ielts-listening-answer-sheet-sample.pdf",
+      "application/pdf",
+      "answer_sheet"
+    ],
     "listening-task-1-audio": [
       "https://ielts.org/cdn/ielts-sample-tests/ielts-listening/ielts-listening-sample-task-1-form-completion.mp3",
       "audio/mpeg",
@@ -70,10 +75,20 @@
       "application/pdf",
       "question_document"
     ],
+    "academic-reading-answer-sheet-pdf": [
+      "https://ielts.org/cdn/ielts-sample-tests/ielts-reading/ielts-reading-answer-sheet-sample.pdf",
+      "application/pdf",
+      "answer_sheet"
+    ],
     "academic-writing-tasks-pdf": [
       "https://ielts.org/cdn/Sample-tests/ielts-academic-writing-sample-tasks-2023.pdf",
       "application/pdf",
       "question_document"
+    ],
+    "academic-writing-commented-responses-pdf": [
+      "https://ielts.org/cdn/computer-delivered-sample-tests-academic-writing/ielts-academic-writing-example-responses-to-parts-1-and-2-with-band-scores-and-examiner-comments.pdf",
+      "application/pdf",
+      "examiner_commentary"
     ],
     "speaking-tasks-pdf": [
       "https://ielts.org/cdn/ielts-sample-tests/ielts-speaking-sample-tasks-2023.pdf",

@@ -14,6 +14,7 @@ import {
   parseOwnMaterialAnswerKey,
   scoreOwnMaterialAnswers,
 } from "../components/OwnMaterialAnswerSheet";
+import { WebsitePracticeDesk } from "../components/WebsitePracticeDesk";
 import {
   createDevicePracticeRecordStore,
   type DevicePracticeRecord,
@@ -62,13 +63,13 @@ const coverageRows: CoverageRow[] = [
     area: "Reading",
     state: "connected",
     available: "8 套站内原创 Academic Reading，可作答、提交、逐题核对、保存进度。",
-    missing: "官方真题全文不能复制进公开 Git；用官方入口或自有 PDF 答题卡承接。",
+    missing: "IELTS.org 官方原件已在下方训练台加载；结构化作答仍由站内原创题或自有材料答题卡承接。",
   },
   {
     area: "Listening",
     state: "partial",
     available: "自有材料答题卡支持本机音频、1-40 题答案录入、提交核对、保存进度。",
-    missing: "站内原创听力音频题库还未内置；先接官方/第三方入口和自有音频。",
+    missing: "站内原创听力音频题库尚未内置；当前可用 IELTS.org 官方音频配官方 PDF，或使用自有材料答题卡。",
   },
   {
     area: "Writing",
@@ -84,9 +85,9 @@ const coverageRows: CoverageRow[] = [
   },
   {
     area: "Official materials",
-    state: "external",
-    available: "IELTS.org、British Council、IDP 官方备考入口已接入。",
-    missing: "官方 PDF/音频只外链，不镜像、不上传到 GitHub。",
+    state: "connected",
+    available: "IELTS.org 官方 PDF 与音频已在站内原样加载，并保留本机、私有云备用。",
+    missing: "备用副本不进入 GitHub；第三方原站若禁止嵌入，则保留原站打开。",
   },
 ];
 
@@ -110,28 +111,100 @@ const OFFICIAL_LOCAL_BASE =
 const OFFICIAL_CLOUD_BASE =
   "https://storage.cloud.google.com/ielts-workbench-private-337893304981/official/ielts-org-academic-samples-2023-v1";
 
-const officialLocalDocuments = [
-  ["Academic Reading sample tasks", "documents/ielts-academic-reading-sample-tasks-2023.pdf"],
-  ["Reading answer sheet", "documents/ielts-reading-answer-sheet-sample.pdf"],
-  ["Listening sample tasks", "documents/ielts-listening-sample-tasks-2023.pdf"],
-  ["Listening answer sheet", "documents/ielts-listening-answer-sheet-sample.pdf"],
-  ["Academic Writing sample tasks", "documents/ielts-academic-writing-sample-tasks-2023.pdf"],
-  ["Writing example responses", "documents/ielts-academic-writing-example-responses-with-examiner-comments.pdf"],
-  ["Speaking sample tasks", "documents/ielts-speaking-sample-tasks-2023.pdf"],
+const officialDocuments = [
+  {
+    title: "Academic Reading sample tasks",
+    path: "documents/ielts-academic-reading-sample-tasks-2023.pdf",
+    sourceUrl: "https://ielts.org/cdn/Sample-tests/ielts-academic-reading-sample-tasks-2023.pdf",
+  },
+  {
+    title: "Reading answer sheet",
+    path: "documents/ielts-reading-answer-sheet-sample.pdf",
+    sourceUrl: "https://ielts.org/cdn/ielts-sample-tests/ielts-reading/ielts-reading-answer-sheet-sample.pdf",
+  },
+  {
+    title: "Listening sample tasks",
+    path: "documents/ielts-listening-sample-tasks-2023.pdf",
+    sourceUrl: "https://ielts.org/cdn/ielts-sample-tests/ielts-listening-sample-tasks-2023.pdf",
+  },
+  {
+    title: "Listening answer sheet",
+    path: "documents/ielts-listening-answer-sheet-sample.pdf",
+    sourceUrl: "https://ielts.org/cdn/ielts-sample-tests/ielts-listening/ielts-listening-answer-sheet-sample.pdf",
+  },
+  {
+    title: "Academic Writing sample tasks",
+    path: "documents/ielts-academic-writing-sample-tasks-2023.pdf",
+    sourceUrl: "https://ielts.org/cdn/Sample-tests/ielts-academic-writing-sample-tasks-2023.pdf",
+  },
+  {
+    title: "Writing example responses",
+    path: "documents/ielts-academic-writing-example-responses-with-examiner-comments.pdf",
+    sourceUrl: "https://ielts.org/cdn/computer-delivered-sample-tests-academic-writing/ielts-academic-writing-example-responses-to-parts-1-and-2-with-band-scores-and-examiner-comments.pdf",
+  },
+  {
+    title: "Speaking sample tasks",
+    path: "documents/ielts-speaking-sample-tasks-2023.pdf",
+    sourceUrl: "https://ielts.org/cdn/ielts-sample-tests/ielts-speaking-sample-tasks-2023.pdf",
+  },
 ] as const;
 
-const officialLocalAudio = [
-  ["Listening Task 1 / form completion", "audio/ielts-listening-sample-task-1-form-completion.mp3"],
-  ["Listening Task 2 / multiple choice", "audio/ielts-listening-sample-task-2-multiple-choice.mp3"],
-  ["Listening Task 3 / short answer", "audio/ielts-listening-sample-task-3-short-answer-questions.mp3"],
-  ["Listening Task 4 / sentence completion", "audio/ielts-listening-sample-task-4-sentence-completion.mp3"],
-  ["Listening Task 5 / matching", "audio/ielts-listening-sample-task-5-matching.mp3"],
-  ["Listening Task 6 / matching", "audio/ielts-listening-sample-task-6-matching.mp3"],
-  ["Listening Task 7 / plan map diagram", "audio/ielts-listening-sample-task-7-plan-map-diagram-labelling.mp3"],
-  ["Listening Task 8 / note completion", "audio/ielts-listening-sample-task-8-note-completion.mp3"],
-  ["Speaking Part 1 sample recording", "audio/ielts-speaking-part-1-sample-recording.mp3"],
-  ["Speaking Part 2 sample recording", "audio/ielts-speaking-part-2-sample-recording.mp3"],
-  ["Speaking Part 3 sample recording", "audio/ielts-speaking-part-3-sample-recording.mp3"],
+const officialAudio = [
+  {
+    title: "Listening Task 1 / form completion",
+    path: "audio/ielts-listening-sample-task-1-form-completion.mp3",
+    sourceUrl: "https://ielts.org/cdn/ielts-sample-tests/ielts-listening/ielts-listening-sample-task-1-form-completion.mp3",
+  },
+  {
+    title: "Listening Task 2 / multiple choice",
+    path: "audio/ielts-listening-sample-task-2-multiple-choice.mp3",
+    sourceUrl: "https://ielts.org/cdn/ielts-sample-tests/ielts-listening/ielts-listening-sample-task-2-multiple-choice.mp3",
+  },
+  {
+    title: "Listening Task 3 / short answer",
+    path: "audio/ielts-listening-sample-task-3-short-answer-questions.mp3",
+    sourceUrl: "https://ielts.org/cdn/ielts-sample-tests/ielts-listening/ielts-listening-sample-task-3-short-answer-questions.mp3",
+  },
+  {
+    title: "Listening Task 4 / sentence completion",
+    path: "audio/ielts-listening-sample-task-4-sentence-completion.mp3",
+    sourceUrl: "https://ielts.org/cdn/ielts-sample-tests/ielts-listening/ielts-listening-sample-task-4-sentence-completion.mp3",
+  },
+  {
+    title: "Listening Task 5 / matching",
+    path: "audio/ielts-listening-sample-task-5-matching.mp3",
+    sourceUrl: "https://ielts.org/cdn/ielts-sample-tests/ielts-listening/ielts-listening-sample-task-5-matching.mp3",
+  },
+  {
+    title: "Listening Task 6 / matching",
+    path: "audio/ielts-listening-sample-task-6-matching.mp3",
+    sourceUrl: "https://ielts.org/cdn/ielts-sample-tests/ielts-listening/ielts-listening-sample-task-6-matching.mp3",
+  },
+  {
+    title: "Listening Task 7 / plan map diagram",
+    path: "audio/ielts-listening-sample-task-7-plan-map-diagram-labelling.mp3",
+    sourceUrl: "https://ielts.org/cdn/ielts-sample-tests/ielts-listening/ielts-listening-sample-task-7-plan-map-diagram-labelling.mp3",
+  },
+  {
+    title: "Listening Task 8 / note completion",
+    path: "audio/ielts-listening-sample-task-8-note-completion.mp3",
+    sourceUrl: "https://ielts.org/cdn/ielts-sample-tests/ielts-listening/ielts-listening-sample-task-8-note-completion.mp3",
+  },
+  {
+    title: "Speaking Part 1 sample recording",
+    path: "audio/ielts-speaking-part-1-sample-recording.mp3",
+    sourceUrl: "https://ielts.org/cdn/ielts-sample-tests/ielts-speaking/ielts-speaking-part-1-sample-recording.mp3",
+  },
+  {
+    title: "Speaking Part 2 sample recording",
+    path: "audio/ielts-speaking-part-2-sample-recording.mp3",
+    sourceUrl: "https://ielts.org/cdn/ielts-sample-tests/ielts-speaking/ielts-speaking-part-2-sample-recording.mp3",
+  },
+  {
+    title: "Speaking Part 3 sample recording",
+    path: "audio/ielts-speaking-part-3-sample-recording.mp3",
+    sourceUrl: "https://ielts.org/cdn/ielts-sample-tests/ielts-speaking/ielts-speaking-part-3-sample-recording.mp3",
+  },
 ] as const;
 
 function loadPracticeNotes(): PracticeNotes {
@@ -369,6 +442,8 @@ export function PracticePage() {
 
         <OpenSourceIntegrations />
 
+        <WebsitePracticeDesk />
+
         <section className="page-section practice-set-index" aria-labelledby="practice-set-heading">
           <header className="practice-set-index__header">
             <h2 id="practice-set-heading">当前可直接作答</h2>
@@ -414,11 +489,12 @@ export function PracticePage() {
           aria-labelledby="official-practice-heading"
         >
           <header className="practice-set-index__header">
-            <h2 id="official-practice-heading">官方练习入口</h2>
-            <p>站外打开</p>
+            <h2 id="official-practice-heading">官方与外部练习入口</h2>
+            <p>原站补充入口</p>
           </header>
           <p className="official-practice-index__note">
-            官方题目受版权保护，这里只提供来源入口，不把题目文件复制进 GitHub。
+            IELTS.org 原件训练台已在上方站内加载；这里保留 British Council、IDP
+            与第三方补充入口，不镜像第三方题面。
           </p>
           <ol className="official-practice-list">
             <li>
@@ -603,9 +679,9 @@ function OpenSourceIntegrations() {
     <section className="open-source-integrations" aria-labelledby="oss-integrations-title">
       <header className="skill-notebook__header">
         <p className="eyebrow">Open-source integrations</p>
-        <h2 id="oss-integrations-title">接入的开源/公开项目</h2>
+        <h2 id="oss-integrations-title">开源/公开项目状态</h2>
         <p>
-          MIT 代码直接接入；来源不清或含第三方书籍材料的项目只作为私有导入来源，不把题面内容提交到 Git。
+          OpenIELTS-AI 评阅接口已接通；其余项目仅作为私有导入或结构参考，不将来源不清的题面提交到 Git。
         </p>
       </header>
       <ol>
@@ -636,31 +712,130 @@ function OpenSourceIntegrations() {
 }
 
 function OfficialSamplePack() {
+  const [selectedDocumentPath, setSelectedDocumentPath] = useState<string>(
+    officialDocuments[0].path,
+  );
+  const [selectedAudioPath, setSelectedAudioPath] = useState<string>(
+    officialAudio[0].path,
+  );
+  const selectedDocument =
+    officialDocuments.find((document) => document.path === selectedDocumentPath) ??
+    officialDocuments[0];
+  const selectedAudio =
+    officialAudio.find((audio) => audio.path === selectedAudioPath) ??
+    officialAudio[0];
+
   return (
     <section className="official-sample-pack" aria-labelledby="official-sample-pack-title">
       <header className="skill-notebook__header">
-        <p className="eyebrow">Official private pack</p>
-        <h2 id="official-sample-pack-title">IELTS.org sample PDFs / audio</h2>
+        <p className="eyebrow">Official source desk</p>
+        <h2 id="official-sample-pack-title">IELTS.org 官方原件训练台</h2>
         <p>
-          Verified official sample files are available locally and in your
-          private Google Cloud Storage bucket. Use the answer sheet below or the
-          private-pack answer grid to submit and review.
+          PDF 和音频直接从 IELTS.org 原站加载；本地与私有 Google Cloud
+          只作为备用。阅读 PDF 共 46 页、听力 PDF 共 33 页，题目后附官方答案页。
         </p>
       </header>
+
+      <div className="official-source-desk">
+        <section className="official-source-desk__document">
+          <div className="official-source-desk__toolbar">
+            <label className="field">
+              <span>官方 PDF</span>
+              <select
+                value={selectedDocumentPath}
+                onChange={(event) => setSelectedDocumentPath(event.currentTarget.value)}
+              >
+                {officialDocuments.map((document) => (
+                  <option key={document.path} value={document.path}>
+                    {document.title}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <div className="official-source-desk__links">
+              <a href={selectedDocument.sourceUrl} target="_blank" rel="noreferrer">
+                原站打开
+              </a>
+              <a
+                href={`${OFFICIAL_LOCAL_BASE}/${selectedDocument.path}`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                本地备用
+              </a>
+              <a
+                href={`${OFFICIAL_CLOUD_BASE}/${selectedDocument.path}`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                私有云备用
+              </a>
+            </div>
+          </div>
+          <iframe
+            key={selectedDocument.sourceUrl}
+            src={selectedDocument.sourceUrl}
+            title={selectedDocument.title}
+            loading="lazy"
+          />
+        </section>
+
+        <section className="official-source-desk__audio">
+          <label className="field">
+            <span>官方录音</span>
+            <select
+              value={selectedAudioPath}
+              onChange={(event) => setSelectedAudioPath(event.currentTarget.value)}
+            >
+              {officialAudio.map((audio) => (
+                <option key={audio.path} value={audio.path}>
+                  {audio.title}
+                </option>
+              ))}
+            </select>
+          </label>
+          <audio key={selectedAudio.sourceUrl} controls preload="metadata">
+            <source src={selectedAudio.sourceUrl} type="audio/mpeg" />
+          </audio>
+          <div className="official-source-desk__links">
+            <a href={selectedAudio.sourceUrl} target="_blank" rel="noreferrer">
+              原站音频
+            </a>
+            <a
+              href={`${OFFICIAL_LOCAL_BASE}/${selectedAudio.path}`}
+              target="_blank"
+              rel="noreferrer"
+            >
+              本地备用
+            </a>
+            <a
+              href={`${OFFICIAL_CLOUD_BASE}/${selectedAudio.path}`}
+              target="_blank"
+              rel="noreferrer"
+            >
+              私有云备用
+            </a>
+          </div>
+        </section>
+      </div>
 
       <div className="official-sample-pack__grid">
         <section>
           <h3>PDF documents</h3>
           <ol>
-            {officialLocalDocuments.map(([title, path]) => (
-              <li key={path}>
-                <strong>{title}</strong>
+            {officialDocuments.map((document) => (
+              <li key={document.path}>
+                <strong>{document.title}</strong>
                 <span>
-                  <a href={`${OFFICIAL_LOCAL_BASE}/${path}`} target="_blank" rel="noreferrer">
-                    Local
-                  </a>
-                  <a href={`${OFFICIAL_CLOUD_BASE}/${path}`} target="_blank" rel="noreferrer">
-                    Google Cloud
+                  <button
+                    className="text-action"
+                    type="button"
+                    onClick={() => setSelectedDocumentPath(document.path)}
+                  >
+                    站内阅读
+                  </button>
+                  <a href={document.sourceUrl} target="_blank" rel="noreferrer">
+                    Source
                   </a>
                 </span>
               </li>
@@ -671,15 +846,19 @@ function OfficialSamplePack() {
         <section>
           <h3>Audio files</h3>
           <ol>
-            {officialLocalAudio.map(([title, path]) => (
-              <li key={path}>
-                <strong>{title}</strong>
+            {officialAudio.map((audio) => (
+              <li key={audio.path}>
+                <strong>{audio.title}</strong>
                 <span>
-                  <a href={`${OFFICIAL_LOCAL_BASE}/${path}`} target="_blank" rel="noreferrer">
-                    Local
-                  </a>
-                  <a href={`${OFFICIAL_CLOUD_BASE}/${path}`} target="_blank" rel="noreferrer">
-                    Google Cloud
+                  <button
+                    className="text-action"
+                    type="button"
+                    onClick={() => setSelectedAudioPath(audio.path)}
+                  >
+                    站内播放
+                  </button>
+                  <a href={audio.sourceUrl} target="_blank" rel="noreferrer">
+                    Source
                   </a>
                 </span>
               </li>
@@ -1086,7 +1265,7 @@ function ExternalAnswerBuilder() {
         <p className="eyebrow">External to local</p>
         <h2 id="external-answer-title">外部题源答题器</h2>
         <p>
-          外站题目不用来回跳页面。打开题源后，把名称、链接、题数和答案键填进来，本站生成答题格并保存结果。
+          需要单独记录答案时，可把外站题源名称、链接、题数和答案键录入本站，生成答题格并保存结果。
         </p>
       </header>
 
@@ -1236,10 +1415,11 @@ function ResourceDirectory() {
   return (
     <section className="resource-directory" aria-labelledby="resource-directory-title">
       <header className="skill-notebook__header">
-        <p className="eyebrow">66 resources</p>
+        <p className="eyebrow">{STUDY_RESOURCES.length} 条综合资源</p>
         <h2 id="resource-directory-title">学习网站资源库</h2>
         <p>
-          这里保存入口、用途和接入方式；不复制外站题面。客观题用上面的外部题源答题器，写作口语用本机稿纸。
+          这是综合扩展目录，包含部分与知乎原文重复的入口；原文中筛出的 12
+          个可练习网站已放在上方原站训练台。
         </p>
       </header>
 

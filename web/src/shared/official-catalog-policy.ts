@@ -58,7 +58,13 @@ export function isCanonicalIeltsPublicUrl(value: string): boolean {
 const ResourceTupleSchema = z.tuple([
   z.string().refine(isCanonicalIeltsCdnUrl, "Invalid IELTS CDN URL."),
   z.enum(["application/pdf", "audio/mpeg"]),
-  z.enum(["question_document", "question_audio", "sample_response_audio"]),
+  z.enum([
+    "question_document",
+    "question_audio",
+    "sample_response_audio",
+    "answer_sheet",
+    "examiner_commentary",
+  ]),
 ]);
 
 const ExerciseTupleSchema = z.tuple([

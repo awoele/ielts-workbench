@@ -60,7 +60,7 @@ export function LibraryPage() {
           <p className="eyebrow issue-kicker">Academic practice catalogue</p>
           <h1>题库不是堆叠，而是一份可追溯的索引。</h1>
           <p className="page-header__dek">
-            原创诊断可直接阅读；官方样题只保留 IELTS.org 来源、页码与练习结构，不复制题面或答案。
+            原创诊断可直接阅读；题库目录只保留 IELTS.org 来源、页码与练习结构，不复制题面或答案；练习页可直接加载 IELTS.org 官方原件。
           </p>
           <div className="library-header__deck" aria-label="题库编排说明">
             <span>Academic</span>
