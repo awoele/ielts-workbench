@@ -1,0 +1,21 @@
+# Private official material and derived indexes
+/private-materials/*
+!/private-materials/official/
+/private-materials/official/*
+!/private-materials/official/.gitkeep
+/data/generated/*
+!/data/generated/.gitkeep
+
+# Learner history
+/data/history/*
+!/data/history/.gitkeep
+
+# Frontend build and package cache
+/app/dist/
+/app/node_modules/
+
+# Interrupted local downloads and Python caches
+*.part
+*.py[cod]
+__pycache__/
+
