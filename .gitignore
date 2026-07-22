@@ -13,9 +13,17 @@
 # Frontend build and package cache
 /app/dist/
 /app/node_modules/
+/web/node_modules/
+/web/dist/
+/web/.wrangler/
+/web/.dev.vars*
+!/web/.dev.vars.example
+/web/.env*
+/web/.local/
+/web/playwright-report/
+/web/test-results/
 
 # Interrupted local downloads and Python caches
 *.part
 *.py[cod]
 __pycache__/
-

@@ -56,6 +56,7 @@
 - Create: `web/src/worker/env.ts`
 - Create: `web/src/shared/contracts.ts`
 - Create: `web/tests/worker/health.test.ts`
+- Create: `web/vitest.client.config.ts`
 - Create: `web/vitest.worker.config.ts`
 
 **Interfaces:**
@@ -99,7 +100,7 @@ describe("GET /api/v1/health", () => {
 }
 ```
 
-Use `npm install --save-exact` so `package-lock.json` fixes every direct dependency. Add `/web/node_modules/`, `/web/dist/`, `/web/.wrangler/`, `/web/.dev.vars*`, `/web/.env*`, `/web/.local/`, `/web/playwright-report/`, and `/web/test-results/` to `.gitignore`.
+Use `npm install --save-exact` so `package-lock.json` fixes every direct dependency. Because the pinned Cloudflare toolchain currently requests vulnerable `sharp@0.34.5`, add the verified root override `"sharp": "0.35.3"` and require a zero-vulnerability full `npm audit` before commit. Add `/web/node_modules/`, `/web/dist/`, `/web/.wrangler/`, `/web/.dev.vars*`, `!/web/.dev.vars.example`, `/web/.env*`, `/web/.local/`, `/web/playwright-report/`, and `/web/test-results/` to `.gitignore`.
 
 Install runtime dependencies exactly:
 
@@ -127,11 +128,11 @@ export interface HealthResponse {
 
 Define `Env` separately in `web/src/worker/env.ts` with `APP_VERSION: string` and `ENVIRONMENT: "local" | "preview" | "production"`.
 
-The Worker handles only `/api/v1/health`, returns `404` for other `/api/` paths, and leaves navigation/static routing to Workers Static Assets.
+The Worker handles only `/api/v1/health`, returns stable `{error:{code:"not_found",message:"API route not found."}}` JSON plus `Cache-Control: no-store` for other `/api/` paths, and leaves navigation/static routing to Workers Static Assets.
 
 - [ ] **Step 5: Add a semantic React bootstrap.** `index.html` contains `lang="zh-CN"`, a skip-link target, viewport metadata, theme color, description, and one `#root`; `App.tsx` renders a temporary `<main id="main-content"><h1>IELTS Workbench</h1></main>` without local/private/127.0.0.1 copy.
 
-- [ ] **Step 6: Run the focused checks.** Run `npm --prefix web run typecheck`, `npm --prefix web run test:worker`, and `npm --prefix web run build`. Expected: health test passes, TypeScript emits no error, and Vite creates both client and Worker build output.
+- [ ] **Step 6: Add a minimal jsdom client Vitest configuration with `passWithNoTests: true`, then run the focused checks.** Run `npm --prefix web run typecheck`, `npm --prefix web test`, `npm --prefix web run build`, and `npm --prefix web audit`. Expected: health/JSON-404 tests pass, the empty client suite exits successfully, TypeScript emits no error, Vite creates both client and Worker build output, and npm reports zero vulnerabilities.
 
 - [ ] **Step 7: Re-run the existing local baselines.** Run `npm --prefix app run check`, `npm --prefix app test`, and the 87-test Python suite. Expected: all existing checks remain green.
 
@@ -154,7 +155,7 @@ git commit -m "feat: scaffold cloud IELTS application"
 - Create: `web/content/catalog.v1.json`
 - Create: `web/tests/unit/catalog-boundary.test.ts`
 - Create: `web/tests/worker/catalog.test.ts`
-- Create: `web/vitest.client.config.ts`
+- Modify: `web/vitest.client.config.ts`
 - Modify: `web/src/worker/index.ts`
 
 **Interfaces:**
