@@ -26,6 +26,15 @@ Local IELTS Workbench contains modified workflow ideas and small adapted documen
 
 Selected Writing review structures in IELTS All-in-One Skills retain Aaron Liang's MIT notice at `licenses/ielts-writing-review-skills-MIT.txt`.
 
+## OpenIELTS AI
+
+- Source: https://github.com/Shpaldik/OpenIELTS-AI
+- Fixed revision inspected: `4d876f34407bd5ecfae5ae55114ced53c38c30b4`
+- License: MIT; retained at `licenses/openielts-ai-MIT.txt`
+- Adapted ideas/code: structured evaluator contract, Writing Task 2 / Speaking transcript / Reading mistake-review rubric configuration, evidence-first prompts, JSON-schema response shape, and OpenAI Responses API adapter pattern.
+- Destination: `web/src/worker/ai-review/openielts.ts`, `web/src/worker/routes/ai-review.ts`, and the Practice page AI Review panel.
+- Modifications: integrated as an authenticated Worker API, removed CLI/YAML runtime dependency, kept API keys server-side, added rate limiting and no-store responses.
+
 ## Indirect workflow sources
 
 IELTS All-in-One Skills records several earlier MIT workflow inspirations. Its source ledger is preserved verbatim at `licenses/ielts-buddy-third-party-sources.txt` for auditability.
@@ -33,4 +42,3 @@ IELTS All-in-One Skills records several earlier MIT workflow inspirations. Its s
 ## Official IELTS sample material
 
 Official files are downloaded directly from a fixed IELTS.org catalog for private, personal, non-commercial study. They are not distributed under this project's MIT License and are never committed. The synchronizer preserves original files and copyright markings. The applicable official terms are recorded in the source catalog and `docs/materials-policy.md`.
-

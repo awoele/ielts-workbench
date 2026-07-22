@@ -39,6 +39,39 @@
   margin-block-end: var(--space-7);
 }
 
+.open-source-integrations {
+  padding-block: var(--space-6);
+  border-top: var(--rule) solid var(--ink);
+  border-bottom: var(--hairline) solid var(--ink);
+  margin-block-end: var(--space-7);
+}
+
+.open-source-integrations ol {
+  display: grid;
+  gap: 0;
+  padding: 0;
+  border-top: var(--hairline) solid var(--ink);
+  margin: 0;
+  list-style: none;
+}
+
+.open-source-integrations li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  padding-block: var(--space-3);
+  border-bottom: var(--hairline) solid var(--line);
+}
+
+.open-source-integrations strong {
+  font-family: var(--font-serif);
+  font-size: var(--text-lead);
+}
+
+.open-source-integrations span {
+  color: var(--muted);
+}
+
 .practice-coverage__header,
 .skill-notebook__header {
   display: grid;
@@ -395,6 +428,7 @@
 }
 
 .external-answer-builder,
+.ai-review-panel,
 .resource-directory {
   padding-block: var(--space-6);
   border-top: var(--rule) solid var(--ink);
@@ -531,6 +565,52 @@
   color: var(--muted);
   font-size: var(--text-small);
   overflow-wrap: anywhere;
+}
+
+.ai-review-report {
+  margin-block-start: var(--space-5);
+  padding-block-start: var(--space-4);
+  border-top: var(--hairline) solid var(--ink);
+}
+
+.ai-review-report > header {
+  display: grid;
+  gap: var(--space-2);
+  max-width: 72ch;
+}
+
+.ai-review-report h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-score);
+  line-height: 0.95;
+}
+
+.ai-review-report ol,
+.ai-review-report ul {
+  display: grid;
+  gap: 0;
+  padding: 0;
+  border-top: var(--hairline) solid var(--ink);
+  margin: var(--space-4) 0 0;
+  list-style: none;
+}
+
+.ai-review-report li {
+  display: grid;
+  gap: var(--space-2);
+  padding-block: var(--space-3);
+  border-bottom: var(--hairline) solid var(--line);
+}
+
+.ai-review-report strong {
+  font-family: var(--font-serif);
+  font-size: var(--text-lead);
+}
+
+.ai-review-report small,
+.ai-review-report span {
+  color: var(--muted);
 }
 
 .skill-notebook__grid {
@@ -738,6 +818,11 @@
   .official-practice-list li > small {
     grid-column: 3;
     text-align: right;
+  }
+
+  .open-source-integrations li {
+    grid-template-columns: minmax(180px, 0.25fr) minmax(0, 1fr) auto;
+    align-items: center;
   }
 
   .private-pack-list li {

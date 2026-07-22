@@ -6,7 +6,8 @@ import type {
   PracticeSetSummary,
   PracticeSubmissionResponse,
 } from "../../shared/practice";
-import { ApiError, practiceApi } from "../api/client";
+import type { AiReviewKind, AiReviewResponse } from "../../shared/ai-review";
+import { aiReviewApi, ApiError, practiceApi } from "../api/client";
 import {
   createOwnMaterialPracticeId,
   OwnMaterialAnswerSheet,
@@ -337,6 +338,8 @@ export function PracticePage() {
 
         <PracticeCoveragePanel />
 
+        <OpenSourceIntegrations />
+
         <section className="page-section practice-set-index" aria-labelledby="practice-set-heading">
           <header className="practice-set-index__header">
             <h2 id="practice-set-heading">当前可直接作答</h2>
@@ -370,6 +373,8 @@ export function PracticePage() {
         <ExternalAnswerBuilder />
 
         <OwnMaterialAnswerSheet />
+
+        <AiReviewPanel />
 
         <SkillPracticeNotebook />
 
@@ -562,6 +567,43 @@ function PracticeCoveragePanel() {
   );
 }
 
+function OpenSourceIntegrations() {
+  return (
+    <section className="open-source-integrations" aria-labelledby="oss-integrations-title">
+      <header className="skill-notebook__header">
+        <p className="eyebrow">Open-source integrations</p>
+        <h2 id="oss-integrations-title">接入的开源/公开项目</h2>
+        <p>
+          MIT 代码直接接入；来源不清或含第三方书籍材料的项目只作为私有导入来源，不把题面内容提交到 Git。
+        </p>
+      </header>
+      <ol>
+        <li>
+          <strong>OpenIELTS-AI</strong>
+          <span>Writing / Speaking / Reading Review evaluator is connected through the Worker API.</span>
+          <a href="https://github.com/Shpaldik/OpenIELTS-AI" target="_blank" rel="noreferrer">
+            GitHub
+          </a>
+        </li>
+        <li>
+          <strong>hefengxian/my-ielts</strong>
+          <span>Useful resource structure; use as a private import/reference source because bundled content has no clear reusable license.</span>
+          <a href="https://github.com/hefengxian/my-ielts" target="_blank" rel="noreferrer">
+            GitHub
+          </a>
+        </li>
+        <li>
+          <strong>zeeklog/IELTS</strong>
+          <span>Large IELTS material archive; listed as private reference/import source only, not mirrored into this repository.</span>
+          <a href="https://github.com/zeeklog/IELTS" target="_blank" rel="noreferrer">
+            GitHub
+          </a>
+        </li>
+      </ol>
+    </section>
+  );
+}
+
 function SkillPracticeNotebook() {
   const [notes, setNotes] = useState<PracticeNotes>(() => loadPracticeNotes());
   const [status, setStatus] = useState<string | null>(null);
@@ -655,6 +697,155 @@ function SkillPracticeNotebook() {
         {status !== null ? <p role="status">{status}</p> : null}
       </div>
     </section>
+  );
+}
+
+const aiReviewOptions: Array<{ value: AiReviewKind; label: string }> = [
+  { value: "writing_task_2", label: "Writing Task 2" },
+  { value: "speaking_transcript", label: "Speaking transcript" },
+  { value: "reading_mistake_review", label: "Reading mistake review" },
+];
+
+function AiReviewPanel() {
+  const [kind, setKind] = useState<AiReviewKind>("writing_task_2");
+  const [question, setQuestion] = useState("");
+  const [response, setResponse] = useState("");
+  const [review, setReview] = useState<AiReviewResponse | null>(null);
+  const [status, setStatus] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  async function submitReview(event: FormEvent<HTMLFormElement>): Promise<void> {
+    event.preventDefault();
+    if (submitting) {
+      return;
+    }
+    setSubmitting(true);
+    setStatus(null);
+    setReview(null);
+    try {
+      const result = await aiReviewApi.review({
+        kind,
+        question,
+        response,
+      });
+      setReview(result);
+      setStatus("AI review complete.");
+    } catch (error) {
+      setStatus(
+        error instanceof ApiError
+          ? error.message
+          : "AI review could not be completed.",
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <section className="ai-review-panel" aria-labelledby="ai-review-title">
+      <header className="skill-notebook__header">
+        <p className="eyebrow">OpenIELTS-AI</p>
+        <h2 id="ai-review-title">AI practice review</h2>
+        <p>
+          MIT-licensed OpenIELTS-AI style evaluator for Writing, Speaking
+          transcript, and Reading mistake review. It is practice feedback, not
+          an official IELTS score.
+        </p>
+      </header>
+
+      <form onSubmit={(event) => void submitReview(event)}>
+        <div className="external-answer-builder__setup">
+          <label className="field">
+            <span>Review type</span>
+            <select
+              value={kind}
+              onChange={(event) => {
+                setKind(event.currentTarget.value as AiReviewKind);
+                setReview(null);
+                setStatus(null);
+              }}
+            >
+              {aiReviewOptions.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+
+        <label className="field">
+          <span>Question / task / mistake context</span>
+          <textarea
+            value={question}
+            rows={6}
+            onChange={(event) => {
+              setQuestion(event.currentTarget.value);
+              setReview(null);
+              setStatus(null);
+            }}
+            placeholder="Paste the task prompt, speaking cue card, or reading mistake context."
+          />
+        </label>
+
+        <label className="field">
+          <span>Your answer / transcript</span>
+          <textarea
+            value={response}
+            rows={10}
+            onChange={(event) => {
+              setResponse(event.currentTarget.value);
+              setReview(null);
+              setStatus(null);
+            }}
+            placeholder="Paste your essay, speaking transcript, or mistake notes."
+          />
+        </label>
+
+        <div className="skill-notebook__actions">
+          <button className="button button--primary" type="submit" disabled={submitting}>
+            {submitting ? "Reviewing..." : "Run AI review"}
+          </button>
+          {status !== null ? <p role="status">{status}</p> : null}
+        </div>
+      </form>
+
+      {review !== null ? <AiReviewReport review={review} /> : null}
+    </section>
+  );
+}
+
+function AiReviewReport({ review }: { review: AiReviewResponse }) {
+  return (
+    <article className="ai-review-report">
+      <header>
+        <p className="eyebrow">{review.evaluator}</p>
+        <h3>{review.result.estimated_band.toFixed(1)}</h3>
+        <p>{review.result.summary}</p>
+      </header>
+      <ol>
+        {review.result.criteria.map((criterion) => (
+          <li key={criterion.name}>
+            <strong>
+              {criterion.name} / {criterion.band.toFixed(1)}
+            </strong>
+            <p>{criterion.feedback}</p>
+            <small>{criterion.next_step}</small>
+          </li>
+        ))}
+      </ol>
+      <section>
+        <h4>Next improvements</h4>
+        <ul>
+          {review.result.improvements.map((item) => (
+            <li key={`${item.priority}-${item.issue}`}>
+              <strong>{item.issue}</strong>
+              <span>{item.action}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </article>
   );
 }
 

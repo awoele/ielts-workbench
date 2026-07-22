@@ -8,6 +8,7 @@ import {
   isApiError,
 } from "./http/errors";
 import { applyApiSecurityHeaders } from "./http/security-headers";
+import { aiReviewRoutes } from "./routes/ai-review";
 import { authRoutes } from "./routes/auth";
 import { catalogRoutes } from "./routes/catalog";
 import { practiceRoutes } from "./routes/practice";
@@ -34,6 +35,7 @@ app.get("/api/v1/health", (context) => {
 app.route("/api/v1/catalog", catalogRoutes);
 app.route("/api/v1/auth", authRoutes);
 app.route("/api/v1/practice", practiceRoutes);
+app.route("/api/v1/ai-review", aiReviewRoutes);
 
 app.notFound((context) => {
   const body: ErrorResponse = {

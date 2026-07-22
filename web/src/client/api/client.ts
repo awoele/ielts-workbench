@@ -6,6 +6,11 @@ import {
   type PracticeSubmissionResponse,
   type SubmitPracticeRequest,
 } from "../../shared/practice";
+import {
+  AiReviewRequestSchema,
+  type AiReviewRequest,
+  type AiReviewResponse,
+} from "../../shared/ai-review";
 
 const REQUEST_TIMEOUT_MS = 15_000;
 
@@ -266,5 +271,27 @@ export const practiceApi = {
         body: parsedSubmission.data,
       },
     );
+  },
+} as const;
+
+export const aiReviewApi = {
+  review(
+    review: AiReviewRequest,
+    options: PracticeRequestOptions = {},
+  ): Promise<AiReviewResponse> {
+    const parsedReview = AiReviewRequestSchema.safeParse(review);
+    if (!parsedReview.success) {
+      throw new ApiError(
+        0,
+        "invalid_ai_review_request",
+        "AI review request is invalid.",
+      );
+    }
+
+    return request<AiReviewResponse>("/api/v1/ai-review", {
+      ...options,
+      method: "POST",
+      body: parsedReview.data,
+    });
   },
 } as const;
