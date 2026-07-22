@@ -30,9 +30,9 @@ Use a Codex Skill as the learning orchestrator and a local web app as the practi
 
 ## Architecture
 
-### `skills/ielts-workbench/`
+### `.agents/skills/ielts-workbench/`
 
-A Codex-native skill with concise routing instructions and references for Writing, Speaking, Reading, Listening, vocabulary, study planning, mock sessions, and progress review. It adapts the reusable MIT ideas from `OleksiiDotsenko/english-exam-coach` and selected Chinese report patterns from `Jobo16/ielts-all-in-one-skills`. It must not depend on Claude plugin variables, IELTS Buddy MCP, or any hosted service.
+A repository-scoped Codex-native skill in the path Codex discovers from the project root, with concise routing instructions and references for Writing, Speaking, Reading, Listening, vocabulary, study planning, mock sessions, and progress review. It adapts the reusable MIT ideas from `OleksiiDotsenko/english-exam-coach` and selected Chinese report patterns from `Jobo16/ielts-all-in-one-skills`. It must not depend on Claude plugin variables, IELTS Buddy MCP, or any hosted service.
 
 ### `app/`
 
