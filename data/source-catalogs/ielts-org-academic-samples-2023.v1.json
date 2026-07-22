@@ -1,0 +1,182 @@
+{
+  "schema_version": "source-catalog.v1",
+  "catalog_id": "ielts-org-academic-samples-2023-v1",
+  "pack_id": "ielts-org-academic-samples-2023-v1",
+  "version": "1.0.0",
+  "verified_at": "2026-07-22T00:00:00Z",
+  "publisher": "IELTS",
+  "landing_url": "https://ielts.org/take-a-test/preparation-resources/sample-test-questions/academic-test",
+  "terms_url": "https://ielts.org/legal/ielts-copyright-and-trade-mark-statement",
+  "usage": {
+    "personal_use_only": true,
+    "non_commercial_only": true,
+    "credit_required": true,
+    "redistribution_allowed": false,
+    "modification_allowed": false,
+    "note": "Private local study cache only. Credit IELTS. Do not redistribute or modify the official files."
+  },
+  "assets": [
+    {
+      "asset_id": "listening-tasks-pdf",
+      "url": "https://ielts.org/cdn/ielts-sample-tests/ielts-listening-sample-tasks-2023.pdf",
+      "bytes": 531367,
+      "sha256": "1c260de1460889397d04a73f297bb1d62d6401210dcfe72584373968c45a9d3e",
+      "media_type": "application/pdf",
+      "role": "question_document",
+      "relative_path": "documents/ielts-listening-sample-tasks-2023.pdf"
+    },
+    {
+      "asset_id": "listening-answer-sheet-pdf",
+      "url": "https://ielts.org/cdn/ielts-sample-tests/ielts-listening/ielts-listening-answer-sheet-sample.pdf",
+      "bytes": 735207,
+      "sha256": "8e557f0fd93e793ec58072b6f083865e0efa9197fe497fc748f6d0067b3025da",
+      "media_type": "application/pdf",
+      "role": "answer_sheet",
+      "relative_path": "documents/ielts-listening-answer-sheet-sample.pdf"
+    },
+    {
+      "asset_id": "academic-reading-tasks-pdf",
+      "url": "https://ielts.org/cdn/Sample-tests/ielts-academic-reading-sample-tasks-2023.pdf",
+      "bytes": 933674,
+      "sha256": "61035d701cbc12b8aff41c6df25bc25d2d394f6e915ea258c82d2b384be7ed8f",
+      "media_type": "application/pdf",
+      "role": "question_document",
+      "relative_path": "documents/ielts-academic-reading-sample-tasks-2023.pdf"
+    },
+    {
+      "asset_id": "academic-reading-answer-sheet-pdf",
+      "url": "https://ielts.org/cdn/ielts-sample-tests/ielts-reading/ielts-reading-answer-sheet-sample.pdf",
+      "bytes": 734281,
+      "sha256": "88f0babc2df68468847494f8e906addf16fc6d8555a733b391d442bc08e93ec8",
+      "media_type": "application/pdf",
+      "role": "answer_sheet",
+      "relative_path": "documents/ielts-reading-answer-sheet-sample.pdf"
+    },
+    {
+      "asset_id": "academic-writing-tasks-pdf",
+      "url": "https://ielts.org/cdn/Sample-tests/ielts-academic-writing-sample-tasks-2023.pdf",
+      "bytes": 1496682,
+      "sha256": "f9b5b43fbb3f070741f970ecf2adbfaaef8b2f520eb5e2d350bae39557b1c7af",
+      "media_type": "application/pdf",
+      "role": "question_document",
+      "relative_path": "documents/ielts-academic-writing-sample-tasks-2023.pdf"
+    },
+    {
+      "asset_id": "speaking-tasks-pdf",
+      "url": "https://ielts.org/cdn/ielts-sample-tests/ielts-speaking-sample-tasks-2023.pdf",
+      "bytes": 481598,
+      "sha256": "25b5758caf202ecadab69fe8611ad278022da556010622f8b61d483c3635fd48",
+      "media_type": "application/pdf",
+      "role": "question_document",
+      "relative_path": "documents/ielts-speaking-sample-tasks-2023.pdf"
+    },
+    {
+      "asset_id": "academic-writing-commented-responses-pdf",
+      "url": "https://ielts.org/cdn/computer-delivered-sample-tests-academic-writing/ielts-academic-writing-example-responses-to-parts-1-and-2-with-band-scores-and-examiner-comments.pdf",
+      "bytes": 492279,
+      "sha256": "cb320fda1d1eb3311900747a856c6c01520203357b1951be466dcac7f2ee9e72",
+      "media_type": "application/pdf",
+      "role": "examiner_commentary",
+      "relative_path": "documents/ielts-academic-writing-example-responses-with-examiner-comments.pdf"
+    },
+    {
+      "asset_id": "listening-task-1-audio",
+      "url": "https://ielts.org/cdn/ielts-sample-tests/ielts-listening/ielts-listening-sample-task-1-form-completion.mp3",
+      "bytes": 1225460,
+      "sha256": "eeb094a86cd36167790382f60f5dcac36c92f90b9f18eb44a466d324db8c1b73",
+      "media_type": "audio/mpeg",
+      "role": "question_audio",
+      "relative_path": "audio/ielts-listening-sample-task-1-form-completion.mp3"
+    },
+    {
+      "asset_id": "listening-task-2-audio",
+      "url": "https://ielts.org/cdn/ielts-sample-tests/ielts-listening/ielts-listening-sample-task-2-multiple-choice.mp3",
+      "bytes": 406242,
+      "sha256": "5bcc907c3bddac1812f9194449613ff928c299d3271a5e52c3c9662aea168732",
+      "media_type": "audio/mpeg",
+      "role": "question_audio",
+      "relative_path": "audio/ielts-listening-sample-task-2-multiple-choice.mp3"
+    },
+    {
+      "asset_id": "listening-task-3-audio",
+      "url": "https://ielts.org/cdn/ielts-sample-tests/ielts-listening/ielts-listening-sample-task-3-short-answer-questions.mp3",
+      "bytes": 578288,
+      "sha256": "a8749520b67a91baf0998f360ce5753b4470c9fbd56134c65f51997d27906770",
+      "media_type": "audio/mpeg",
+      "role": "question_audio",
+      "relative_path": "audio/ielts-listening-sample-task-3-short-answer-questions.mp3"
+    },
+    {
+      "asset_id": "listening-task-4-audio",
+      "url": "https://ielts.org/cdn/ielts-sample-tests/ielts-listening/ielts-listening-sample-task-4-sentence-completion.mp3",
+      "bytes": 553706,
+      "sha256": "abd4864991208616adc351f1334ef49bd62c7dbe9931f43a251443ac1444eb95",
+      "media_type": "audio/mpeg",
+      "role": "question_audio",
+      "relative_path": "audio/ielts-listening-sample-task-4-sentence-completion.mp3"
+    },
+    {
+      "asset_id": "listening-task-5-audio",
+      "url": "https://ielts.org/cdn/ielts-sample-tests/ielts-listening/ielts-listening-sample-task-5-matching.mp3",
+      "bytes": 2942121,
+      "sha256": "3f046f03296fa4f522bea6b6b771fc911c94478f45c0164e83131b7ed6c995c0",
+      "media_type": "audio/mpeg",
+      "role": "question_audio",
+      "relative_path": "audio/ielts-listening-sample-task-5-matching.mp3"
+    },
+    {
+      "asset_id": "listening-task-6-audio",
+      "url": "https://ielts.org/cdn/ielts-sample-tests/ielts-listening/ielts-listening-sample-task-6-matching.mp3",
+      "bytes": 2252906,
+      "sha256": "2f616573fdcfed5802a45a3a8cb22dd555a60639b87c30878412747b912a481a",
+      "media_type": "audio/mpeg",
+      "role": "question_audio",
+      "relative_path": "audio/ielts-listening-sample-task-6-matching.mp3"
+    },
+    {
+      "asset_id": "listening-task-7-audio",
+      "url": "https://ielts.org/cdn/ielts-sample-tests/ielts-listening/ielts-listening-sample-task-7-plan-map-diagram-labelling.mp3",
+      "bytes": 2806738,
+      "sha256": "e3c7767b14d7b4512828095af1f8d9b890ccd1c8e2dc64ffb23d04f08f1d7402",
+      "media_type": "audio/mpeg",
+      "role": "question_audio",
+      "relative_path": "audio/ielts-listening-sample-task-7-plan-map-diagram-labelling.mp3"
+    },
+    {
+      "asset_id": "listening-task-8-audio",
+      "url": "https://ielts.org/cdn/ielts-sample-tests/ielts-listening/ielts-listening-sample-task-8-note-completion.mp3",
+      "bytes": 4386027,
+      "sha256": "674b14b3346a84ea239e90b67c78a750431f387fc814d31f1fc600208a2f05f7",
+      "media_type": "audio/mpeg",
+      "role": "question_audio",
+      "relative_path": "audio/ielts-listening-sample-task-8-note-completion.mp3"
+    },
+    {
+      "asset_id": "speaking-part-1-audio",
+      "url": "https://ielts.org/cdn/ielts-sample-tests/ielts-speaking/ielts-speaking-part-1-sample-recording.mp3",
+      "bytes": 635600,
+      "sha256": "02e314c05a0be2cf5ee8c7d4f20eb4197ab4352b892cd1db030666ef43218c11",
+      "media_type": "audio/mpeg",
+      "role": "sample_response_audio",
+      "relative_path": "audio/ielts-speaking-part-1-sample-recording.mp3"
+    },
+    {
+      "asset_id": "speaking-part-2-audio",
+      "url": "https://ielts.org/cdn/ielts-sample-tests/ielts-speaking/ielts-speaking-part-2-sample-recording.mp3",
+      "bytes": 766672,
+      "sha256": "78c29015264bf931e3c71ffc84949a339f4ffab62bd3098a2ca425aa43135fce",
+      "media_type": "audio/mpeg",
+      "role": "sample_response_audio",
+      "relative_path": "audio/ielts-speaking-part-2-sample-recording.mp3"
+    },
+    {
+      "asset_id": "speaking-part-3-audio",
+      "url": "https://ielts.org/cdn/ielts-sample-tests/ielts-speaking/ielts-speaking-part-3-sample-recording.mp3",
+      "bytes": 1250000,
+      "sha256": "3babaf6983e2916fa09e13cd2534772999fb4f6a64d171ec048054b68352236c",
+      "media_type": "audio/mpeg",
+      "role": "sample_response_audio",
+      "relative_path": "audio/ielts-speaking-part-3-sample-recording.mp3"
+    }
+  ]
+}
