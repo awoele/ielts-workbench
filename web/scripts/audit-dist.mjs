@@ -1,5 +1,6 @@
-import { readFile, readdir, stat } from "node:fs/promises";
-import { basename, extname, resolve } from "node:path";
+import { lstat, readFile, readdir } from "node:fs/promises";
+import { basename, extname, relative, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
 const webRoot = resolve(import.meta.dirname, "..");
 const distRoot = resolve(import.meta.dirname, "../dist");
@@ -14,6 +15,7 @@ const sourceCatalogPath = resolve(
 );
 const localDevVarsPath = resolve(webRoot, ".dev.vars");
 const localPhrasePath = resolve(webRoot, ".local/access-phrase.txt");
+export const MAX_ARTIFACT_BYTES = 5 * 1024 * 1024;
 const forbiddenKeys = [
   "exact_key",
   "accepted",
@@ -24,30 +26,37 @@ const forbiddenKeys = [
   "transcript",
   "learner_notes",
 ];
-const forbiddenPaths = [
-  /data[\\/]generated/i,
-  /private-materials/i,
-  /\.local[\\/]/i,
-  /access-phrase\.txt/i,
-  /\b[A-Za-z]:[\\/][^"'`\s]*/,
+const forbiddenContentPaths = [
+  ["private-materials", /private-materials/iu],
+  ["data/generated", /data[\\/]+generated/iu],
+  ["data/history", /data[\\/]+history/iu],
+  [".local", /\.local[\\/]+/iu],
+  ["access-phrase.txt", /access-phrase\.txt/iu],
 ];
-const textExtensions = new Set([
-  ".css",
-  ".html",
-  ".js",
-  ".json",
-  ".map",
-  ".mjs",
-  ".txt",
-]);
-const extensionlessTextFiles = new Set(["_headers", ".assetsignore"]);
+const forbiddenArtifactPaths = [
+  ["private-materials", /(?:^|\/)private-materials(?:\/|$)/iu],
+  ["data/generated", /(?:^|\/)data\/generated(?:\/|$)/iu],
+  ["data/history", /(?:^|\/)data\/history(?:\/|$)/iu],
+  [".local", /(?:^|\/)\.local(?:\/|$)/iu],
+  ["access-phrase.txt", /(?:^|\/)access-phrase\.txt$/iu],
+];
+const localVariableFilePattern = /^(?:\.dev\.vars|\.env)(?:[._-].*)?$/iu;
+const windowsDrivePathPattern = /\b[A-Za-z]:[\\/][^"'`\r\n<>]*/u;
+const urlCandidatePattern = /(?:https?:)?\/\/[^\s"'`\\<>;,]+/giu;
+const authVerifierName = "AUTH_ACCESS_VERIFIER";
 
-async function filesBelow(directory) {
+function isClientArtifact(artifactPath) {
+  return artifactPath === "client" || artifactPath.startsWith("client/");
+}
+
+async function artifactEntriesBelow(directory) {
   const entries = await readdir(directory, { withFileTypes: true });
   const nested = await Promise.all(
     entries.map(async (entry) => {
       const path = resolve(directory, entry.name);
-      return entry.isDirectory() ? filesBelow(path) : [path];
+      return entry.isDirectory()
+        ? [path, ...(await artifactEntriesBelow(path))]
+        : [path];
     }),
   );
   return nested.flat();
@@ -136,196 +145,346 @@ function secretValuesFromDevVars(text) {
     .filter((value) => value.length >= 16);
 }
 
-const failures = [];
-const [files, catalogText, allowlistText, sourceCatalogText] = await Promise.all([
-  filesBelow(distRoot),
-  readFile(catalogPath, "utf8"),
-  readFile(allowlistPath, "utf8"),
-  readFile(sourceCatalogPath, "utf8"),
-]);
-const [localDevVars, localPhrase] = await Promise.all([
-  readOptional(localDevVarsPath),
-  readOptional(localPhrasePath),
-]);
-const localSecretValues = [
-  ...secretValuesFromDevVars(localDevVars),
-  ...(localPhrase?.trim().length >= 16 ? [localPhrase.trim()] : []),
-];
-const catalog = JSON.parse(catalogText);
-const allowlist = JSON.parse(allowlistText);
-const sourceCatalog = JSON.parse(sourceCatalogText);
+function normalizedArtifactPath(root, path) {
+  return relative(root, path).replaceAll("\\", "/");
+}
 
-const sourceAssetById = new Map(
-  sourceCatalog.assets.map((asset) => [asset.asset_id, asset]),
-);
-for (const [assetId, expected] of Object.entries(allowlist.resources)) {
-  const source = sourceAssetById.get(assetId);
-  if (
-    source === undefined ||
-    JSON.stringify([source.url, source.media_type, source.role]) !==
-      JSON.stringify(expected)
-  ) {
-    failures.push(`allowlist resource ${assetId}: source-catalog mismatch`);
+function binaryMagic(buffer) {
+  if (buffer.subarray(0, 5).equals(Buffer.from("%PDF-", "ascii"))) {
+    return "PDF";
   }
-}
-
-const officialItems = catalog.items.filter(
-  (item) => item.source_class === "official_sample",
-);
-const syntheticItems = catalog.items.filter(
-  (item) => item.source_class === "synthetic",
-);
-if (
-  catalog.schema_version !== "catalog.v1" ||
-  catalog.items.length !== 33 ||
-  officialItems.length !== 29 ||
-  syntheticItems.length !== 4
-) {
-  failures.push("catalog inventory does not equal 33 items (29 official + 4 synthetic)");
-}
-
-const approvedIds = Object.keys(allowlist.exercises).sort();
-const approvedResourceIds = Object.keys(allowlist.exercise_resources).sort();
-const officialIds = officialItems.map((item) => item.exercise_id).sort();
-if (
-  JSON.stringify(officialIds) !== JSON.stringify(approvedIds) ||
-  JSON.stringify(approvedResourceIds) !== JSON.stringify(approvedIds)
-) {
-  failures.push("official exercise IDs do not exactly match the reviewed allowlist");
-}
-
-for (const item of officialItems) {
-  const metadata = allowlist.exercises[item.exercise_id];
-  if (metadata === undefined) {
-    failures.push(`${item.exercise_id}: missing reviewed metadata`);
-    continue;
-  }
-  const actualMetadata = [
-    item.title,
-    item.exam_variant,
-    item.skill,
-    item.part,
-    item.task_type,
-    item.difficulty,
-    item.duration_seconds,
-    item.question_count,
-    item.marking_mode,
-  ];
-  if (JSON.stringify(actualMetadata) !== JSON.stringify(metadata.slice(0, 9))) {
-    failures.push(`${item.exercise_id}: public metadata mismatch`);
+  if (buffer.subarray(0, 3).equals(Buffer.from("ID3", "ascii"))) {
+    return "MP3";
   }
   if (
-    JSON.stringify(item.response_schema?.fields) !==
-    JSON.stringify(expectedResponseFields(metadata))
+    buffer.length >= 2 &&
+    buffer[0] === 0xff &&
+    (buffer[1] & 0xe0) === 0xe0
   ) {
-    failures.push(`${item.exercise_id}: response fields are not generic`);
+    return "MP3";
   }
-  if (!Array.isArray(item.content_blocks) || item.content_blocks.length !== 0) {
-    failures.push(`${item.exercise_id}: official prompt content is public`);
+  return null;
+}
+
+function isApprovedAuthVerifierReference(text, index, artifactPath) {
+  const normalized = artifactPath.toLowerCase();
+  if (!normalized.startsWith("ielts_workbench/")) {
+    return false;
   }
-  const actualLocators = (item.resources ?? []).map((resource) =>
-    resource.page_start === undefined || resource.page_end === undefined
-      ? [resource.asset_id]
-      : [resource.asset_id, resource.page_start, resource.page_end],
+
+  const before = text.slice(Math.max(0, index - 96), index);
+  const after = text.slice(index + authVerifierName.length, index + 128);
+  if (/^\s*=/u.test(after)) {
+    return false;
+  }
+
+  if (basename(normalized) === "wrangler.json") {
+    return /"required"\s*:\s*\[[^\]]*"$/u.test(before) && /^"/u.test(after);
+  }
+
+  return (
+    /\b[A-Za-z_$][\w$]*\.env\.$/u.test(before) ||
+    (/\b[A-Za-z_$][\w$]*\.env\[\s*["']$/u.test(before) &&
+      /^["']\s*\]/u.test(after))
   );
-  if (
-    JSON.stringify(actualLocators) !==
-    JSON.stringify(allowlist.exercise_resources[item.exercise_id])
-  ) {
-    failures.push(`${item.exercise_id}: resource/page locator mismatch`);
+}
+
+function authVerifierFailures(text, artifactPath) {
+  const failures = [];
+  let index = text.indexOf(authVerifierName);
+  while (index !== -1) {
+    if (!isApprovedAuthVerifierReference(text, index, artifactPath)) {
+      failures.push(
+        `${artifactPath}: ${authVerifierName} outside approved Worker binding reference`,
+      );
+    }
+    index = text.indexOf(authVerifierName, index + authVerifierName.length);
   }
-  const pagedQuestionDocuments = (item.resources ?? []).filter(
-    (resource) =>
-      resource.role === "question_document" &&
-      resource.page_start !== undefined &&
-      resource.page_end !== undefined,
-  );
-  if (pagedQuestionDocuments.length !== 1) {
-    failures.push(`${item.exercise_id}: expected one paged question document`);
+  return failures;
+}
+
+function trimUrlCandidate(candidate) {
+  return candidate.replace(/[\])}]+$/u, "");
+}
+
+function isApprovedPolicyOrigin(text, index, candidate) {
+  if (candidate !== "https://ielts.org") {
+    return false;
   }
-  for (const resource of item.resources ?? []) {
-    const expected = allowlist.resources[resource.asset_id];
+  const before = text.slice(Math.max(0, index - 48), index);
+  return /(?:frame-src|media-src)(?:\s+'self')?\s*$/u.test(before);
+}
+
+function ieltsUrlFailures(text, artifactPath, approvedUrls) {
+  const failures = [];
+  const normalizedText = text
+    .replace(/\\(?:\/|u002f|x2f)/giu, "/")
+    .replace(/\\(?:u003a|x3a)/giu, ":");
+  for (const match of normalizedText.matchAll(urlCandidatePattern)) {
+    const candidate = trimUrlCandidate(match[0]);
+    if (!candidate.toLowerCase().includes("ielts.org")) {
+      continue;
+    }
     if (
-      expected === undefined ||
-      JSON.stringify([resource.url, resource.media_type, resource.role]) !==
+      approvedUrls.has(candidate) ||
+      isApprovedPolicyOrigin(normalizedText, match.index, candidate)
+    ) {
+      continue;
+    }
+    failures.push(`${artifactPath}: unreviewed IELTS URL ${candidate}`);
+  }
+  return failures;
+}
+
+export async function auditPublicArtifacts({ artifactRoot = distRoot } = {}) {
+  const failures = [];
+  const [entries, catalogText, allowlistText, sourceCatalogText] = await Promise.all([
+    artifactEntriesBelow(artifactRoot),
+    readFile(catalogPath, "utf8"),
+    readFile(allowlistPath, "utf8"),
+    readFile(sourceCatalogPath, "utf8"),
+  ]);
+  const [localDevVars, localPhrase] = await Promise.all([
+    readOptional(localDevVarsPath),
+    readOptional(localPhrasePath),
+  ]);
+  const localSecretValues = [
+    ...secretValuesFromDevVars(localDevVars),
+    ...(localPhrase?.trim().length >= 16 ? [localPhrase.trim()] : []),
+  ];
+  const catalog = JSON.parse(catalogText);
+  const allowlist = JSON.parse(allowlistText);
+  const sourceCatalog = JSON.parse(sourceCatalogText);
+
+  const sourceAssetById = new Map(
+    sourceCatalog.assets.map((asset) => [asset.asset_id, asset]),
+  );
+  for (const [assetId, expected] of Object.entries(allowlist.resources)) {
+    const source = sourceAssetById.get(assetId);
+    if (
+      source === undefined ||
+      JSON.stringify([source.url, source.media_type, source.role]) !==
         JSON.stringify(expected)
     ) {
-      failures.push(`${item.exercise_id}: unreviewed resource ${resource.asset_id}`);
+      failures.push(`allowlist resource ${assetId}: source-catalog mismatch`);
     }
   }
-}
 
-failures.push(
-  ...forbiddenJsonKeys(catalog).map(
-    (location) => `${catalogPath}: forbidden key ${location}`,
-  ),
-);
-const approvedUrls = new Set(
-  Object.values(allowlist.resources).map((entry) => entry[0]),
-);
-const approvedIeltsPolicyOrigins = new Set(["https://ielts.org"]);
-
-for (const path of files) {
-  const fileStat = await stat(path);
-  if (/^\.dev\.vars(?:\.|$)|^\.env(?:\.|$)/u.test(basename(path))) {
-    failures.push(`${path}: local variable file in public build`);
-  }
+  const officialItems = catalog.items.filter(
+    (item) => item.source_class === "official_sample",
+  );
+  const syntheticItems = catalog.items.filter(
+    (item) => item.source_class === "synthetic",
+  );
   if (
-    !fileStat.isFile() ||
-    (!textExtensions.has(extname(path).toLowerCase()) &&
-      !extensionlessTextFiles.has(basename(path)))
+    catalog.schema_version !== "catalog.v1" ||
+    catalog.items.length !== 33 ||
+    officialItems.length !== 29 ||
+    syntheticItems.length !== 4
   ) {
-    continue;
+    failures.push(
+      "catalog inventory does not equal 33 items (29 official + 4 synthetic)",
+    );
   }
 
-  const text = await readFile(path, "utf8");
-  if (/AUTH_ACCESS_VERIFIER\s*=/u.test(text)) {
-    failures.push(`${path}: access verifier assignment in public build`);
+  const approvedIds = Object.keys(allowlist.exercises).sort();
+  const approvedResourceIds = Object.keys(allowlist.exercise_resources).sort();
+  const officialIds = officialItems.map((item) => item.exercise_id).sort();
+  if (
+    JSON.stringify(officialIds) !== JSON.stringify(approvedIds) ||
+    JSON.stringify(approvedResourceIds) !== JSON.stringify(approvedIds)
+  ) {
+    failures.push(
+      "official exercise IDs do not exactly match the reviewed allowlist",
+    );
   }
-  for (const secretValue of localSecretValues) {
-    if (text.includes(secretValue)) {
-      failures.push(`${path}: local secret value in public build`);
+
+  for (const item of officialItems) {
+    const metadata = allowlist.exercises[item.exercise_id];
+    if (metadata === undefined) {
+      failures.push(`${item.exercise_id}: missing reviewed metadata`);
+      continue;
     }
-  }
-  for (const match of text.matchAll(/https:\/\/[^"'`\s\\<>;,]+/g)) {
-    const candidate = match[0];
+    const actualMetadata = [
+      item.title,
+      item.exam_variant,
+      item.skill,
+      item.part,
+      item.task_type,
+      item.difficulty,
+      item.duration_seconds,
+      item.question_count,
+      item.marking_mode,
+    ];
     if (
-      candidate.includes("ielts.org") &&
-      !approvedUrls.has(candidate) &&
-      !approvedIeltsPolicyOrigins.has(candidate)
+      JSON.stringify(actualMetadata) !== JSON.stringify(metadata.slice(0, 9))
     ) {
-      failures.push(`${path}: unreviewed IELTS URL ${candidate}`);
+      failures.push(`${item.exercise_id}: public metadata mismatch`);
     }
-  }
-  for (const pattern of forbiddenPaths) {
-    if (pattern.test(text)) {
-      failures.push(`${path}: forbidden path ${pattern}`);
+    if (
+      JSON.stringify(item.response_schema?.fields) !==
+      JSON.stringify(expectedResponseFields(metadata))
+    ) {
+      failures.push(`${item.exercise_id}: response fields are not generic`);
     }
-  }
-
-  if (extname(path).toLowerCase() === ".json") {
-    try {
-      const locations = forbiddenJsonKeys(JSON.parse(text));
-      failures.push(...locations.map((location) => `${path}: ${location}`));
-    } catch {
-      failures.push(`${path}: invalid JSON artifact`);
+    if (!Array.isArray(item.content_blocks) || item.content_blocks.length !== 0) {
+      failures.push(`${item.exercise_id}: official prompt content is public`);
     }
-  } else {
-    for (const key of forbiddenKeys) {
-      const propertyPattern = new RegExp(
-        `(?:["']${key}["']|\\b${key})\\s*:`,
-        "i",
-      );
-      if (propertyPattern.test(text)) {
-        failures.push(`${path}: forbidden key ${key}`);
+    const actualLocators = (item.resources ?? []).map((resource) =>
+      resource.page_start === undefined || resource.page_end === undefined
+        ? [resource.asset_id]
+        : [resource.asset_id, resource.page_start, resource.page_end],
+    );
+    if (
+      JSON.stringify(actualLocators) !==
+      JSON.stringify(allowlist.exercise_resources[item.exercise_id])
+    ) {
+      failures.push(`${item.exercise_id}: resource/page locator mismatch`);
+    }
+    const pagedQuestionDocuments = (item.resources ?? []).filter(
+      (resource) =>
+        resource.role === "question_document" &&
+        resource.page_start !== undefined &&
+        resource.page_end !== undefined,
+    );
+    if (pagedQuestionDocuments.length !== 1) {
+      failures.push(`${item.exercise_id}: expected one paged question document`);
+    }
+    for (const resource of item.resources ?? []) {
+      const expected = allowlist.resources[resource.asset_id];
+      if (
+        expected === undefined ||
+        JSON.stringify([resource.url, resource.media_type, resource.role]) !==
+          JSON.stringify(expected)
+      ) {
+        failures.push(
+          `${item.exercise_id}: unreviewed resource ${resource.asset_id}`,
+        );
       }
     }
   }
+
+  failures.push(
+    ...forbiddenJsonKeys(catalog).map(
+      (location) => `${catalogPath}: forbidden key ${location}`,
+    ),
+  );
+  const approvedUrls = new Set([
+    ...Object.values(allowlist.resources).map((entry) => entry[0]),
+    ...(allowlist.public_urls ?? []),
+  ]);
+
+  let fileCount = 0;
+  for (const path of entries) {
+    const artifactPath = normalizedArtifactPath(artifactRoot, path);
+    for (const [label, pattern] of forbiddenArtifactPaths) {
+      if (pattern.test(artifactPath)) {
+        failures.push(`${artifactPath}: forbidden artifact path ${label}`);
+      }
+    }
+    if (localVariableFilePattern.test(basename(path))) {
+      failures.push(`${artifactPath}: local variable file in public build`);
+    }
+
+    const fileStat = await lstat(path);
+    if (fileStat.isDirectory()) {
+      continue;
+    }
+    if (fileStat.isSymbolicLink()) {
+      failures.push(`${artifactPath}: symbolic link in public build`);
+      continue;
+    }
+    if (!fileStat.isFile()) {
+      failures.push(`${artifactPath}: non-regular artifact in public build`);
+      continue;
+    }
+    fileCount += 1;
+    if (fileStat.size > MAX_ARTIFACT_BYTES) {
+      failures.push(`${artifactPath}: exceeds 5 MiB artifact limit`);
+      continue;
+    }
+
+    const buffer = await readFile(path);
+    const magic = binaryMagic(buffer);
+    if (magic !== null) {
+      failures.push(`${artifactPath}: forbidden ${magic} magic in public build`);
+    }
+    const text = buffer.toString("utf8");
+
+    if (/\bOPENAI_API_KEY\b/u.test(text)) {
+      failures.push(`${artifactPath}: OPENAI_API_KEY in public build`);
+    }
+    if (/\bsk-[A-Za-z0-9_-]{20,}\b/u.test(text)) {
+      failures.push(`${artifactPath}: OpenAI-style secret value in public build`);
+    }
+    failures.push(...authVerifierFailures(text, artifactPath));
+    for (const secretValue of localSecretValues) {
+      if (text.includes(secretValue)) {
+        failures.push(`${artifactPath}: local secret value in public build`);
+      }
+    }
+    failures.push(...ieltsUrlFailures(text, artifactPath, approvedUrls));
+
+    for (const [label, pattern] of forbiddenContentPaths) {
+      if (pattern.test(text)) {
+        failures.push(`${artifactPath}: forbidden content path ${label}`);
+      }
+    }
+    if (windowsDrivePathPattern.test(text)) {
+      failures.push(`${artifactPath}: Windows drive path in public build`);
+    }
+
+    if (extname(path).toLowerCase() === ".json") {
+      try {
+        const locations = forbiddenJsonKeys(JSON.parse(text));
+        failures.push(
+          ...locations.map((location) => `${artifactPath}: ${location}`),
+        );
+      } catch {
+        failures.push(`${artifactPath}: invalid JSON artifact`);
+      }
+    } else {
+      if (isClientArtifact(artifactPath)) {
+        for (const key of forbiddenKeys) {
+          const propertyPattern = new RegExp(
+            `(?:["']${key}["']|\\b${key})\\s*:`,
+            "i",
+          );
+          if (propertyPattern.test(text)) {
+            failures.push(`${artifactPath}: forbidden key ${key}`);
+          }
+        }
+      }
+    }
+  }
+
+  return { failures, fileCount };
 }
 
-if (failures.length > 0) {
-  console.error("Public artifact audit failed:\n" + failures.join("\n"));
-  process.exitCode = 1;
-} else {
-  console.log(`Public artifact audit passed (${files.length} files scanned).`);
+function artifactRootFromArguments(arguments_) {
+  const optionIndex = arguments_.indexOf("--dist-root");
+  if (optionIndex === -1) {
+    return distRoot;
+  }
+  const value = arguments_[optionIndex + 1];
+  if (value === undefined || value.startsWith("--")) {
+    throw new Error("--dist-root requires a directory path");
+  }
+  return resolve(process.cwd(), value);
+}
+
+async function main() {
+  const artifactRoot = artifactRootFromArguments(process.argv.slice(2));
+  const { failures, fileCount } = await auditPublicArtifacts({ artifactRoot });
+  if (failures.length > 0) {
+    console.error("Public artifact audit failed:\n" + failures.join("\n"));
+    process.exitCode = 1;
+  } else {
+    console.log(`Public artifact audit passed (${fileCount} files scanned).`);
+  }
+}
+
+const invokedPath = process.argv[1] === undefined ? null : resolve(process.argv[1]);
+if (invokedPath === fileURLToPath(import.meta.url)) {
+  await main();
 }

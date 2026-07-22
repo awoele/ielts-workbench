@@ -57,15 +57,24 @@ export function LibraryPage() {
           evidence={catalogState.status === "ready" ? `${items.length} / ${catalogState.catalog.items.length}` : "连接中"}
         />
         <div className="page-header__copy">
-          <p className="eyebrow">Academic · Shared</p>
+          <p className="eyebrow issue-kicker">Academic practice catalogue</p>
           <h1>题库不是堆叠，而是一份可追溯的索引。</h1>
-          <p>
+          <p className="page-header__dek">
             原创诊断可直接阅读；官方样题只保留 IELTS.org 来源、页码与练习结构，不复制题面或答案。
           </p>
+          <div className="library-header__deck" aria-label="题库编排说明">
+            <span>Academic</span>
+            <span>4 skills</span>
+            <span>Local records</span>
+          </div>
         </div>
       </header>
 
       <section className="library-toolbar" aria-label="题库筛选">
+        <div className="library-toolbar__heading" aria-hidden="true">
+          <span>INDEX FILTERS</span>
+          <span>按科目与来源缩小目录</span>
+        </div>
         <FilterGroup
           legend="技能"
           value={skill}
@@ -100,7 +109,12 @@ export function LibraryPage() {
 
       {catalogState.status === "ready" ? (
         <section className="page-section library-results" aria-live="polite">
-          <p className="results-count">当前显示 {items.length} 项</p>
+          <header className="library-results__header">
+            <p className="results-count">当前显示 {items.length} 项</p>
+            <p className="library-results__columns" aria-hidden="true">
+              Source / Paper / Time / Review
+            </p>
+          </header>
           {items.length > 0 ? (
             <ol className="library-list">
               {items.map((item, index) => (
@@ -155,69 +169,83 @@ function LibraryItem({ item, index }: { item: CatalogItem; index: number }) {
   const official = item.source_class === "official_sample";
 
   return (
-    <li className="library-item">
+    <li
+      className="library-item"
+      data-skill={item.skill}
+      data-source-class={item.source_class}
+    >
       <span className="library-item__index" aria-hidden="true">
         {String(index).padStart(2, "0")}
       </span>
-      <div className="library-item__body">
-        <div className="evidence-line">
-          <SourceBadge sourceClass={item.source_class} />
-          <span>{skillLabels[item.skill]}</span>
-          <span>{formatPart(item.part)}</span>
-          <span>{formatDuration(item.duration_seconds)}</span>
-        </div>
-        <h2>{item.title}</h2>
-        <p className="library-item__meta">
-          {item.question_count} 题 · {markingLabels[item.marking_mode]} · {item.task_type.replaceAll("_", " ")}
-        </p>
-
-        {official ? (
-          <div className="resource-links" aria-label={`${item.title} 官方资源`}>
-            {item.resources.map((resource) => (
-              <a
-                href={resource.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                key={resource.asset_id}
-              >
-                打开 IELTS 官方{resource.media_type.includes("pdf") ? "题目" : "音频"}
-                {resource.page_start
-                  ? ` · 第 ${resource.page_start}${resource.page_end !== resource.page_start ? `–${resource.page_end}` : ""} 页`
-                  : ""}
-              </a>
-            ))}
+      <article className="library-item__body">
+        <header className="library-item__rubric">
+          <div className="evidence-line">
+            <SourceBadge sourceClass={item.source_class} />
+            <span>{skillLabels[item.skill]}</span>
+            <span>{formatPart(item.part)}</span>
+            <span>{formatDuration(item.duration_seconds)}</span>
           </div>
-        ) : (
-          <details className="practice-preview">
-            <summary>查看原创练习内容</summary>
-            <div className="practice-preview__content">
-              {item.content_blocks.map((block, blockIndex) => {
-                if (block.kind === "passage") {
-                  return (
-                    <article key={`${item.exercise_id}-${blockIndex}`}>
-                      <h3>{block.title}</h3>
-                      <p>{block.text}</p>
-                    </article>
-                  );
-                }
-                if (block.kind === "questions") {
-                  return (
-                    <ol key={`${item.exercise_id}-${blockIndex}`}>
-                      {block.items.map((question) => (
-                        <li key={question}>{question}</li>
-                      ))}
-                    </ol>
-                  );
-                }
-                return <p key={`${item.exercise_id}-${blockIndex}`}>{block.text}</p>;
-              })}
-              <p className="privacy-note">
-                自动判分与跨设备保存将在私有练习工作区启用；公开目录不携带答案。
-              </p>
+          <span className="library-item__paper" aria-hidden="true">
+            {item.exam_variant.replaceAll("_", " ")}
+          </span>
+        </header>
+
+        <div className="library-item__main">
+          <h2>{item.title}</h2>
+          <p className="library-item__meta">
+            {item.question_count} 题 · {markingLabels[item.marking_mode]} · {item.task_type.replaceAll("_", " ")}
+          </p>
+        </div>
+
+        <footer className="library-item__footer">
+          {official ? (
+            <div className="resource-links" aria-label={`${item.title} 官方资源`}>
+              {item.resources.map((resource) => (
+                <a
+                  href={resource.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  key={resource.asset_id}
+                >
+                  打开 IELTS 官方{resource.media_type.includes("pdf") ? "题目" : "音频"}
+                  {resource.page_start
+                    ? ` · 第 ${resource.page_start}${resource.page_end !== resource.page_start ? `–${resource.page_end}` : ""} 页`
+                    : ""}
+                </a>
+              ))}
             </div>
-          </details>
-        )}
-      </div>
+          ) : (
+            <details className="practice-preview">
+              <summary>查看原创练习内容</summary>
+              <div className="practice-preview__content">
+                {item.content_blocks.map((block, blockIndex) => {
+                  if (block.kind === "passage") {
+                    return (
+                      <article key={`${item.exercise_id}-${blockIndex}`}>
+                        <h3>{block.title}</h3>
+                        <p>{block.text}</p>
+                      </article>
+                    );
+                  }
+                  if (block.kind === "questions") {
+                    return (
+                      <ol key={`${item.exercise_id}-${blockIndex}`}>
+                        {block.items.map((question) => (
+                          <li key={question}>{question}</li>
+                        ))}
+                      </ol>
+                    );
+                  }
+                  return <p key={`${item.exercise_id}-${blockIndex}`}>{block.text}</p>;
+                })}
+                <p className="privacy-note">
+                  客观题由练习工作台自动核对；学习记录只保存在当前设备。
+                </p>
+              </div>
+            </details>
+          )}
+        </footer>
+      </article>
     </li>
   );
 }

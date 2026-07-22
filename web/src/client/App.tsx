@@ -11,6 +11,8 @@ import { AppShell } from "./components/AppShell";
 import { FoundationPage } from "./pages/FoundationPage";
 import { LibraryPage } from "./pages/LibraryPage";
 import { LoginPage } from "./pages/LoginPage";
+import { PracticePage } from "./pages/PracticePage";
+import { ProgressPage } from "./pages/ProgressPage";
 import { TodayPage } from "./pages/TodayPage";
 
 function useCurrentPath(): AppPath {
@@ -32,11 +34,13 @@ function CurrentPage({
 }) {
   switch (path) {
     case "/":
-      return <TodayPage onOpenLibrary={() => navigate("/library")} />;
+      return <TodayPage onOpenPractice={() => navigate("/practice")} />;
+    case "/practice":
+      return <PracticePage />;
     case "/library":
       return <LibraryPage />;
     case "/progress":
-      return <FoundationPage kind="progress" />;
+      return <ProgressPage />;
     case "/vocabulary":
       return <FoundationPage kind="vocabulary" />;
     case "/settings":

@@ -1,0 +1,14 @@
+{
+  "name": "ielts-workbench-e2e",
+  "main": "../../src/worker/index.ts",
+  "compatibility_date": "2026-07-22",
+  "assets": {
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "vars": {
+    "APP_VERSION": "e2e",
+    "ENVIRONMENT": "local",
+    "AUTH_ACCESS_VERIFIER": "0000000000000000000000000000000000000000000000000000000000000000"
+  }
+}

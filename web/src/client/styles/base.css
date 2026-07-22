@@ -24,7 +24,8 @@ body {
   color: var(--ink);
   font-family: var(--font-sans);
   font-size: var(--text-body);
-  line-height: 1.6;
+  font-weight: 400;
+  line-height: 1.55;
 }
 
 #root {
@@ -71,7 +72,7 @@ button {
 
 button:disabled {
   cursor: not-allowed;
-  opacity: 0.52;
+  opacity: 0.48;
 }
 
 h1,
@@ -87,69 +88,76 @@ dd {
 }
 
 h1,
-h2,
+h2 {
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 1.08;
+  text-wrap: balance;
+}
+
 h3 {
   color: var(--ink);
   font-family: var(--font-serif);
-  font-weight: 600;
-  letter-spacing: -0.025em;
-  line-height: 1.12;
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 1.2;
   text-wrap: balance;
 }
 
 h1 {
-  margin-block-end: var(--space-3);
+  margin-block-end: var(--space-4);
   font-size: var(--text-title);
 }
 
 h2 {
-  margin-block-end: var(--space-2);
+  margin-block-end: var(--space-3);
   font-size: var(--text-section);
 }
 
 h3 {
-  margin-block-end: var(--space-1);
+  margin-block-end: var(--space-2);
   font-size: var(--text-lead);
 }
 
 p {
-  margin-block-end: var(--space-2);
+  margin-block-end: var(--space-3);
 }
 
 a {
-  color: var(--accent);
+  color: var(--ink);
   text-decoration-color: currentColor;
   text-decoration-thickness: var(--hairline);
-  text-underline-offset: 0.2em;
+  text-underline-offset: 0.22em;
 }
 
 a:hover {
-  text-decoration-thickness: 2px;
+  text-decoration-thickness: var(--rule);
 }
 
 ::selection {
-  background: var(--accent);
+  background: var(--ink);
   color: var(--surface);
 }
 
 ::placeholder {
-  color: var(--muted);
-  opacity: 0.78;
+  color: var(--quiet);
+  opacity: 1;
 }
 
 :where(a, button, input, select, textarea, [tabindex]):focus-visible {
-  outline: 2px solid transparent;
-  outline-offset: 3px;
+  outline: 0;
   box-shadow: var(--focus-ring);
 }
 
 :target {
-  scroll-margin-block-start: var(--space-3);
+  scroll-margin-block-start: var(--space-4);
 }
 
 hr {
   height: var(--hairline);
-  margin: var(--space-4) 0;
+  margin: var(--space-5) 0;
   border: 0;
   background: var(--line);
 }
@@ -158,18 +166,18 @@ body > a[href="#main-content"],
 .skip-link {
   position: fixed;
   z-index: 100;
-  inset-block-start: var(--space-1);
-  inset-inline-start: var(--space-1);
+  inset-block-start: var(--space-2);
+  inset-inline-start: var(--space-2);
   min-height: var(--touch-target);
-  padding: 10px var(--space-2);
-  border: var(--hairline) solid var(--accent);
-  border-radius: var(--radius-small);
+  padding: 10px var(--space-3);
+  border: var(--rule) solid var(--ink);
   background: var(--surface);
   color: var(--ink);
   font-size: var(--text-small);
-  font-weight: 700;
+  font-weight: 800;
   text-decoration: none;
-  transform: translateY(calc(-100% - var(--space-3)));
+  text-transform: uppercase;
+  transform: translateY(calc(-100% - var(--space-4)));
   transition: transform var(--motion-fast) ease-out;
 }
 

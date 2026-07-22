@@ -36,6 +36,25 @@ export function isCanonicalIeltsCdnUrl(value: string): boolean {
   }
 }
 
+export function isCanonicalIeltsPublicUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return (
+      url.protocol === "https:" &&
+      url.hostname === "ielts.org" &&
+      url.port === "" &&
+      url.username === "" &&
+      url.password === "" &&
+      url.search === "" &&
+      url.hash === "" &&
+      !url.pathname.startsWith("/cdn/") &&
+      decodeURIComponent(url.pathname) === url.pathname
+    );
+  } catch {
+    return false;
+  }
+}
+
 const ResourceTupleSchema = z.tuple([
   z.string().refine(isCanonicalIeltsCdnUrl, "Invalid IELTS CDN URL."),
   z.enum(["application/pdf", "audio/mpeg"]),
@@ -83,6 +102,13 @@ const PublicAllowlistSchema = z.strictObject({
     parser_id: z.literal("synthetic-builder"),
     parser_version: z.literal("1.0.0"),
   }),
+  public_urls: z
+    .array(
+      z
+        .string()
+        .refine(isCanonicalIeltsPublicUrl, "Invalid IELTS public URL."),
+    )
+    .default([]),
   resources: z.record(z.string().min(1), ResourceTupleSchema),
   exercise_resources: z.record(
     z.string().min(1),

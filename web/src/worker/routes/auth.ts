@@ -52,6 +52,10 @@ function privateNoContent(headers?: HeadersInit): Response {
   return privateResponse(null, { status: 204, headers });
 }
 
+function shouldUseSecureCookie(request: Request): boolean {
+  return new URL(request.url).protocol === "https:";
+}
+
 async function readBoundedJson(request: Request): Promise<unknown> {
   const declaredLength = request.headers.get("Content-Length");
 
@@ -198,7 +202,9 @@ authRoutes.post("/login", (context) =>
     const issued = await issueSession(new SessionRepository(context.env.DB));
 
     return privateNoContent({
-      "Set-Cookie": createSessionCookie(issued.token),
+      "Set-Cookie": createSessionCookie(issued.token, {
+        secure: shouldUseSecureCookie(request),
+      }),
     });
   }),
 );
@@ -228,6 +234,10 @@ authRoutes.post("/logout", (context) =>
 
     await revokeSession(request, new SessionRepository(context.env.DB));
 
-    return privateNoContent({ "Set-Cookie": clearSessionCookie() });
+    return privateNoContent({
+      "Set-Cookie": clearSessionCookie({
+        secure: shouldUseSecureCookie(request),
+      }),
+    });
   }),
 );

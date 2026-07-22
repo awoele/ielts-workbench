@@ -11,7 +11,6 @@ import {
 } from "../../src/client/app/router";
 import { AppShell } from "../../src/client/components/AppShell";
 import { AsyncState } from "../../src/client/components/AsyncState";
-import { MobileNavigation } from "../../src/client/components/MobileNavigation";
 import { NavigationRail } from "../../src/client/components/NavigationRail";
 
 afterEach(() => {
@@ -24,9 +23,10 @@ beforeEach(() => {
 });
 
 describe("client router", () => {
-  it("recognizes the five client routes and sends unknown routes to Library", () => {
+  it("recognizes the client routes and sends unknown routes to Library", () => {
     expect(APP_ROUTES.map((route) => route.path)).toEqual([
       "/",
+      "/practice",
       "/library",
       "/progress",
       "/vocabulary",
@@ -73,36 +73,24 @@ describe("client router", () => {
 });
 
 describe("application navigation", () => {
-  it("renders the same destinations in the desktop rail and mobile navigation", () => {
+  it("renders one responsive primary navigation with every destination", () => {
     render(
       <AppShell currentPath="/library">
         <h1>Library index</h1>
       </AppShell>,
     );
 
-    const desktop = screen.getByRole("navigation", {
+    const navigation = screen.getByRole("navigation", {
       name: "Primary navigation",
     });
-    const mobile = screen.getByRole("navigation", {
-      name: "Mobile navigation",
-    });
     const expectedDestinations = APP_ROUTES.map((route) => route.path);
-    const desktopLinks = within(desktop).getAllByRole("link");
-    const mobileLinks = within(mobile).getAllByRole("link");
+    const links = within(navigation).getAllByRole("link");
 
-    expect(desktopLinks.map((link) => link.getAttribute("href"))).toEqual(
-      expectedDestinations,
-    );
-    expect(mobileLinks.map((link) => link.getAttribute("href"))).toEqual(
+    expect(links.map((link) => link.getAttribute("href"))).toEqual(
       expectedDestinations,
     );
     expect(
-      within(desktop).getByRole("link", { name: "Library" }).getAttribute(
-        "aria-current",
-      ),
-    ).toBe("page");
-    expect(
-      within(mobile).getByRole("link", { name: "Library" }).getAttribute(
+      within(navigation).getByRole("link", { name: "Library" }).getAttribute(
         "aria-current",
       ),
     ).toBe("page");
@@ -128,9 +116,9 @@ describe("application navigation", () => {
     expect(onNavigate).toHaveBeenCalledWith("/progress");
   });
 
-  it("marks only the current destination in each standalone navigation", () => {
+  it("marks only the current destination in standalone navigation", () => {
     const { rerender } = render(
-      <MobileNavigation currentPath="/vocabulary" />,
+      <NavigationRail currentPath="/vocabulary" />,
     );
 
     expect(
@@ -140,7 +128,7 @@ describe("application navigation", () => {
         .map((link) => link.textContent),
     ).toEqual(["Vocabulary"]);
 
-    rerender(<MobileNavigation currentPath="/settings" />);
+    rerender(<NavigationRail currentPath="/settings" />);
     expect(
       screen
         .getAllByRole("link")

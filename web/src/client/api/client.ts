@@ -1,3 +1,12 @@
+import {
+  PracticeSetIdSchema,
+  SubmitPracticeRequestSchema,
+  type PracticeSetListResponse,
+  type PracticeSetResponse,
+  type PracticeSubmissionResponse,
+  type SubmitPracticeRequest,
+} from "../../shared/practice";
+
 const REQUEST_TIMEOUT_MS = 15_000;
 
 export interface ApiRequestOptions {
@@ -204,3 +213,58 @@ async function request<T>(
 }
 
 export const api = { request } as const;
+
+type PracticeRequestOptions = Pick<
+  ApiRequestOptions,
+  "onUnauthorized" | "signal"
+>;
+
+function practiceSetPath(setId: string): string {
+  const parsedSetId = PracticeSetIdSchema.safeParse(setId);
+  if (!parsedSetId.success) {
+    throw new ApiError(
+      0,
+      "invalid_practice_set_id",
+      "练习题组编号无效，请返回题组列表后重试。",
+    );
+  }
+
+  return `/api/v1/practice/sets/${parsedSetId.data}`;
+}
+
+export const practiceApi = {
+  list(options: PracticeRequestOptions = {}): Promise<PracticeSetListResponse> {
+    return request<PracticeSetListResponse>("/api/v1/practice/sets", options);
+  },
+
+  get(
+    setId: string,
+    options: PracticeRequestOptions = {},
+  ): Promise<PracticeSetResponse> {
+    return request<PracticeSetResponse>(practiceSetPath(setId), options);
+  },
+
+  submit(
+    setId: string,
+    submission: SubmitPracticeRequest,
+    options: PracticeRequestOptions = {},
+  ): Promise<PracticeSubmissionResponse> {
+    const parsedSubmission = SubmitPracticeRequestSchema.safeParse(submission);
+    if (!parsedSubmission.success) {
+      throw new ApiError(
+        0,
+        "invalid_practice_submission",
+        "作答内容格式无效，请检查后重试。",
+      );
+    }
+
+    return request<PracticeSubmissionResponse>(
+      `${practiceSetPath(setId)}/submit`,
+      {
+        ...options,
+        method: "POST",
+        body: parsedSubmission.data,
+      },
+    );
+  },
+} as const;

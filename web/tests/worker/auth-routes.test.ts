@@ -133,13 +133,13 @@ describe("POST /api/v1/auth/login", () => {
     expectPrivateSecurityHeaders(blocked);
   });
 
-  it("issues only a hardened HttpOnly cookie after D1 succeeds", async () => {
+  it("issues a local-preview HttpOnly cookie that browsers accept on http", async () => {
     const response = await login(ACCESS_PHRASE);
     const setCookie = response.headers.get("Set-Cookie") ?? "";
 
     expect(response.status).toBe(204);
     expect(setCookie).toMatch(
-      /^ielts_session=[A-Za-z0-9_-]{43}; HttpOnly; Secure; SameSite=Strict; Path=\/; Max-Age=604800$/u,
+      /^ielts_session=[A-Za-z0-9_-]{43}; HttpOnly; SameSite=Strict; Path=\/; Max-Age=604800$/u,
     );
     const body = await response.text();
     const token = cookiePair(response).slice("ielts_session=".length);
@@ -263,7 +263,7 @@ describe("POST /api/v1/auth/logout", () => {
     );
     expect(first.status).toBe(204);
     expect(first.headers.get("set-cookie")).toBe(
-      "ielts_session=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0",
+      "ielts_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0",
     );
     expect(await first.text()).toBe("");
     expectPrivateSecurityHeaders(first);

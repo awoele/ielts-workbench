@@ -1,0 +1,1108 @@
+import { type FormEvent, useEffect, useMemo, useState } from "react";
+
+import type {
+  PracticeQuestion,
+  PracticeSetDetail,
+  PracticeSetSummary,
+  PracticeSubmissionResponse,
+} from "../../shared/practice";
+import { ApiError, practiceApi } from "../api/client";
+import {
+  createOwnMaterialPracticeId,
+  OwnMaterialAnswerSheet,
+  parseOwnMaterialAnswerKey,
+  scoreOwnMaterialAnswers,
+} from "../components/OwnMaterialAnswerSheet";
+import {
+  createDevicePracticeRecordStore,
+  type DevicePracticeRecord,
+} from "../practice/device-records";
+import {
+  RESOURCE_CATEGORY_LABELS,
+  STUDY_RESOURCES,
+  type ResourceCategory,
+  type StudyResource,
+} from "../practice/resource-directory";
+
+type Answers = Record<string, string>;
+
+type CoverageState = "connected" | "partial" | "external";
+type ResourceFilter = "all" | ResourceCategory;
+
+interface CoverageRow {
+  area: string;
+  state: CoverageState;
+  available: string;
+  missing: string;
+}
+
+interface PracticeNotes {
+  writingTask1: string;
+  writingTask2: string;
+  speakingCue: string;
+  speakingTranscript: string;
+}
+
+const PRACTICE_NOTES_KEY = "ielts-workbench.practice-notes.v1";
+const PRIVATE_EXTERNAL_PACKS_KEY = "ielts-workbench.private-external-packs.v1";
+
+interface PrivateExternalPack {
+  id: string;
+  title: string;
+  sourceUrl: string;
+  sourceText: string;
+  questionCount: number;
+  answerKeyText: string;
+  savedAt: string;
+}
+
+const coverageRows: CoverageRow[] = [
+  {
+    area: "Reading",
+    state: "connected",
+    available: "8 套站内原创 Academic Reading，可作答、提交、逐题核对、保存进度。",
+    missing: "官方真题全文不能复制进公开 Git；用官方入口或自有 PDF 答题卡承接。",
+  },
+  {
+    area: "Listening",
+    state: "partial",
+    available: "自有材料答题卡支持本机音频、1-40 题答案录入、提交核对、保存进度。",
+    missing: "站内原创听力音频题库还未内置；先接官方/第三方入口和自有音频。",
+  },
+  {
+    area: "Writing",
+    state: "partial",
+    available: "Task 1 / Task 2 本机稿纸，可保存草稿和复盘材料。",
+    missing: "暂不冒充官方评分；后续可接人工或你授权的 AI 批改接口。",
+  },
+  {
+    area: "Speaking",
+    state: "partial",
+    available: "Cue card 与 transcript 练习稿纸，可保存本机复盘文本。",
+    missing: "浏览器录音与发音分析还未接；当前先保存文本证据。",
+  },
+  {
+    area: "Official materials",
+    state: "external",
+    available: "IELTS.org、British Council、IDP 官方备考入口已接入。",
+    missing: "官方 PDF/音频只外链，不镜像、不上传到 GitHub。",
+  },
+];
+
+const emptyPracticeNotes: PracticeNotes = {
+  writingTask1: "",
+  writingTask2: "",
+  speakingCue: "",
+  speakingTranscript: "",
+};
+
+const resourceFilters: Array<{ value: ResourceFilter; label: string }> = [
+  { value: "all", label: "全部资源" },
+  ...Object.entries(RESOURCE_CATEGORY_LABELS).map(([value, label]) => ({
+    value: value as ResourceCategory,
+    label,
+  })),
+];
+
+function loadPracticeNotes(): PracticeNotes {
+  try {
+    const raw = window.localStorage.getItem(PRACTICE_NOTES_KEY);
+    if (raw === null) {
+      return emptyPracticeNotes;
+    }
+    const parsed = JSON.parse(raw) as Partial<PracticeNotes>;
+    return {
+      writingTask1:
+        typeof parsed.writingTask1 === "string" ? parsed.writingTask1 : "",
+      writingTask2:
+        typeof parsed.writingTask2 === "string" ? parsed.writingTask2 : "",
+      speakingCue:
+        typeof parsed.speakingCue === "string" ? parsed.speakingCue : "",
+      speakingTranscript:
+        typeof parsed.speakingTranscript === "string"
+          ? parsed.speakingTranscript
+          : "",
+    };
+  } catch {
+    return emptyPracticeNotes;
+  }
+}
+
+function countWords(text: string): number {
+  return text.trim().length === 0 ? 0 : text.trim().split(/\s+/u).length;
+}
+
+function loadPrivateExternalPacks(): PrivateExternalPack[] {
+  try {
+    const raw = window.localStorage.getItem(PRIVATE_EXTERNAL_PACKS_KEY);
+    if (raw === null) {
+      return [];
+    }
+    const parsed = JSON.parse(raw) as unknown;
+    if (!Array.isArray(parsed)) {
+      return [];
+    }
+    return parsed
+      .map((item): PrivateExternalPack | null => {
+        if (typeof item !== "object" || item === null) {
+          return null;
+        }
+        const pack = item as Partial<PrivateExternalPack>;
+        if (
+          typeof pack.id !== "string" ||
+          typeof pack.title !== "string" ||
+          typeof pack.sourceUrl !== "string" ||
+          typeof pack.sourceText !== "string" ||
+          typeof pack.answerKeyText !== "string" ||
+          typeof pack.savedAt !== "string" ||
+          typeof pack.questionCount !== "number"
+        ) {
+          return null;
+        }
+        return {
+          id: pack.id,
+          title: pack.title,
+          sourceUrl: pack.sourceUrl,
+          sourceText: pack.sourceText,
+          questionCount: pack.questionCount,
+          answerKeyText: pack.answerKeyText,
+          savedAt: pack.savedAt,
+        };
+      })
+      .filter((pack): pack is PrivateExternalPack => pack !== null);
+  } catch {
+    return [];
+  }
+}
+
+function savePrivateExternalPacks(packs: PrivateExternalPack[]): void {
+  window.localStorage.setItem(PRIVATE_EXTERNAL_PACKS_KEY, JSON.stringify(packs));
+}
+
+function messageFrom(error: unknown): string {
+  return error instanceof ApiError
+    ? error.message
+    : "练习暂时无法加载，请稍后重试。";
+}
+
+function attemptId(submission: PracticeSubmissionResponse): string {
+  return `${submission.set_id}-${submission.submitted_at}`;
+}
+
+function saveDeviceRecord(
+  submission: PracticeSubmissionResponse,
+  answers: Answers,
+): DevicePracticeRecord {
+  return createDevicePracticeRecordStore().save({
+    practice_id: submission.set_id,
+    attempt_id: attemptId(submission),
+    submitted_at: submission.submitted_at,
+    answers,
+    question_results: submission.results.map((result) => ({
+      question_id: result.question_id,
+      correct: result.is_correct,
+    })),
+    correct: submission.correct_count,
+    total: submission.question_count,
+  });
+}
+
+export function PracticePage() {
+  const [sets, setSets] = useState<PracticeSetSummary[]>([]);
+  const [activeSet, setActiveSet] = useState<PracticeSetDetail | null>(null);
+  const [answers, setAnswers] = useState<Answers>({});
+  const [submission, setSubmission] =
+    useState<PracticeSubmissionResponse | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [storageWarning, setStorageWarning] = useState<string | null>(null);
+
+  async function loadSets(signal?: AbortSignal) {
+    setLoading(true);
+    setError(null);
+    try {
+      const response = await practiceApi.list({ signal });
+      setSets(response.sets);
+    } catch (loadError) {
+      if (signal?.aborted !== true) {
+        setError(messageFrom(loadError));
+      }
+    } finally {
+      if (signal?.aborted !== true) {
+        setLoading(false);
+      }
+    }
+  }
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void loadSets(controller.signal);
+    return () => controller.abort();
+  }, []);
+
+  async function openSet(setId: string) {
+    setLoading(true);
+    setError(null);
+    setSubmission(null);
+    setAnswers({});
+    setStorageWarning(null);
+    try {
+      const response = await practiceApi.get(setId);
+      setActiveSet(response.set);
+    } catch (loadError) {
+      setError(messageFrom(loadError));
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  function updateAnswer(questionId: string, response: string) {
+    setAnswers((current) => ({ ...current, [questionId]: response }));
+  }
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (activeSet === null || submitting) {
+      return;
+    }
+
+    setSubmitting(true);
+    setError(null);
+    setStorageWarning(null);
+    try {
+      const response = await practiceApi.submit(activeSet.set_id, {
+        answers: activeSet.questions
+          .map((question) => ({
+            question_id: question.question_id,
+            response: answers[question.question_id]?.trim() ?? "",
+          }))
+          .filter((answer) => answer.response.length > 0),
+      });
+      setSubmission(response);
+      try {
+        saveDeviceRecord(response, answers);
+      } catch {
+        setStorageWarning("答案已核对，但本机记录保存失败。请检查浏览器存储设置。");
+      }
+      window.requestAnimationFrame(() => {
+        document.getElementById("practice-result")?.focus();
+      });
+    } catch (submitError) {
+      setError(messageFrom(submitError));
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  const answeredCount = useMemo(
+    () =>
+      activeSet?.questions.filter(
+        (question) => (answers[question.question_id]?.trim().length ?? 0) > 0,
+      ).length ?? 0,
+    [activeSet, answers],
+  );
+
+  if (loading && activeSet === null) {
+    return (
+      <div className="page page--practice">
+        <section className="async-state" role="status">
+          <p className="status-signal">正在加载练习</p>
+        </section>
+      </div>
+    );
+  }
+
+  if (activeSet === null) {
+    return (
+      <div className="page page--practice">
+        <header className="page-header practice-opener">
+          <div className="practice-opener__index" aria-hidden="true">02 / PRACTICE</div>
+          <div className="page-header__copy">
+            <p className="eyebrow">可作答题库</p>
+            <h1>练习、提交、核对答案。</h1>
+            <p>客观题提交后逐题核对；结果只保存在当前设备。</p>
+          </div>
+        </header>
+
+        {error ? (
+          <section className="async-state async-state--error" role="alert">
+            <p className="status-signal">题组未能加载</p>
+            <p>{error}</p>
+            <button className="button button--quiet" type="button" onClick={() => void loadSets()}>
+              重新加载
+            </button>
+          </section>
+        ) : null}
+
+        <PracticeCoveragePanel />
+
+        <section className="page-section practice-set-index" aria-labelledby="practice-set-heading">
+          <header className="practice-set-index__header">
+            <h2 id="practice-set-heading">当前可直接作答</h2>
+            <p>{sets.length} 套</p>
+          </header>
+          {sets.length === 0 ? (
+            <p>暂无可用练习。</p>
+          ) : (
+            <ol className="practice-set-list">
+              {sets.map((set, index) => (
+                <li key={set.set_id}>
+                  <span className="practice-set-list__number" aria-hidden="true">
+                    {String(index + 1).padStart(2, "0")}
+                  </span>
+                  <div>
+                    <p className="practice-set-list__meta">
+                      {set.public_label} · {Math.round(set.duration_seconds / 60)} 分钟 · {set.question_count} 题
+                    </p>
+                    <h3>{set.title}</h3>
+                    <p>{set.description}</p>
+                  </div>
+                  <button className="button button--primary" type="button" onClick={() => void openSet(set.set_id)}>
+                    开始练习
+                  </button>
+                </li>
+              ))}
+            </ol>
+          )}
+        </section>
+
+        <ExternalAnswerBuilder />
+
+        <OwnMaterialAnswerSheet />
+
+        <SkillPracticeNotebook />
+
+        <section
+          className="page-section official-practice-index"
+          aria-labelledby="official-practice-heading"
+        >
+          <header className="practice-set-index__header">
+            <h2 id="official-practice-heading">官方练习入口</h2>
+            <p>站外打开</p>
+          </header>
+          <p className="official-practice-index__note">
+            官方题目受版权保护，这里只提供来源入口，不把题目文件复制进 GitHub。
+          </p>
+          <ol className="official-practice-list">
+            <li>
+              <span aria-hidden="true">01</span>
+              <a
+                href="https://ielts.org/take-a-test/preparation-resources/sample-test-questions/academic-test"
+                target="_blank"
+                rel="noreferrer"
+              >
+                IELTS Academic Sample Test Questions
+              </a>
+              <small>IELTS.org</small>
+            </li>
+            <li>
+              <span aria-hidden="true">02</span>
+              <a
+                href="https://takeielts.britishcouncil.org/take-ielts/prepare/free-ielts-english-practice-tests"
+                target="_blank"
+                rel="noreferrer"
+              >
+                British Council Free Practice Tests
+              </a>
+              <small>British Council</small>
+            </li>
+            <li>
+              <span aria-hidden="true">03</span>
+              <a
+                href="https://ielts.idp.com/prepare/article-free-practice-tests"
+                target="_blank"
+                rel="noreferrer"
+              >
+                IDP Free IELTS Practice Tests
+              </a>
+              <small>IDP IELTS</small>
+            </li>
+            <li>
+              <span aria-hidden="true">04</span>
+              <a
+                href="https://ieltsonlinetests.com/"
+                target="_blank"
+                rel="noreferrer"
+              >
+                IELTS Online Tests
+              </a>
+              <small>Third party / use with judgement</small>
+            </li>
+            <li>
+              <span aria-hidden="true">05</span>
+              <a
+                href="https://ielts.magoosh.com/practice_tests/free"
+                target="_blank"
+                rel="noreferrer"
+              >
+                Magoosh Free IELTS Practice Test
+              </a>
+              <small>Third party / free mock test</small>
+            </li>
+          </ol>
+        </section>
+
+        <ResourceDirectory />
+      </div>
+    );
+  }
+
+  if (submission !== null) {
+    return (
+      <PracticeReview
+        practiceSet={activeSet}
+        submission={submission}
+        storageWarning={storageWarning}
+        onRestart={() => {
+          setAnswers({});
+          setSubmission(null);
+          setStorageWarning(null);
+        }}
+        onBack={() => {
+          setActiveSet(null);
+          setAnswers({});
+          setSubmission(null);
+        }}
+      />
+    );
+  }
+
+  return (
+    <div className="page page--practice">
+      <header className="practice-paper-header">
+        <button className="text-action" type="button" onClick={() => setActiveSet(null)}>
+          ← 返回练习列表
+        </button>
+        <p>{activeSet.public_label}</p>
+        <h1>{activeSet.title}</h1>
+        <p>{activeSet.instructions}</p>
+        <dl>
+          <div><dt>时间</dt><dd>{Math.round(activeSet.duration_seconds / 60)} 分钟</dd></div>
+          <div><dt>题数</dt><dd>{activeSet.question_count}</dd></div>
+          <div><dt>已答</dt><dd>{answeredCount}</dd></div>
+        </dl>
+      </header>
+
+      {error ? (
+        <section className="async-state async-state--error" role="alert">
+          <p className="status-signal">提交未完成</p>
+          <p>{error}</p>
+        </section>
+      ) : null}
+
+      <form className="practice-workspace" onSubmit={(event) => void submit(event)}>
+        <article className="reading-passage" aria-labelledby="passage-title">
+          <p className="eyebrow">Reading passage</p>
+          <h2 id="passage-title">{activeSet.passage.title}</h2>
+          {activeSet.passage.sections.map((section) => (
+            <section key={section.section_label}>
+              <h3>{section.section_label}</h3>
+              <p>{section.text}</p>
+            </section>
+          ))}
+        </article>
+
+        <aside className="question-sheet" aria-label="答题区">
+          <header>
+            <p>ANSWER SHEET</p>
+            <span>{answeredCount} / {activeSet.question_count}</span>
+          </header>
+          {activeSet.questions.map((question) => (
+            <QuestionField
+              key={question.question_id}
+              question={question}
+              value={answers[question.question_id] ?? ""}
+              onChange={(value) => updateAnswer(question.question_id, value)}
+            />
+          ))}
+          <footer className="question-sheet__submit">
+            <p>
+              {activeSet.question_count - answeredCount > 0
+                ? `还有 ${activeSet.question_count - answeredCount} 题未答；仍可提交。`
+                : "已完成全部题目，可以提交核对。"}
+            </p>
+            <button className="button button--primary" type="submit" disabled={submitting}>
+              {submitting ? "正在核对…" : "提交并核对答案"}
+            </button>
+          </footer>
+        </aside>
+      </form>
+    </div>
+  );
+}
+
+function PracticeCoveragePanel() {
+  return (
+    <section className="practice-coverage" aria-labelledby="practice-coverage-title">
+      <header className="practice-coverage__header">
+        <div>
+          <p className="eyebrow">Coverage</p>
+          <h2 id="practice-coverage-title">功能接入状态</h2>
+        </div>
+        <p>站内闭环优先；题源入口合法接入。</p>
+      </header>
+      <ol className="practice-coverage__list">
+        {coverageRows.map((row) => (
+          <li key={row.area} data-state={row.state}>
+            <strong>{row.area}</strong>
+            <span>
+              {row.state === "connected"
+                ? "已接入"
+                : row.state === "partial"
+                  ? "部分接入"
+                  : "站外接入"}
+            </span>
+            <p>{row.available}</p>
+            <small>{row.missing}</small>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+function SkillPracticeNotebook() {
+  const [notes, setNotes] = useState<PracticeNotes>(() => loadPracticeNotes());
+  const [status, setStatus] = useState<string | null>(null);
+
+  function updateNote(field: keyof PracticeNotes, value: string): void {
+    setNotes((current) => ({ ...current, [field]: value }));
+    setStatus(null);
+  }
+
+  function saveNotes(): void {
+    try {
+      window.localStorage.setItem(PRACTICE_NOTES_KEY, JSON.stringify(notes));
+      setStatus("已保存到当前浏览器。");
+    } catch {
+      setStatus("浏览器没有开放本机存储，草稿未能保存。");
+    }
+  }
+
+  function clearNotes(): void {
+    setNotes(emptyPracticeNotes);
+    try {
+      window.localStorage.removeItem(PRACTICE_NOTES_KEY);
+    } catch {
+      // The in-memory draft is still cleared when storage is blocked.
+    }
+    setStatus("本页草稿已清空。");
+  }
+
+  return (
+    <section className="skill-notebook" aria-labelledby="skill-notebook-title">
+      <header className="skill-notebook__header">
+        <p className="eyebrow">Writing / Speaking</p>
+        <h2 id="skill-notebook-title">本机练习稿纸</h2>
+        <p>
+          用来承接官方或第三方题源的写作、口语练习。这里只保存文本证据，不给假分数。
+        </p>
+      </header>
+
+      <div className="skill-notebook__grid">
+        <label className="field">
+          <span>Writing Task 1 draft</span>
+          <textarea
+            value={notes.writingTask1}
+            rows={8}
+            onChange={(event) => updateNote("writingTask1", event.currentTarget.value)}
+            placeholder="Paste the Task 1 prompt and write your answer here."
+          />
+          <small>{countWords(notes.writingTask1)} words</small>
+        </label>
+        <label className="field">
+          <span>Writing Task 2 draft</span>
+          <textarea
+            value={notes.writingTask2}
+            rows={8}
+            onChange={(event) => updateNote("writingTask2", event.currentTarget.value)}
+            placeholder="Paste the Task 2 prompt and write your answer here."
+          />
+          <small>{countWords(notes.writingTask2)} words</small>
+        </label>
+        <label className="field">
+          <span>Speaking cue card</span>
+          <textarea
+            value={notes.speakingCue}
+            rows={5}
+            onChange={(event) => updateNote("speakingCue", event.currentTarget.value)}
+            placeholder="Paste or write the cue card here."
+          />
+          <small>{notes.speakingCue.length} characters</small>
+        </label>
+        <label className="field">
+          <span>Speaking transcript / review notes</span>
+          <textarea
+            value={notes.speakingTranscript}
+            rows={5}
+            onChange={(event) =>
+              updateNote("speakingTranscript", event.currentTarget.value)
+            }
+            placeholder="Type your transcript, fluency notes, grammar errors, or useful vocabulary."
+          />
+          <small>{countWords(notes.speakingTranscript)} words</small>
+        </label>
+      </div>
+
+      <div className="skill-notebook__actions">
+        <button className="button button--primary" type="button" onClick={saveNotes}>
+          保存草稿
+        </button>
+        <button className="button button--quiet" type="button" onClick={clearNotes}>
+          清空草稿
+        </button>
+        {status !== null ? <p role="status">{status}</p> : null}
+      </div>
+    </section>
+  );
+}
+
+function ExternalAnswerBuilder() {
+  const [sourceTitle, setSourceTitle] = useState("");
+  const [sourceUrl, setSourceUrl] = useState("");
+  const [sourceText, setSourceText] = useState("");
+  const [questionCountInput, setQuestionCountInput] = useState("10");
+  const [answerKeyInput, setAnswerKeyInput] = useState("");
+  const [answers, setAnswers] = useState<string[]>(Array.from({ length: 10 }, () => ""));
+  const [result, setResult] = useState<ReturnType<typeof scoreOwnMaterialAnswers> | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+  const [savedPacks, setSavedPacks] = useState<PrivateExternalPack[]>(() =>
+    loadPrivateExternalPacks(),
+  );
+
+  const questionCount = /^\d{1,2}$/u.test(questionCountInput)
+    ? Number.parseInt(questionCountInput, 10)
+    : Number.NaN;
+  const validQuestionCount =
+    Number.isInteger(questionCount) && questionCount >= 1 && questionCount <= 40;
+
+  function resizeAnswers(nextCountText: string): void {
+    setQuestionCountInput(nextCountText);
+    const nextCount = /^\d{1,2}$/u.test(nextCountText)
+      ? Number.parseInt(nextCountText, 10)
+      : Number.NaN;
+    if (Number.isInteger(nextCount) && nextCount >= 1 && nextCount <= 40) {
+      setAnswers((current) =>
+        Array.from({ length: nextCount }, (_, index) => current[index] ?? ""),
+      );
+      setResult(null);
+      setMessage(null);
+    }
+  }
+
+  function updateAnswer(index: number, value: string): void {
+    setAnswers((current) =>
+      current.map((answer, currentIndex) =>
+        currentIndex === index ? value : answer,
+      ),
+    );
+    setResult(null);
+    setMessage(null);
+  }
+
+  function savePrivatePack(): void {
+    if (sourceTitle.trim().length === 0) {
+      setMessage("请先填写题源名称。");
+      return;
+    }
+    if (sourceText.trim().length === 0) {
+      setMessage("请先粘贴题面、文章或题目文本。");
+      return;
+    }
+    if (!validQuestionCount) {
+      setMessage("题数必须是 1-40 之间的整数。");
+      return;
+    }
+    if (answerKeyInput.trim().length === 0) {
+      setMessage("请先填写答案键。");
+      return;
+    }
+
+    try {
+      parseOwnMaterialAnswerKey(answerKeyInput, questionCount);
+      const now = new Date().toISOString();
+      const pack: PrivateExternalPack = {
+        id: createOwnMaterialPracticeId(
+          `private ${sourceTitle} ${sourceUrl} ${now}`,
+        ),
+        title: sourceTitle.trim(),
+        sourceUrl: sourceUrl.trim(),
+        sourceText,
+        questionCount,
+        answerKeyText: answerKeyInput,
+        savedAt: now,
+      };
+      const nextPacks = [
+        pack,
+        ...savedPacks.filter((savedPack) => savedPack.title !== pack.title),
+      ].slice(0, 30);
+      savePrivateExternalPacks(nextPacks);
+      setSavedPacks(nextPacks);
+      setMessage("已保存为本机私有题包；不会提交到 GitHub。");
+    } catch (error) {
+      setMessage(
+        error instanceof Error ? error.message : "答案键无法识别，请检查后重试。",
+      );
+    }
+  }
+
+  function openPrivatePack(pack: PrivateExternalPack): void {
+    setSourceTitle(pack.title);
+    setSourceUrl(pack.sourceUrl);
+    setSourceText(pack.sourceText);
+    setAnswerKeyInput(pack.answerKeyText);
+    resizeAnswers(String(pack.questionCount));
+    setResult(null);
+    setMessage("已载入本机私有题包。");
+  }
+
+  function deletePrivatePack(packId: string): void {
+    const nextPacks = savedPacks.filter((pack) => pack.id !== packId);
+    savePrivateExternalPacks(nextPacks);
+    setSavedPacks(nextPacks);
+    setMessage("已从本机浏览器删除该私有题包。");
+  }
+
+  function submitExternal(event: FormEvent<HTMLFormElement>): void {
+    event.preventDefault();
+    if (sourceTitle.trim().length === 0) {
+      setMessage("请先填写外部题源名称。");
+      return;
+    }
+    if (!validQuestionCount) {
+      setMessage("题数必须是 1-40 之间的整数。");
+      return;
+    }
+
+    try {
+      const answerKey = parseOwnMaterialAnswerKey(answerKeyInput, questionCount);
+      const score = scoreOwnMaterialAnswers(answers, answerKey);
+      setResult(score);
+      createDevicePracticeRecordStore().save({
+        practice_id: createOwnMaterialPracticeId(`external ${sourceTitle} ${sourceUrl}`),
+        attempt_id: `external-${Date.now().toString(36)}`,
+        submitted_at: new Date().toISOString(),
+        answers: Object.fromEntries(
+          score.results.map((item) => [`q${item.number}`, item.learnerAnswer]),
+        ),
+        question_results: score.results.map((item) => ({
+          question_id: `q${item.number}`,
+          correct: item.correct,
+        })),
+        correct: score.correct,
+        total: score.total,
+      });
+      setMessage("已核对并保存到当前浏览器进度。");
+    } catch (error) {
+      setResult(null);
+      setMessage(
+        error instanceof Error ? error.message : "答案键无法识别，请检查后重试。",
+      );
+    }
+  }
+
+  return (
+    <section className="external-answer-builder" aria-labelledby="external-answer-title">
+      <header className="skill-notebook__header">
+        <p className="eyebrow">External to local</p>
+        <h2 id="external-answer-title">外部题源答题器</h2>
+        <p>
+          外站题目不用来回跳页面。打开题源后，把名称、链接、题数和答案键填进来，本站生成答题格并保存结果。
+        </p>
+      </header>
+
+      <form onSubmit={submitExternal}>
+        <div className="external-answer-builder__setup">
+          <label className="field">
+            <span>题源名称</span>
+            <input
+              value={sourceTitle}
+              onChange={(event) => setSourceTitle(event.currentTarget.value)}
+              placeholder="例如 British Council Reading Practice 01"
+            />
+          </label>
+          <label className="field">
+            <span>来源链接</span>
+            <input
+              value={sourceUrl}
+              onChange={(event) => setSourceUrl(event.currentTarget.value)}
+              placeholder="https://..."
+            />
+          </label>
+          <label className="field">
+            <span>题数</span>
+            <input
+              type="number"
+              min={1}
+              max={40}
+              value={questionCountInput}
+              onChange={(event) => resizeAnswers(event.currentTarget.value)}
+            />
+          </label>
+        </div>
+
+        <label className="field">
+          <span>答案键，每行一题；多个可接受答案用 | 分隔</span>
+          <textarea
+            value={answerKeyInput}
+            rows={8}
+            onChange={(event) => {
+              setAnswerKeyInput(event.currentTarget.value);
+              setResult(null);
+              setMessage(null);
+            }}
+            placeholder={"A\nTRUE|T\nurban heat island"}
+          />
+        </label>
+
+        <label className="field">
+          <span>Private paper / passage / questions</span>
+          <textarea
+            value={sourceText}
+            rows={10}
+            onChange={(event) => {
+              setSourceText(event.currentTarget.value);
+              setResult(null);
+              setMessage(null);
+            }}
+            placeholder="Paste your legally saved passage, questions, and options here. This stays in the current browser and is not written to GitHub."
+          />
+        </label>
+
+        {validQuestionCount ? (
+          <ol className="external-answer-builder__grid">
+            {answers.map((answer, index) => (
+              <li key={index}>
+                <label>
+                  <span>{index + 1}</span>
+                  <input
+                    value={answer}
+                    onChange={(event) => updateAnswer(index, event.currentTarget.value)}
+                    aria-label={`外部题源第 ${index + 1} 题答案`}
+                  />
+                </label>
+              </li>
+            ))}
+          </ol>
+        ) : null}
+
+        <div className="skill-notebook__actions">
+          <button className="button button--quiet" type="button" onClick={savePrivatePack}>
+            Save as local private pack
+          </button>
+          <button className="button button--primary" type="submit">
+            核对并保存
+          </button>
+          {message !== null ? <p role="status">{message}</p> : null}
+        </div>
+      </form>
+
+      {sourceText.trim().length > 0 ? (
+        <article className="external-answer-builder__paper" aria-label="Private paper preview">
+          <header>
+            <p className="eyebrow">Private paper</p>
+            <h3>{sourceTitle.trim() || "Untitled private pack"}</h3>
+          </header>
+          <pre>{sourceText}</pre>
+        </article>
+      ) : null}
+
+      {result !== null ? (
+        <div className="external-answer-builder__result" role="status">
+          <strong>{result.correct} / {result.total}</strong>
+          <span>已核对</span>
+        </div>
+      ) : null}
+      {savedPacks.length > 0 ? (
+        <section className="private-pack-list" aria-labelledby="private-pack-list-title">
+          <header>
+            <p className="eyebrow">Local private bank</p>
+            <h3 id="private-pack-list-title">Saved local private packs</h3>
+          </header>
+          <ol>
+            {savedPacks.map((pack) => (
+              <li key={pack.id}>
+                <div>
+                  <strong>{pack.title}</strong>
+                  <small>
+                    {pack.questionCount} questions / {new Date(pack.savedAt).toLocaleString()}
+                  </small>
+                  {pack.sourceUrl.length > 0 ? <span>{pack.sourceUrl}</span> : null}
+                </div>
+                <button className="button button--quiet" type="button" onClick={() => openPrivatePack(pack)}>
+                  Load
+                </button>
+                <button className="text-action" type="button" onClick={() => deletePrivatePack(pack.id)}>
+                  Delete
+                </button>
+              </li>
+            ))}
+          </ol>
+        </section>
+      ) : null}
+    </section>
+  );
+}
+
+function ResourceDirectory() {
+  const [filter, setFilter] = useState<ResourceFilter>("all");
+  const resources = useMemo(
+    () =>
+      STUDY_RESOURCES.filter(
+        (resource) => filter === "all" || resource.category === filter,
+      ),
+    [filter],
+  );
+
+  return (
+    <section className="resource-directory" aria-labelledby="resource-directory-title">
+      <header className="skill-notebook__header">
+        <p className="eyebrow">66 resources</p>
+        <h2 id="resource-directory-title">学习网站资源库</h2>
+        <p>
+          这里保存入口、用途和接入方式；不复制外站题面。客观题用上面的外部题源答题器，写作口语用本机稿纸。
+        </p>
+      </header>
+
+      <div className="resource-directory__filters" aria-label="资源分类">
+        {resourceFilters.map((option) => (
+          <button
+            key={option.value}
+            className="filter-chip"
+            type="button"
+            data-active={filter === option.value ? "true" : "false"}
+            aria-pressed={filter === option.value}
+            onClick={() => setFilter(option.value)}
+          >
+            {option.label}
+          </button>
+        ))}
+      </div>
+
+      <ol className="resource-directory__list">
+        {resources.map((resource, index) => (
+          <ResourceDirectoryItem
+            key={resource.url}
+            index={index + 1}
+            resource={resource}
+          />
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+function ResourceDirectoryItem({
+  index,
+  resource,
+}: {
+  index: number;
+  resource: StudyResource;
+}) {
+  return (
+    <li>
+      <span aria-hidden="true">{String(index).padStart(2, "0")}</span>
+      <div>
+        <a href={resource.url} target="_blank" rel="noreferrer">
+          {resource.title}
+        </a>
+        <p>{resource.useFor}</p>
+      </div>
+      <small>
+        {RESOURCE_CATEGORY_LABELS[resource.category]} / {resource.answerMode}
+      </small>
+    </li>
+  );
+}
+
+function QuestionField({
+  question,
+  value,
+  onChange,
+}: {
+  question: PracticeQuestion;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <fieldset className="question-field">
+      <legend>
+        <span>{question.number}</span>
+        {question.prompt}
+      </legend>
+      {question.answer_limit ? <p>{question.answer_limit}</p> : null}
+      {question.question_type === "gap_fill" ? (
+        <input
+          aria-label={`第 ${question.number} 题答案`}
+          type="text"
+          value={value}
+          onChange={(event) => onChange(event.currentTarget.value)}
+          autoComplete="off"
+        />
+      ) : (
+        <div className="question-options">
+          {question.options.map((option) => (
+            <label key={option.value}>
+              <input
+                type="radio"
+                name={question.question_id}
+                value={option.value}
+                checked={value === option.value}
+                onChange={(event) => onChange(event.currentTarget.value)}
+              />
+              <span>{option.label}</span>
+            </label>
+          ))}
+        </div>
+      )}
+    </fieldset>
+  );
+}
+
+function PracticeReview({
+  practiceSet,
+  submission,
+  storageWarning,
+  onRestart,
+  onBack,
+}: {
+  practiceSet: PracticeSetDetail;
+  submission: PracticeSubmissionResponse;
+  storageWarning: string | null;
+  onRestart: () => void;
+  onBack: () => void;
+}) {
+  return (
+    <div className="page page--practice practice-review">
+      <header className="practice-result" id="practice-result" tabIndex={-1}>
+        <p className="eyebrow">本次核对结果</p>
+        <h1>{submission.correct_count} / {submission.question_count}</h1>
+        <p>{practiceSet.title} · 正确率 {submission.accuracy_percent}%</p>
+        {storageWarning ? <p className="field-error">{storageWarning}</p> : null}
+        <div className="page-actions">
+          <button className="button button--primary" type="button" onClick={onRestart}>重新练习</button>
+          <button className="button button--quiet" type="button" onClick={onBack}>返回练习列表</button>
+        </div>
+      </header>
+
+      <ol className="review-list">
+        {submission.results.map((result) => (
+          <li key={result.question_id} data-correct={result.is_correct ? "true" : "false"}>
+            <header>
+              <span>第 {result.number} 题</span>
+              <strong>{result.is_correct ? "正确" : "需复习"}</strong>
+            </header>
+            <p className="review-list__prompt">{result.prompt}</p>
+            <dl>
+              <div><dt>你的答案</dt><dd>{result.learner_response || "未作答"}</dd></div>
+              <div><dt>正确答案</dt><dd>{result.expected_answers.join(" / ")}</dd></div>
+            </dl>
+            <p>{result.explanation}</p>
+            <p className="review-list__evidence">证据：{result.evidence}</p>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}

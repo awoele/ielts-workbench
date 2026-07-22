@@ -53,7 +53,18 @@ export function readSessionCookie(
     : null;
 }
 
-export function createSessionCookie(token: string): string {
+export interface SessionCookieOptions {
+  secure?: boolean;
+}
+
+function secureAttribute(options: SessionCookieOptions = {}): string[] {
+  return options.secure === false ? [] : ["Secure"];
+}
+
+export function createSessionCookie(
+  token: string,
+  options: SessionCookieOptions = {},
+): string {
   if (!isSessionToken(token)) {
     throw new Error("Cannot create a session cookie from an invalid token.");
   }
@@ -61,18 +72,20 @@ export function createSessionCookie(token: string): string {
   return [
     `${SESSION_COOKIE_NAME}=${token}`,
     "HttpOnly",
-    "Secure",
+    ...secureAttribute(options),
     "SameSite=Strict",
     "Path=/",
     `Max-Age=${SESSION_MAX_AGE_SECONDS}`,
   ].join("; ");
 }
 
-export function clearSessionCookie(): string {
+export function clearSessionCookie(
+  options: SessionCookieOptions = {},
+): string {
   return [
     `${SESSION_COOKIE_NAME}=`,
     "HttpOnly",
-    "Secure",
+    ...secureAttribute(options),
     "SameSite=Strict",
     "Path=/",
     "Max-Age=0",

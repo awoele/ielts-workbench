@@ -254,6 +254,12 @@ describe("session lifecycle", () => {
     expect(clearSessionCookie()).toBe(
       "ielts_session=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0",
     );
+    expect(createSessionCookie(token, { secure: false })).toBe(
+      `ielts_session=${token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${SESSION_MAX_AGE_SECONDS}`,
+    );
+    expect(clearSessionCookie({ secure: false })).toBe(
+      "ielts_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0",
+    );
   });
 
   it("reads and requires a valid cookie-backed session", async () => {

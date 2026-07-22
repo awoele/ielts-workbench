@@ -10,6 +10,10 @@
     "parser_id": "ielts-org-academic-2023-static-pages",
     "parser_version": "1.0.0"
   },
+  "public_urls": [
+    "https://ielts.org/take-a-test/preparation-resources/sample-test-questions",
+    "https://ielts.org/take-a-test/preparation-resources/sample-test-questions/academic-test"
+  ],
   "synthetic_bank": {
     "pack_id": "synthetic-four-skill-v1",
     "parser_id": "synthetic-builder",

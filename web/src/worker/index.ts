@@ -10,6 +10,7 @@ import {
 import { applyApiSecurityHeaders } from "./http/security-headers";
 import { authRoutes } from "./routes/auth";
 import { catalogRoutes } from "./routes/catalog";
+import { practiceRoutes } from "./routes/practice";
 
 const app = new Hono<{ Bindings: Env }>();
 
@@ -32,6 +33,7 @@ app.get("/api/v1/health", (context) => {
 
 app.route("/api/v1/catalog", catalogRoutes);
 app.route("/api/v1/auth", authRoutes);
+app.route("/api/v1/practice", practiceRoutes);
 
 app.notFound((context) => {
   const body: ErrorResponse = {

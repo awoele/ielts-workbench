@@ -82,7 +82,7 @@ describe("application structure", () => {
       }),
     ).toBeInTheDocument();
     expect(container.querySelectorAll("main")).toHaveLength(1);
-    expect(container.querySelectorAll('[aria-current="page"]')).toHaveLength(2);
+    expect(container.querySelectorAll('[aria-current="page"]')).toHaveLength(1);
 
     const ids = Array.from(container.querySelectorAll<HTMLElement>("[id]"))
       .map((element) => element.id)

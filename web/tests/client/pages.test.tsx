@@ -62,8 +62,8 @@ describe("catalog pages", () => {
   });
 
   it("uses a real synthetic diagnostic for Today and reports honest inventory", async () => {
-    const openLibrary = vi.fn();
-    render(<TodayPage onOpenLibrary={openLibrary} />);
+    const openPractice = vi.fn();
+    render(<TodayPage onOpenPractice={openPractice} />);
 
     expect(
       await screen.findByRole("heading", {
@@ -73,7 +73,7 @@ describe("catalog pages", () => {
     expect(screen.getByText("33")).toBeInTheDocument();
     expect(screen.getByText("29")).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole("button", { name: "查看练习与题库" }));
-    await waitFor(() => expect(openLibrary).toHaveBeenCalledOnce());
+    await userEvent.click(screen.getByRole("button", { name: "开始今日练习" }));
+    await waitFor(() => expect(openPractice).toHaveBeenCalledOnce());
   });
 });

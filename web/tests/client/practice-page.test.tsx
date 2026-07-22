@@ -1,0 +1,367 @@
+import "@testing-library/jest-dom/vitest";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { PracticePage } from "../../src/client/pages/PracticePage";
+import { createDevicePracticeRecordStore } from "../../src/client/practice/device-records";
+import type {
+  PracticeQuestion,
+  PracticeSetDetail,
+  PracticeSetListResponse,
+  PracticeSetResponse,
+  PracticeSetSummary,
+  PracticeSubmissionResponse,
+  SubmitPracticeRequest,
+} from "../../src/shared/practice";
+
+const SET_ID = "original-reading-pocket-wetlands-v1";
+
+const setSummary: PracticeSetSummary = {
+  set_id: SET_ID,
+  revision: 1,
+  slug: "pocket-wetlands",
+  title: "Pocket wetlands above the city",
+  description: "一组关于城市微型湿地的原创 Academic Reading 练习。",
+  exam_variant: "academic",
+  skill: "reading",
+  source_class: "synthetic",
+  public_label: "ORIGINAL PRACTICE",
+  duration_seconds: 1_200,
+  question_count: 12,
+  task_types: [
+    "multiple_choice",
+    "true_false_not_given",
+    "sentence_completion",
+  ],
+};
+
+const questions: PracticeQuestion[] = [
+  {
+    question_id: "wetlands-q01",
+    number: 1,
+    task_type: "multiple_choice",
+    question_type: "single_choice",
+    prompt: "Which structure held the first trial wetland?",
+    options: [
+      { value: "A", label: "A rooftop basin" },
+      { value: "B", label: "A railway tunnel" },
+      { value: "C", label: "A public fountain" },
+    ],
+    answer_limit: null,
+  },
+  {
+    question_id: "wetlands-q02",
+    number: 2,
+    task_type: "true_false_not_given",
+    question_type: "true_false_not_given",
+    prompt: "The first project was funded entirely by residents.",
+    options: [
+      { value: "TRUE", label: "TRUE" },
+      { value: "FALSE", label: "FALSE" },
+      { value: "NOT_GIVEN", label: "NOT GIVEN" },
+    ],
+    answer_limit: null,
+  },
+  {
+    question_id: "wetlands-q03",
+    number: 3,
+    task_type: "sentence_completion",
+    question_type: "gap_fill",
+    prompt: "Complete the sentence: The shallow habitat behaved like a ____.",
+    options: [],
+    answer_limit: "ONE WORD ONLY",
+  },
+  ...Array.from({ length: 9 }, (_, index): PracticeQuestion => {
+    const number = index + 4;
+    return {
+      question_id: `wetlands-q${String(number).padStart(2, "0")}`,
+      number,
+      task_type: "sentence_completion",
+      question_type: "gap_fill",
+      prompt: `Complete statement ${number}.`,
+      options: [],
+      answer_limit: "NO MORE THAN TWO WORDS",
+    };
+  }),
+];
+
+const practiceSet: PracticeSetDetail = {
+  ...setSummary,
+  instructions: "阅读文章并回答第 1–12 题。未答题目也可以一起提交核对。",
+  passage: {
+    title: "Pocket wetlands",
+    sections: [
+      {
+        section_label: "A",
+        text: "A rooftop basin became the first small wetland in the trial.",
+      },
+      {
+        section_label: "B",
+        text: "Researchers described the shallow habitat as a marsh.",
+      },
+    ],
+  },
+  questions,
+};
+
+const listResponse: PracticeSetListResponse = {
+  schema_version: "practice-set-list.v1",
+  sets: [setSummary],
+};
+
+const detailResponse: PracticeSetResponse = {
+  schema_version: "practice-set.v1",
+  set: practiceSet,
+};
+
+const expectedByQuestion = new Map<string, string>([
+  ["wetlands-q01", "A"],
+  ["wetlands-q02", "FALSE"],
+  ["wetlands-q03", "marsh"],
+  ...Array.from({ length: 9 }, (_, index): [string, string] => {
+    const number = index + 4;
+    return [
+      `wetlands-q${String(number).padStart(2, "0")}`,
+      `answer-${number}`,
+    ];
+  }),
+]);
+
+function submissionFor(
+  request: SubmitPracticeRequest,
+): PracticeSubmissionResponse {
+  const learnerAnswers = new Map(
+    request.answers.map((answer) => [answer.question_id, answer.response]),
+  );
+  const results = questions.map((question) => {
+    const learnerResponse = learnerAnswers.get(question.question_id) ?? null;
+    const expectedAnswer = expectedByQuestion.get(question.question_id) ?? "";
+    const isCorrect =
+      learnerResponse?.trim().toLocaleLowerCase("en") ===
+      expectedAnswer.toLocaleLowerCase("en");
+
+    return {
+      question_id: question.question_id,
+      number: question.number,
+      task_type: question.task_type,
+      prompt: question.prompt,
+      learner_response: learnerResponse,
+      normalized_response: learnerResponse?.trim().toLocaleLowerCase("en") ?? null,
+      is_correct: isCorrect,
+      expected_answers: [expectedAnswer],
+      explanation: `解析 ${question.number}：根据文章信息核对。`,
+      evidence: `原文证据 ${question.number}。`,
+    };
+  });
+  const correctCount = results.filter((result) => result.is_correct).length;
+
+  return {
+    schema_version: "practice-submission.v1",
+    set_id: SET_ID,
+    submitted_at: "2026-07-22T09:30:00.000Z",
+    answered_count: request.answers.length,
+    question_count: questions.length,
+    correct_count: correctCount,
+    accuracy_percent: Number(
+      ((correctCount / questions.length) * 100).toFixed(2),
+    ),
+    results,
+  };
+}
+
+function jsonResponse(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
+}
+
+type FetchHandler = (
+  input: RequestInfo | URL,
+  init?: RequestInit,
+) => Promise<Response>;
+
+function installPracticeServer(
+  override?: FetchHandler,
+): ReturnType<typeof vi.fn<FetchHandler>> {
+  const handler: FetchHandler = async (input, init) => {
+    if (override !== undefined) {
+      const overridden = await override(input, init);
+      if (overridden.status !== 418) {
+        return overridden;
+      }
+    }
+
+    const path = String(input);
+    const method = init?.method ?? "GET";
+    if (path === "/api/v1/practice/sets" && method === "GET") {
+      return jsonResponse(listResponse);
+    }
+    if (path === `/api/v1/practice/sets/${SET_ID}` && method === "GET") {
+      return jsonResponse(detailResponse);
+    }
+    if (
+      path === `/api/v1/practice/sets/${SET_ID}/submit` &&
+      method === "POST"
+    ) {
+      const request = JSON.parse(String(init?.body)) as SubmitPracticeRequest;
+      return jsonResponse(submissionFor(request));
+    }
+
+    return jsonResponse(
+      { error: { code: "not_found", message: "Missing test route." } },
+      404,
+    );
+  };
+  const fetchMock = vi.fn(handler);
+  vi.stubGlobal("fetch", fetchMock);
+  return fetchMock;
+}
+
+async function openPracticeSet(user: ReturnType<typeof userEvent.setup>) {
+  await screen.findByRole("heading", {
+    name: "练习、提交、核对答案。",
+  });
+  await user.click(screen.getByRole("button", { name: "开始练习" }));
+  await screen.findByRole("heading", { name: setSummary.title });
+}
+
+beforeEach(() => {
+  window.localStorage.clear();
+  vi.stubGlobal(
+    "requestAnimationFrame",
+    (callback: FrameRequestCallback): number => {
+      callback(0);
+      return 1;
+    },
+  );
+});
+
+afterEach(() => {
+  cleanup();
+  window.localStorage.clear();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+describe("PracticePage", () => {
+  it("runs list → detail → mixed answers → review, saves the record, and restarts cleanly", async () => {
+    const fetchMock = installPracticeServer();
+    const user = userEvent.setup();
+    render(<PracticePage />);
+
+    expect(await screen.findByText("1 套")).toBeInTheDocument();
+    expect(screen.getByText(setSummary.description)).toBeInTheDocument();
+
+    await openPracticeSet(user);
+
+    expect(screen.getByRole("heading", { name: "Pocket wetlands" })).toBeInTheDocument();
+    expect(screen.getAllByRole("group")).toHaveLength(12);
+    expect(screen.queryByText("正确答案")).not.toBeInTheDocument();
+    expect(screen.queryByText("解析 1：根据文章信息核对。")).not.toBeInTheDocument();
+    expect(screen.queryByText("证据：原文证据 1。")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("radio", { name: "A rooftop basin" }));
+    await user.click(screen.getByRole("radio", { name: "NOT GIVEN" }));
+    await user.type(screen.getByLabelText("第 3 题答案"), "marsh");
+
+    expect(screen.getByText("还有 9 题未答；仍可提交。")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "提交并核对答案" }));
+
+    expect(
+      await screen.findByRole("heading", { name: "2 / 12" }),
+    ).toBeInTheDocument();
+    expect(screen.getAllByText("正确")).toHaveLength(2);
+    expect(screen.getAllByText("需复习")).toHaveLength(10);
+    expect(screen.getByText("解析 3：根据文章信息核对。")).toBeInTheDocument();
+    expect(screen.getByText("证据：原文证据 3。")).toBeInTheDocument();
+    expect(screen.getAllByText("未作答")).toHaveLength(9);
+
+    const submitCall = fetchMock.mock.calls.find(
+      ([input]) => String(input).endsWith("/submit"),
+    );
+    expect(submitCall).toBeDefined();
+    expect(JSON.parse(String(submitCall?.[1]?.body))).toEqual({
+      answers: [
+        { question_id: "wetlands-q01", response: "A" },
+        { question_id: "wetlands-q02", response: "NOT_GIVEN" },
+        { question_id: "wetlands-q03", response: "marsh" },
+      ],
+    });
+
+    const records = createDevicePracticeRecordStore().list();
+    expect(records).toHaveLength(1);
+    expect(records[0]).toMatchObject({
+      practice_id: SET_ID,
+      submitted_at: "2026-07-22T09:30:00.000Z",
+      answers: {
+        "wetlands-q01": "A",
+        "wetlands-q02": "NOT_GIVEN",
+        "wetlands-q03": "marsh",
+      },
+      correct: 2,
+      total: 12,
+    });
+    expect(records[0]?.question_results).toHaveLength(12);
+
+    await user.click(screen.getByRole("button", { name: "重新练习" }));
+
+    expect(screen.queryByRole("heading", { name: "2 / 12" })).not.toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "A rooftop basin" })).not.toBeChecked();
+    expect(screen.getByLabelText("第 3 题答案")).toHaveValue("");
+    expect(screen.getByText("还有 12 题未答；仍可提交。")).toBeInTheDocument();
+  });
+
+  it("allows a completely unanswered set to be submitted and records an empty answer map", async () => {
+    const fetchMock = installPracticeServer();
+    const user = userEvent.setup();
+    render(<PracticePage />);
+
+    await openPracticeSet(user);
+    expect(screen.getByText("还有 12 题未答；仍可提交。")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "提交并核对答案" }));
+
+    expect(
+      await screen.findByRole("heading", { name: "0 / 12" }),
+    ).toBeInTheDocument();
+    const submitCall = fetchMock.mock.calls.find(
+      ([input]) => String(input).endsWith("/submit"),
+    );
+    expect(JSON.parse(String(submitCall?.[1]?.body))).toEqual({ answers: [] });
+    expect(createDevicePracticeRecordStore().list()[0]?.answers).toEqual({});
+  });
+
+  it("shows the API error and retries the list without exposing untrusted details", async () => {
+    let failList = true;
+    installPracticeServer(async (input) => {
+      if (String(input) === "/api/v1/practice/sets" && failList) {
+        return jsonResponse(
+          {
+            error: {
+              code: "practice_unavailable",
+              message: "练习服务正在维护，请稍后再试。",
+            },
+          },
+          503,
+        );
+      }
+      return new Response(null, { status: 418 });
+    });
+    const user = userEvent.setup();
+    render(<PracticePage />);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "练习服务正在维护，请稍后再试。",
+    );
+    expect(screen.queryByText("正确答案")).not.toBeInTheDocument();
+
+    failList = false;
+    await user.click(screen.getByRole("button", { name: "重新加载" }));
+
+    await waitFor(() => {
+      expect(screen.getByText(setSummary.title)).toBeInTheDocument();
+    });
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+});

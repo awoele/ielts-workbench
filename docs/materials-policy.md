@@ -1,6 +1,6 @@
 # IELTS materials policy
 
-This project separates reusable MIT-licensed code from copyrighted study material. The repository never includes official IELTS PDFs, audio, extracted questions, answer keys, learner answers, or a generated official bank.
+This project separates reusable MIT-licensed code from copyrighted study material. The repository never includes official IELTS PDFs, audio, extracted questions, official answer keys, learner answers, or a generated official bank.
 
 ## Included official source pack
 
@@ -30,3 +30,5 @@ The index covers eight Listening sample tasks, thirteen Academic Reading sample 
 The synchronizer does not scrape or mirror IELTS Inspera exercises, British Council or IDP interactive tests, Amazon S3 legacy links, third-party question banks, or paid Cambridge books. A later owned-book importer may process files the learner lawfully acquires, but it must not download paid content, bypass DRM, or place those files in Git.
 
 The project license covers only project code and original synthetic fixtures. It does not grant rights to official or user-supplied material.
+
+The cloud practice API includes one repository-authored Academic Reading mini set labelled `ORIGINAL PRACTICE`. Its passage, questions, deterministic key, explanations, and evidence notes are original project fixtures under the repository license. They are never described as official questions or a band-scoring instrument. Public pre-submit responses omit the key and review fields; learner submissions and history remain in the browser's device-local store rather than D1.

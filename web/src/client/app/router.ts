@@ -1,5 +1,6 @@
 export type AppPath =
   | "/"
+  | "/practice"
   | "/library"
   | "/progress"
   | "/vocabulary"
@@ -12,6 +13,7 @@ export interface AppRoute {
 
 export const APP_ROUTES: readonly AppRoute[] = Object.freeze([
   { path: "/", label: "Today" },
+  { path: "/practice", label: "Practice" },
   { path: "/library", label: "Library" },
   { path: "/progress", label: "Progress" },
   { path: "/vocabulary", label: "Vocabulary" },
