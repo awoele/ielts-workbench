@@ -15,6 +15,7 @@ class LauncherContractTests(unittest.TestCase):
     def test_python_selection_order_and_windows_alias_guard(self) -> None:
         self.assertIn("[string]$PythonExe", self.text)
         self.assertIn("IELTS_WORKBENCH_PYTHON", self.text)
+        self.assertIn("codex-primary-runtime", self.text)
         self.assertIn("WindowsApps", self.text)
         self.assertLess(self.text.index("$PythonExe"), self.text.index("IELTS_WORKBENCH_PYTHON"))
         self.assertIn("sys.version_info >= (3, 10)", self.text)
@@ -36,4 +37,3 @@ class LauncherContractTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-

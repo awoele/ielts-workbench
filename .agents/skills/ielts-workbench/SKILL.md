@@ -22,17 +22,25 @@ Operate the repository's private IELTS Academic learning loop. Default to **IELT
 2. When progress could change the recommendation, run:
 
    ```text
-   python -m runtime report --json
+   .\runtime.ps1 report -Json
    ```
 
 3. For evidence from recent work, run:
 
    ```text
-   python -m runtime attempts list --json --limit 20
-   python -m runtime attempts list --json --limit 20 --skill reading
+   .\runtime.ps1 attempts list -Json -Limit 20
+   .\runtime.ps1 attempts list -Json -Limit 20 -Skill reading
    ```
 
-4. If runtime is absent, fails, or returns incomplete/corrupt data, say that reliable history is unavailable and continue only with inputs visible in the conversation. Do not infer a weakness from missing data.
+4. When “真题”, source provenance, or local exercise choice is involved, run:
+
+   ```text
+   .\runtime.ps1 sources status -Json
+   ```
+
+   Choose a pack only when `available` is true, its `skills` include the requested skill, and its `source_class` is accurately described. An `official_sample` additionally requires `integrity_status: verified`; never use a pack with `source_class: invalid` or `integrity_status: failed`.
+
+5. If runtime is absent, fails, or returns incomplete/corrupt data, say that reliable history or source status is unavailable and continue only with inputs visible in the conversation. Do not infer a weakness from missing data.
 
 Read [progress contract](references/progress-contract.md) before interpreting CLI JSON.
 
@@ -63,6 +71,6 @@ For a review, preserve the learner's meaning. Show compact before/after examples
 ## Local actions
 
 - Start the practice site with `./start.ps1` (PowerShell: `.\start.ps1`).
-- If the learner explicitly wants the official sample pack and it is absent, use `python -m runtime sync official-samples`; synchronization is explicit and never automatic.
+- If the learner explicitly wants the official sample pack and status shows it is absent, use `.\runtime.ps1 sync official-samples`; synchronization is explicit and never automatic. Re-run `.\runtime.ps1 sources status -Json` afterward.
 - Use task-type slugs from [task types](references/task-types.md) when naming exercises or weaknesses.
 - Use [study loop](references/study-loop.md) to turn a diagnosis into a repeatable schedule rather than a one-off answer.

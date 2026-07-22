@@ -37,6 +37,10 @@ function Resolve-WorkbenchPython {
     if ($env:IELTS_WORKBENCH_PYTHON) {
         $candidates.Add($env:IELTS_WORKBENCH_PYTHON)
     }
+    if ($env:USERPROFILE) {
+        $bundled = Join-Path $env:USERPROFILE ".cache\codex-runtimes\codex-primary-runtime\dependencies\python\python.exe"
+        $candidates.Add($bundled)
+    }
 
     foreach ($name in @("python", "python3")) {
         $command = Get-Command $name -ErrorAction SilentlyContinue

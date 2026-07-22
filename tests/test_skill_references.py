@@ -16,16 +16,23 @@ class SkillReferenceTests(unittest.TestCase):
         skill = (SKILL_ROOT / "SKILL.md").read_text(encoding="utf-8")
         self.assertIn("IELTS Academic", skill)
         self.assertIn("简体中文", skill)
-        self.assertIn("python -m runtime report --json", skill)
-        self.assertIn("python -m runtime attempts list", skill)
+        self.assertIn(r".\runtime.ps1 report -Json", skill)
+        self.assertIn(r".\runtime.ps1 attempts list", skill)
+        self.assertIn(r".\runtime.ps1 sources status -Json", skill)
+        self.assertNotIn("python -m runtime", skill)
         self.assertIn("练习反馈", skill)
+        progress = self.read("progress-contract.md")
+        self.assertIn("history_records_skipped", progress)
+        self.assertNotIn("python -m runtime", progress)
 
     def test_evidence_boundaries_are_explicit(self) -> None:
         self.assertIn("provisional", self.read("writing.md"))
         self.assertIn("pronunciation", self.read("speaking.md"))
         self.assertIn("不得编造", self.read("reading.md"))
         self.assertIn("本地 app", self.read("listening.md"))
-        self.assertIn("synthetic", self.read("content-boundaries.md"))
+        boundaries = self.read("content-boundaries.md")
+        self.assertIn("synthetic", boundaries)
+        self.assertIn("source-status.v1", boundaries)
 
     def test_task_type_slugs_match_bank_contract(self) -> None:
         text = self.read("task-types.md")
@@ -43,4 +50,3 @@ class SkillReferenceTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-

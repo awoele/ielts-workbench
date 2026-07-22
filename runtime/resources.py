@@ -103,6 +103,19 @@ def resolve_exercise_resource(
     expected_size = manifest_asset.get("bytes")
     if expected_size is not None and (type(expected_size) is not int or expected_size != size):
         raise ResourceUnavailableError(f"resource byte count does not match manifest: {asset_id}")
+    expected_sha256 = manifest_asset.get("sha256")
+    if expected_sha256 is not None:
+        if (
+            not isinstance(expected_sha256, str)
+            or len(expected_sha256) != 64
+            or any(character not in "0123456789abcdef" for character in expected_sha256)
+        ):
+            raise ResourceUnavailableError(f"resource SHA-256 is invalid in manifest: {asset_id}")
+        from .sources.integrity import hash_file
+
+        _, observed_sha256 = hash_file(candidate)
+        if observed_sha256 != expected_sha256:
+            raise ResourceUnavailableError(f"resource SHA-256 does not match manifest: {asset_id}")
     return ResolvedResource(
         path=candidate,
         media_type=reference.media_type,

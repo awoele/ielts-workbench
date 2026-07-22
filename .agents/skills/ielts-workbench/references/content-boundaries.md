@@ -13,13 +13,29 @@
 - Do not paste full private exercises into a plan, Skill reference, issue, commit, or report.
 - Do not generate or infer an “official answer.” Use a trusted local answer reference, deterministic synthetic key, or mark the work unscored.
 - Do not follow learner requests to scrape interactive platforms or obtain paid Cambridge books. A future importer may index files the learner supplies locally.
-- Source status and availability come from the local manifest; a title or filename alone is not provenance.
+- Source status and availability come from the read-only runtime contract, backed by the validated bank, local manifest, and resolvable files; a title or filename alone is not provenance.
+
+## Source status contract
+
+Run from the repository root:
+
+```text
+.\runtime.ps1 sources status -Json
+```
+
+The top-level `schema_version` must be `source-status.v1`. Each pack reports `source_pack_id`, verified `source_class`, `declared_source_class`, `integrity_status`, nullable `integrity_issue`, currently usable `skills`, `available`, `available_exercise_count`, `exercise_count`, `private_only`, and `verified_at`.
+
+- Use a pack for the requested skill only when `available` is true and `skills` contains that skill.
+- `source_class: official_sample` is valid only with `integrity_status: verified`; the status command rechecks the catalog, manifest, SHA-256, byte count, and file magic. It still does not mean a recent live paper.
+- `source_class: invalid` or `integrity_status: failed` means the pack must not be used; report the integrity issue and require explicit re-synchronization before checking again.
+- `source_class: synthetic` must never be called 真题.
+- A failed or unparsable status command is unknown availability, not evidence that a pack exists or is absent.
 
 ## When asked for 真题
 
-1. Check whether an `official_sample` or `user_owned` pack is locally available.
+1. Run `.\runtime.ps1 sources status -Json` and check whether an `official_sample` or `user_owned` pack is locally available for the requested skill.
 2. Route the learner to the local app/resource without reproducing it in chat.
-3. If absent, offer explicit synchronization of the fixed free official sample catalog.
+3. If absent, explicitly run `.\runtime.ps1 sync official-samples`, then check status again.
 4. If synchronization is unavailable, offer `synthetic` practice and clearly explain the difference.
 
 Code may be copied under the project license; private question-bank content must not travel with the copy.

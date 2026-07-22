@@ -5,7 +5,7 @@ Run read-only commands from the repository root.
 ## Summary
 
 ```text
-python -m runtime report --json
+.\runtime.ps1 report -Json
 ```
 
 Expected top-level fields:
@@ -21,11 +21,13 @@ Objective accuracy is meaningful only for exercises with a trusted deterministic
 ## Recent evidence
 
 ```text
-python -m runtime attempts list --json --limit 20
-python -m runtime attempts list --json --limit 20 --skill listening
+.\runtime.ps1 attempts list -Json -Limit 20
+.\runtime.ps1 attempts list -Json -Limit 20 -Skill listening
 ```
 
 Each usable record should contain `attempt_id`, `exercise_id`, `skill`, `task_type`, `submitted_at`, `duration_seconds`, `answers`, and nullable `objective_score` / coach-review status.
+
+Inspect stderr as well as stdout. If either read-only command emits JSON with warning code `history_records_skipped`, treat the report/list as incomplete: cite the skipped-record count, do not turn absence into a strength or weakness, and recommend repairing the source through a verified backup rather than editing/truncating the JSONL in place.
 
 ## Interpretation rules
 
@@ -33,6 +35,5 @@ Each usable record should contain `attempt_id`, `exercise_id`, `skill`, `task_ty
 - Prefer repeated task-type/error evidence to a single low result.
 - Do not combine objective percentages with qualitative Writing/Speaking reviews into one numeric score.
 - Empty history: say no attempts are recorded and choose a diagnostic.
-- Corrupt/missing fields: exclude the record, state the limitation, and never repair by truncating history.
+- Corrupt/missing fields: heed `history_records_skipped`, exclude the record, state the limitation, and never repair by truncating history.
 - Runtime command failure: continue only from conversation-visible evidence and disclose that local progress was not read.
-

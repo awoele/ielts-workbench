@@ -63,6 +63,18 @@ class ResourceResolutionTests(unittest.TestCase):
         with self.assertRaises(ResourceUnavailableError):
             resolve_exercise_resource(self.paths, self.pack, self.exercise, "unlisted")
 
+    def test_same_size_asset_tampering_is_rejected(self) -> None:
+        audio = self.pack.resource_root / "media" / "listening-demo.wav"
+        tampered = bytearray(audio.read_bytes())
+        tampered[-1] ^= 1
+        audio.write_bytes(tampered)
+        self.assertEqual(313644, audio.stat().st_size)
+
+        with self.assertRaises(ResourceUnavailableError):
+            resolve_exercise_resource(
+                self.paths, self.pack, self.exercise, "listening-audio"
+            )
+
     def test_answer_reference_requires_explicit_post_submission_flag(self) -> None:
         answer_file = self.pack.resource_root / "media" / "answers.txt"
         answer_file.write_text("synthetic answer note", encoding="utf-8")
