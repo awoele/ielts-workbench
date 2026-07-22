@@ -145,6 +145,7 @@ Motion is functional and under 220 ms. Timer warnings, save state, sync state, a
 ## API surface
 
 - `POST /api/v1/auth/login` — exchange access phrase for session token.
+- `GET /api/v1/auth/session` — report authenticated state and expiry without exposing the opaque token.
 - `POST /api/v1/auth/logout` — revoke the current session.
 - `GET /api/v1/catalog` — return public-safe exercise metadata and official source locators.
 - `GET /api/v1/attempts` — list versioned private attempts.
@@ -169,6 +170,7 @@ All mutable endpoints validate schema versions, enforce body limits, rate-limit 
 ## D1 data model
 
 - `sessions`: token hash, created, expires, revoked, last used;
+- `login_attempts`: privacy-preserving actor hash, failure window/count, and temporary block expiry;
 - `attempts`: immutable UUID, exercise/source identifiers, skill/task type, answers JSON, timing, notes, server sequence, timestamps;
 - `drafts`: UUID, exercise ID, answer state, timer/media state, server revision, conflict parent, timestamps;
 - `objective_scores`: attempt UUID, trusted-key version, item results and aggregate;
