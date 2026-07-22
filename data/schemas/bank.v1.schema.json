@@ -1,0 +1,170 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://local.invalid/ielts-workbench/bank.v1.schema.json",
+  "title": "IELTS Workbench bank.v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "pack_id",
+    "generated_at",
+    "parser",
+    "private_only",
+    "provenance",
+    "exercises"
+  ],
+  "properties": {
+    "schema_version": { "const": "bank.v1" },
+    "pack_id": { "type": "string", "minLength": 1 },
+    "generated_at": { "type": "string", "format": "date-time" },
+    "parser": {
+      "type": "object",
+      "required": ["id", "version"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "version": { "type": "string", "minLength": 1 }
+      }
+    },
+    "private_only": { "type": "boolean" },
+    "provenance": {
+      "type": "object",
+      "required": ["publisher", "manifest_relative_path"],
+      "properties": {
+        "publisher": { "type": "string", "minLength": 1 },
+        "landing_url": { "type": ["string", "null"] },
+        "terms_url": { "type": ["string", "null"] },
+        "manifest_relative_path": { "$ref": "#/$defs/relativePath" }
+      }
+    },
+    "exercises": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/exercise" }
+    }
+  },
+  "$defs": {
+    "relativePath": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(?!/)(?![A-Za-z]:)(?!.*\\\\)(?!.*(?:^|/)\\.\\.(?:/|$)).+$"
+    },
+    "resourceRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["asset_id", "relative_path", "media_type"],
+      "properties": {
+        "asset_id": { "type": "string", "minLength": 1 },
+        "relative_path": { "$ref": "#/$defs/relativePath" },
+        "media_type": { "type": "string", "minLength": 1 },
+        "role": { "type": "string", "minLength": 1 },
+        "page_start": { "type": "integer", "minimum": 1 },
+        "page_end": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "responseField": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["field_id", "label", "kind", "required", "options"],
+      "properties": {
+        "field_id": { "type": "string", "minLength": 1 },
+        "label": { "type": "string", "minLength": 1 },
+        "kind": {
+          "enum": ["short_text", "long_text", "single_choice", "multi_choice"]
+        },
+        "required": { "type": "boolean" },
+        "options": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "uniqueItems": true
+        }
+      }
+    },
+    "exactAnswer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["accepted", "case_sensitive"],
+      "properties": {
+        "accepted": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "case_sensitive": { "type": "boolean" }
+      }
+    },
+    "exercise": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "exercise_id",
+        "title",
+        "exam_variant",
+        "skill",
+        "part",
+        "task_type",
+        "difficulty",
+        "duration_seconds",
+        "question_count",
+        "import_version",
+        "copyright_status",
+        "content_blocks",
+        "source_refs",
+        "media",
+        "response_schema",
+        "marking",
+        "private_only"
+      ],
+      "properties": {
+        "exercise_id": { "type": "string", "minLength": 1 },
+        "title": { "type": "string", "minLength": 1 },
+        "exam_variant": { "enum": ["academic", "general_training", "shared"] },
+        "skill": { "enum": ["listening", "reading", "writing", "speaking"] },
+        "part": { "type": "string", "minLength": 1 },
+        "task_type": { "type": "string", "minLength": 1 },
+        "difficulty": {
+          "enum": ["introductory", "exam_standard", "challenging", "unspecified"]
+        },
+        "duration_seconds": { "type": "integer", "minimum": 1 },
+        "question_count": { "type": "integer", "minimum": 1 },
+        "import_version": { "type": "string", "minLength": 1 },
+        "copyright_status": { "type": "string", "minLength": 1 },
+        "content_blocks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["kind"],
+            "properties": { "kind": { "type": "string", "minLength": 1 } }
+          }
+        },
+        "source_refs": { "type": "array", "items": { "$ref": "#/$defs/resourceRef" } },
+        "media": { "type": "array", "items": { "$ref": "#/$defs/resourceRef" } },
+        "response_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["fields"],
+          "properties": {
+            "fields": {
+              "type": "array",
+              "minItems": 1,
+              "items": { "$ref": "#/$defs/responseField" }
+            }
+          }
+        },
+        "marking": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["mode", "answer_refs"],
+          "properties": {
+            "mode": { "enum": ["objective", "self_review", "coach_review"] },
+            "answer_refs": { "type": "array", "items": { "$ref": "#/$defs/resourceRef" } },
+            "exact_key": {
+              "type": "object",
+              "additionalProperties": { "$ref": "#/$defs/exactAnswer" }
+            }
+          }
+        },
+        "private_only": { "type": "boolean" }
+      }
+    }
+  }
+}

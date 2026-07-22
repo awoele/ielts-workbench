@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://local.invalid/ielts-workbench/progress.v1.schema.json",
+  "title": "IELTS Workbench progress summary",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "attempt_count", "last_attempt_at", "weakest", "by_skill"],
+  "properties": {
+    "schema_version": { "const": "progress.v1" },
+    "attempt_count": { "type": "integer", "minimum": 0 },
+    "last_attempt_at": { "type": ["string", "null"], "format": "date-time" },
+    "weakest": {
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["skill", "task_type", "accuracy", "evidence_items"],
+          "properties": {
+            "skill": { "enum": ["listening", "reading", "writing", "speaking"] },
+            "task_type": { "type": "string", "minLength": 1 },
+            "accuracy": { "type": "number", "minimum": 0, "maximum": 1 },
+            "evidence_items": { "type": "integer", "minimum": 1 }
+          }
+        }
+      ]
+    },
+    "by_skill": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "skill",
+          "attempt_count",
+          "answered_items",
+          "correct_items",
+          "objective_accuracy",
+          "total_duration_seconds",
+          "last_attempt_at"
+        ],
+        "properties": {
+          "skill": { "enum": ["listening", "reading", "writing", "speaking"] },
+          "attempt_count": { "type": "integer", "minimum": 0 },
+          "answered_items": { "type": "integer", "minimum": 0 },
+          "correct_items": { "type": "integer", "minimum": 0 },
+          "objective_accuracy": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+          "total_duration_seconds": { "type": "integer", "minimum": 0 },
+          "last_attempt_at": { "type": ["string", "null"], "format": "date-time" }
+        }
+      }
+    }
+  }
+}

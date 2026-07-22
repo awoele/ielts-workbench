@@ -1,0 +1,194 @@
+{
+  "schema_version": "bank.v1",
+  "pack_id": "synthetic-four-skill-v1",
+  "generated_at": "2026-07-22T00:00:00Z",
+  "parser": {
+    "id": "synthetic-builder",
+    "version": "1.0.0"
+  },
+  "private_only": false,
+  "provenance": {
+    "publisher": "Local IELTS Workbench",
+    "landing_url": null,
+    "terms_url": null,
+    "manifest_relative_path": "pack.manifest.json"
+  },
+  "exercises": [
+    {
+      "exercise_id": "synthetic.academic.listening.part1.v1",
+      "title": "Tone-coded check-in form (synthetic demo)",
+      "exam_variant": "shared",
+      "skill": "listening",
+      "part": "1",
+      "task_type": "form_completion",
+      "difficulty": "introductory",
+      "duration_seconds": 180,
+      "question_count": 4,
+      "import_version": "1.0.0",
+      "copyright_status": "synthetic",
+      "content_blocks": [
+        {
+          "kind": "instructions",
+          "text": "This is an original audio-system demo, not an IELTS question. Enter the three-digit code in each group. Low A=1, C-sharp=2, E=3, high G=4. Groups begin with one, two, three, or four short low cue tones."
+        },
+        {
+          "kind": "prompt",
+          "text": "Complete fields 1–4 using one three-digit code for each audio group."
+        }
+      ],
+      "source_refs": [],
+      "media": [
+        {
+          "asset_id": "listening-audio",
+          "relative_path": "media/listening-demo.wav",
+          "media_type": "audio/wav",
+          "role": "question_audio"
+        }
+      ],
+      "response_schema": {
+        "fields": [
+          { "field_id": "q1", "label": "1", "kind": "short_text", "required": true, "options": [] },
+          { "field_id": "q2", "label": "2", "kind": "short_text", "required": true, "options": [] },
+          { "field_id": "q3", "label": "3", "kind": "short_text", "required": true, "options": [] },
+          { "field_id": "q4", "label": "4", "kind": "short_text", "required": true, "options": [] }
+        ]
+      },
+      "marking": {
+        "mode": "objective",
+        "answer_refs": [],
+        "exact_key": {
+          "q1": { "accepted": ["231"], "case_sensitive": false },
+          "q2": { "accepted": ["142"], "case_sensitive": false },
+          "q3": { "accepted": ["314"], "case_sensitive": false },
+          "q4": { "accepted": ["423"], "case_sensitive": false }
+        }
+      },
+      "private_only": false
+    },
+    {
+      "exercise_id": "synthetic.academic.reading.short.v1",
+      "title": "Shared gardens above the street (synthetic demo)",
+      "exam_variant": "academic",
+      "skill": "reading",
+      "part": "1",
+      "task_type": "short_answer_and_multiple_choice",
+      "difficulty": "introductory",
+      "duration_seconds": 600,
+      "question_count": 4,
+      "import_version": "1.0.0",
+      "copyright_status": "synthetic",
+      "content_blocks": [
+        {
+          "kind": "instructions",
+          "text": "This original short passage is for testing the local workbench. It is not an IELTS question."
+        },
+        {
+          "kind": "passage",
+          "title": "Shared gardens above the street",
+          "text": "In the fictional city of Northbridge, three apartment buildings converted unused roof space into shared gardens. The first garden opened in April 2024 after residents spent six weekends carrying lightweight soil upstairs. A university team measured the roof temperature before and after planting. On sunny afternoons, the planted surface was usually four degrees cooler than the bare roof. Residents initially expected vegetables to be the main benefit, but a later survey found that most valued meeting neighbours whom they had previously only passed in the lift. Water remained the hardest problem. The buildings therefore installed tanks that collect rain from higher sections of roof. The project did not remove every maintenance cost, yet the residents voted to extend it for another two years."
+        },
+        {
+          "kind": "questions",
+          "items": [
+            "1. In which month did the first garden open?",
+            "2. How many weekends were used to carry the soil upstairs?",
+            "3. What benefit did most surveyed residents value?",
+            "4. Which system addressed the project's hardest problem?"
+          ]
+        }
+      ],
+      "source_refs": [],
+      "media": [],
+      "response_schema": {
+        "fields": [
+          { "field_id": "q1", "label": "1", "kind": "short_text", "required": true, "options": [] },
+          { "field_id": "q2", "label": "2", "kind": "short_text", "required": true, "options": [] },
+          { "field_id": "q3", "label": "3", "kind": "single_choice", "required": true, "options": ["growing vegetables", "meeting neighbours", "reducing maintenance", "using the lift"] },
+          { "field_id": "q4", "label": "4", "kind": "single_choice", "required": true, "options": ["solar panels", "soil pumps", "rainwater tanks", "cooling fans"] }
+        ]
+      },
+      "marking": {
+        "mode": "objective",
+        "answer_refs": [],
+        "exact_key": {
+          "q1": { "accepted": ["April", "April 2024"], "case_sensitive": false },
+          "q2": { "accepted": ["six", "6", "six weekends", "6 weekends"], "case_sensitive": false },
+          "q3": { "accepted": ["meeting neighbours"], "case_sensitive": false },
+          "q4": { "accepted": ["rainwater tanks"], "case_sensitive": false }
+        }
+      },
+      "private_only": false
+    },
+    {
+      "exercise_id": "synthetic.academic.writing.task2.v1",
+      "title": "Public libraries and digital services (synthetic demo)",
+      "exam_variant": "academic",
+      "skill": "writing",
+      "part": "Task 2",
+      "task_type": "discussion_with_opinion",
+      "difficulty": "exam_standard",
+      "duration_seconds": 2400,
+      "question_count": 1,
+      "import_version": "1.0.0",
+      "copyright_status": "synthetic",
+      "content_blocks": [
+        {
+          "kind": "instructions",
+          "text": "This prompt was written for the local demo and is not an IELTS question. Write at least 250 words."
+        },
+        {
+          "kind": "prompt",
+          "text": "Some people think public libraries should spend most of their budgets on digital services, while others believe physical books and study spaces should remain the priority. Discuss both views and give your own opinion."
+        }
+      ],
+      "source_refs": [],
+      "media": [],
+      "response_schema": {
+        "fields": [
+          { "field_id": "essay", "label": "Essay", "kind": "long_text", "required": true, "options": [] }
+        ]
+      },
+      "marking": {
+        "mode": "coach_review",
+        "answer_refs": []
+      },
+      "private_only": false
+    },
+    {
+      "exercise_id": "synthetic.shared.speaking.part2.v1",
+      "title": "Describe a useful skill you learned (synthetic demo)",
+      "exam_variant": "shared",
+      "skill": "speaking",
+      "part": "2",
+      "task_type": "long_turn",
+      "difficulty": "exam_standard",
+      "duration_seconds": 180,
+      "question_count": 1,
+      "import_version": "1.0.0",
+      "copyright_status": "synthetic",
+      "content_blocks": [
+        {
+          "kind": "instructions",
+          "text": "This original cue card is for local practice and is not an IELTS question. Prepare for one minute, then speak for up to two minutes."
+        },
+        {
+          "kind": "cue_card",
+          "text": "Describe a useful skill you learned from another person. You should say what the skill was, who taught you, how you practised it, and explain why it has been useful."
+        }
+      ],
+      "source_refs": [],
+      "media": [],
+      "response_schema": {
+        "fields": [
+          { "field_id": "notes", "label": "Preparation notes", "kind": "long_text", "required": false, "options": [] },
+          { "field_id": "transcript", "label": "Transcript or speaking notes", "kind": "long_text", "required": true, "options": [] }
+        ]
+      },
+      "marking": {
+        "mode": "coach_review",
+        "answer_refs": []
+      },
+      "private_only": false
+    }
+  ]
+}

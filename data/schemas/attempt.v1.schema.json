@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://local.invalid/ielts-workbench/attempt.v1.schema.json",
+  "title": "IELTS Workbench attempt submission",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "client_submission_id",
+    "exercise_id",
+    "started_at",
+    "duration_seconds",
+    "answers",
+    "learner_notes"
+  ],
+  "properties": {
+    "schema_version": { "const": "attempt.v1" },
+    "client_submission_id": { "type": "string", "format": "uuid" },
+    "exercise_id": { "type": "string", "minLength": 1 },
+    "started_at": { "type": "string", "format": "date-time" },
+    "duration_seconds": { "type": "integer", "minimum": 0 },
+    "answers": {
+      "type": "object",
+      "additionalProperties": {
+        "oneOf": [
+          { "type": "string" },
+          { "type": "array", "items": { "type": "string" } }
+        ]
+      }
+    },
+    "learner_notes": { "type": "string" }
+  }
+}
