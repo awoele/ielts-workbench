@@ -11,3 +11,11 @@ export interface ErrorResponse {
     fields?: Record<string, string>;
   };
 }
+
+export interface LoginRequest {
+  access_phrase: string;
+}
+
+export type SessionResponse =
+  | { authenticated: false }
+  | { authenticated: true; expires_at: string };

@@ -1,0 +1,4 @@
+# Generate the real ignored files with:
+#   node scripts/create-access-verifier.mjs
+# Never commit the generated phrase or verifier.
+AUTH_ACCESS_VERIFIER=replace-with-64-character-sha256-hex-digest

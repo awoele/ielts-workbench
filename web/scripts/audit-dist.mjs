@@ -1,5 +1,5 @@
 import { readFile, readdir, stat } from "node:fs/promises";
-import { extname, resolve } from "node:path";
+import { basename, extname, resolve } from "node:path";
 
 const webRoot = resolve(import.meta.dirname, "..");
 const distRoot = resolve(import.meta.dirname, "../dist");
@@ -12,6 +12,8 @@ const sourceCatalogPath = resolve(
   webRoot,
   "../data/source-catalogs/ielts-org-academic-samples-2023.v1.json",
 );
+const localDevVarsPath = resolve(webRoot, ".dev.vars");
+const localPhrasePath = resolve(webRoot, ".local/access-phrase.txt");
 const forbiddenKeys = [
   "exact_key",
   "accepted",
@@ -22,7 +24,13 @@ const forbiddenKeys = [
   "transcript",
   "learner_notes",
 ];
-const forbiddenPaths = [/data[\\/]generated/i, /private-materials/i];
+const forbiddenPaths = [
+  /data[\\/]generated/i,
+  /private-materials/i,
+  /\.local[\\/]/i,
+  /access-phrase\.txt/i,
+  /\b[A-Za-z]:[\\/][^"'`\s]*/,
+];
 const textExtensions = new Set([
   ".css",
   ".html",
@@ -100,6 +108,33 @@ function expectedResponseFields(metadata) {
   ];
 }
 
+async function readOptional(path) {
+  try {
+    return await readFile(path, "utf8");
+  } catch (error) {
+    if (error?.code === "ENOENT") {
+      return null;
+    }
+    throw error;
+  }
+}
+
+function secretValuesFromDevVars(text) {
+  if (text === null) {
+    return [];
+  }
+  return text
+    .split(/\r?\n/u)
+    .map((line) => line.trim())
+    .filter(
+      (line) =>
+        line.length > 0 && !line.startsWith("#") && line.includes("="),
+    )
+    .map((line) => line.slice(line.indexOf("=") + 1).trim())
+    .map((value) => value.replace(/^(['"`])([\s\S]*)\1$/u, "$2"))
+    .filter((value) => value.length >= 16);
+}
+
 const failures = [];
 const [files, catalogText, allowlistText, sourceCatalogText] = await Promise.all([
   filesBelow(distRoot),
@@ -107,6 +142,14 @@ const [files, catalogText, allowlistText, sourceCatalogText] = await Promise.all
   readFile(allowlistPath, "utf8"),
   readFile(sourceCatalogPath, "utf8"),
 ]);
+const [localDevVars, localPhrase] = await Promise.all([
+  readOptional(localDevVarsPath),
+  readOptional(localPhrasePath),
+]);
+const localSecretValues = [
+  ...secretValuesFromDevVars(localDevVars),
+  ...(localPhrase?.trim().length >= 16 ? [localPhrase.trim()] : []),
+];
 const catalog = JSON.parse(catalogText);
 const allowlist = JSON.parse(allowlistText);
 const sourceCatalog = JSON.parse(sourceCatalogText);
@@ -222,11 +265,22 @@ const approvedUrls = new Set(
 
 for (const path of files) {
   const fileStat = await stat(path);
+  if (/^\.dev\.vars(?:\.|$)|^\.env(?:\.|$)/u.test(basename(path))) {
+    failures.push(`${path}: local variable file in public build`);
+  }
   if (!fileStat.isFile() || !textExtensions.has(extname(path).toLowerCase())) {
     continue;
   }
 
   const text = await readFile(path, "utf8");
+  if (/AUTH_ACCESS_VERIFIER\s*=/u.test(text)) {
+    failures.push(`${path}: access verifier assignment in public build`);
+  }
+  for (const secretValue of localSecretValues) {
+    if (text.includes(secretValue)) {
+      failures.push(`${path}: local secret value in public build`);
+    }
+  }
   for (const match of text.matchAll(/https:\/\/[^"'`\s\\<>]+/g)) {
     const candidate = match[0];
     if (candidate.includes("ielts.org") && !approvedUrls.has(candidate)) {
