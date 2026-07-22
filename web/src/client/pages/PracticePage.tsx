@@ -105,6 +105,35 @@ const resourceFilters: Array<{ value: ResourceFilter; label: string }> = [
   })),
 ];
 
+const OFFICIAL_LOCAL_BASE =
+  "/private-official/ielts-org-academic-samples-2023-v1";
+const OFFICIAL_CLOUD_BASE =
+  "https://storage.cloud.google.com/ielts-workbench-private-337893304981/official/ielts-org-academic-samples-2023-v1";
+
+const officialLocalDocuments = [
+  ["Academic Reading sample tasks", "documents/ielts-academic-reading-sample-tasks-2023.pdf"],
+  ["Reading answer sheet", "documents/ielts-reading-answer-sheet-sample.pdf"],
+  ["Listening sample tasks", "documents/ielts-listening-sample-tasks-2023.pdf"],
+  ["Listening answer sheet", "documents/ielts-listening-answer-sheet-sample.pdf"],
+  ["Academic Writing sample tasks", "documents/ielts-academic-writing-sample-tasks-2023.pdf"],
+  ["Writing example responses", "documents/ielts-academic-writing-example-responses-with-examiner-comments.pdf"],
+  ["Speaking sample tasks", "documents/ielts-speaking-sample-tasks-2023.pdf"],
+] as const;
+
+const officialLocalAudio = [
+  ["Listening Task 1 / form completion", "audio/ielts-listening-sample-task-1-form-completion.mp3"],
+  ["Listening Task 2 / multiple choice", "audio/ielts-listening-sample-task-2-multiple-choice.mp3"],
+  ["Listening Task 3 / short answer", "audio/ielts-listening-sample-task-3-short-answer-questions.mp3"],
+  ["Listening Task 4 / sentence completion", "audio/ielts-listening-sample-task-4-sentence-completion.mp3"],
+  ["Listening Task 5 / matching", "audio/ielts-listening-sample-task-5-matching.mp3"],
+  ["Listening Task 6 / matching", "audio/ielts-listening-sample-task-6-matching.mp3"],
+  ["Listening Task 7 / plan map diagram", "audio/ielts-listening-sample-task-7-plan-map-diagram-labelling.mp3"],
+  ["Listening Task 8 / note completion", "audio/ielts-listening-sample-task-8-note-completion.mp3"],
+  ["Speaking Part 1 sample recording", "audio/ielts-speaking-part-1-sample-recording.mp3"],
+  ["Speaking Part 2 sample recording", "audio/ielts-speaking-part-2-sample-recording.mp3"],
+  ["Speaking Part 3 sample recording", "audio/ielts-speaking-part-3-sample-recording.mp3"],
+] as const;
+
 function loadPracticeNotes(): PracticeNotes {
   try {
     const raw = window.localStorage.getItem(PRACTICE_NOTES_KEY);
@@ -374,6 +403,8 @@ export function PracticePage() {
 
         <OwnMaterialAnswerSheet />
 
+        <OfficialSamplePack />
+
         <AiReviewPanel />
 
         <SkillPracticeNotebook />
@@ -600,6 +631,62 @@ function OpenSourceIntegrations() {
           </a>
         </li>
       </ol>
+    </section>
+  );
+}
+
+function OfficialSamplePack() {
+  return (
+    <section className="official-sample-pack" aria-labelledby="official-sample-pack-title">
+      <header className="skill-notebook__header">
+        <p className="eyebrow">Official private pack</p>
+        <h2 id="official-sample-pack-title">IELTS.org sample PDFs / audio</h2>
+        <p>
+          Verified official sample files are available locally and in your
+          private Google Cloud Storage bucket. Use the answer sheet below or the
+          private-pack answer grid to submit and review.
+        </p>
+      </header>
+
+      <div className="official-sample-pack__grid">
+        <section>
+          <h3>PDF documents</h3>
+          <ol>
+            {officialLocalDocuments.map(([title, path]) => (
+              <li key={path}>
+                <strong>{title}</strong>
+                <span>
+                  <a href={`${OFFICIAL_LOCAL_BASE}/${path}`} target="_blank" rel="noreferrer">
+                    Local
+                  </a>
+                  <a href={`${OFFICIAL_CLOUD_BASE}/${path}`} target="_blank" rel="noreferrer">
+                    Google Cloud
+                  </a>
+                </span>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        <section>
+          <h3>Audio files</h3>
+          <ol>
+            {officialLocalAudio.map(([title, path]) => (
+              <li key={path}>
+                <strong>{title}</strong>
+                <span>
+                  <a href={`${OFFICIAL_LOCAL_BASE}/${path}`} target="_blank" rel="noreferrer">
+                    Local
+                  </a>
+                  <a href={`${OFFICIAL_CLOUD_BASE}/${path}`} target="_blank" rel="noreferrer">
+                    Google Cloud
+                  </a>
+                </span>
+              </li>
+            ))}
+          </ol>
+        </section>
+      </div>
     </section>
   );
 }

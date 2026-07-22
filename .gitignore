@@ -20,6 +20,7 @@
 !/web/.dev.vars.example
 /web/.env*
 /web/.local/
+/web/public/private-official/
 /web/playwright-report/
 /web/test-results/
 

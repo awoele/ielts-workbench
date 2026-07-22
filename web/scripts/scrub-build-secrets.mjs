@@ -1,9 +1,10 @@
-import { readFile, unlink, writeFile } from "node:fs/promises";
+import { readFile, rm, unlink, writeFile } from "node:fs/promises";
 import { relative, resolve } from "node:path";
 
 const webRoot = resolve(import.meta.dirname, "..");
 const distRoot = resolve(webRoot, "dist");
 const workerDist = resolve(distRoot, "ielts_workbench");
+const clientPrivateOfficial = resolve(distRoot, "client/private-official");
 const generatedDevVars = resolve(workerDist, ".dev.vars");
 const generatedWrangler = resolve(workerDist, "wrangler.json");
 
@@ -16,6 +17,7 @@ function assertInsideDist(path) {
 
 assertInsideDist(generatedDevVars);
 assertInsideDist(generatedWrangler);
+assertInsideDist(clientPrivateOfficial);
 
 // The Cloudflare Vite plugin intentionally emits local variables for
 // `vite preview`. A release build must never retain that convenience copy.
@@ -24,6 +26,10 @@ await unlink(generatedDevVars).catch((error) => {
     throw error;
   }
 });
+
+// Local official sample PDFs/MP3s may be copied into `web/public` for dev
+// preview, but must never ship with a public release artifact.
+await rm(clientPrivateOfficial, { recursive: true, force: true });
 
 const generatedConfig = JSON.parse(await readFile(generatedWrangler, "utf8"));
 delete generatedConfig.configPath;
