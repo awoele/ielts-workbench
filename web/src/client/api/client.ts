@@ -1,0 +1,206 @@
+const REQUEST_TIMEOUT_MS = 15_000;
+
+export interface ApiRequestOptions {
+  method?: "DELETE" | "GET" | "PATCH" | "POST" | "PUT";
+  body?: unknown;
+  signal?: AbortSignal;
+  onUnauthorized?: () => void;
+}
+
+export class ApiError extends Error {
+  readonly status: number;
+  readonly code: string;
+  readonly fields?: Readonly<Record<string, string>>;
+
+  constructor(
+    status: number,
+    code: string,
+    message: string,
+    fields?: Record<string, string>,
+  ) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+    this.code = code;
+    this.fields = fields === undefined ? undefined : { ...fields };
+  }
+}
+
+function invalidApiUrl(): ApiError {
+  return new ApiError(
+    0,
+    "invalid_api_url",
+    "API requests must use a same-origin root-relative URL.",
+  );
+}
+
+function assertSameOriginRelativePath(path: string): void {
+  if (
+    !path.startsWith("/") ||
+    path.startsWith("//") ||
+    path.includes("\\")
+  ) {
+    throw invalidApiUrl();
+  }
+
+  let parsed: URL;
+  try {
+    parsed = new URL(path, window.location.origin);
+  } catch {
+    throw invalidApiUrl();
+  }
+
+  const canonicalPath = `${parsed.pathname}${parsed.search}`;
+  if (
+    parsed.origin !== window.location.origin ||
+    parsed.hash !== "" ||
+    canonicalPath !== path
+  ) {
+    throw invalidApiUrl();
+  }
+}
+
+function parseFields(value: unknown): Record<string, string> | undefined {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) {
+    return undefined;
+  }
+
+  const entries = Object.entries(value);
+  if (!entries.every(([, field]) => typeof field === "string")) {
+    return undefined;
+  }
+
+  return Object.fromEntries(entries) as Record<string, string>;
+}
+
+function decodeApiError(status: number, rawBody: string): ApiError {
+  try {
+    const value = JSON.parse(rawBody) as {
+      error?: { code?: unknown; message?: unknown; fields?: unknown };
+    };
+    const error = value?.error;
+
+    if (
+      error !== undefined &&
+      typeof error.code === "string" &&
+      typeof error.message === "string"
+    ) {
+      return new ApiError(
+        status,
+        error.code,
+        error.message,
+        parseFields(error.fields),
+      );
+    }
+  } catch {
+    // The stable fallback below deliberately ignores untrusted response text.
+  }
+
+  return new ApiError(
+    status,
+    "request_failed",
+    "云端请求未能完成，请稍后重试。",
+  );
+}
+
+function serializeBody(body: unknown): string {
+  try {
+    const serialized = JSON.stringify(body);
+    if (serialized === undefined) {
+      throw new TypeError("Body is not JSON serializable");
+    }
+    return serialized;
+  } catch {
+    throw new ApiError(
+      0,
+      "invalid_request_body",
+      "请求内容无法转换为 JSON。",
+    );
+  }
+}
+
+async function request<T>(
+  path: string,
+  options: ApiRequestOptions = {},
+): Promise<T> {
+  assertSameOriginRelativePath(path);
+
+  const headers = new Headers({ Accept: "application/json" });
+  const hasBody = options.body !== undefined;
+  const body = hasBody ? serializeBody(options.body) : undefined;
+
+  if (hasBody) {
+    headers.set("Content-Type", "application/json");
+  }
+
+  const controller = new AbortController();
+  let timedOut = false;
+  const abortFromCaller = () => controller.abort(options.signal?.reason);
+
+  if (options.signal?.aborted === true) {
+    abortFromCaller();
+  } else {
+    options.signal?.addEventListener("abort", abortFromCaller, { once: true });
+  }
+
+  const timeout = window.setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, REQUEST_TIMEOUT_MS);
+
+  try {
+    const response = await fetch(path, {
+      method: options.method ?? "GET",
+      headers,
+      credentials: "same-origin",
+      body,
+      signal: controller.signal,
+    });
+    const rawBody = await response.text();
+
+    if (!response.ok) {
+      if (response.status === 401) {
+        options.onUnauthorized?.();
+      }
+      throw decodeApiError(response.status, rawBody);
+    }
+
+    if (response.status === 204 || rawBody.length === 0) {
+      return undefined as T;
+    }
+
+    try {
+      return JSON.parse(rawBody) as T;
+    } catch {
+      throw new ApiError(
+        response.status,
+        "invalid_response",
+        "云端返回了无法识别的响应，请重试。",
+      );
+    }
+  } catch (error) {
+    if (error instanceof ApiError) {
+      throw error;
+    }
+    if (timedOut) {
+      throw new ApiError(
+        0,
+        "request_timeout",
+        "云端响应超时，请检查网络后重试。",
+      );
+    }
+    if (controller.signal.aborted) {
+      throw new ApiError(0, "request_aborted", "请求已取消。");
+    }
+    throw new ApiError(
+      0,
+      "network_error",
+      "暂时无法连接云端，请检查网络后重试。",
+    );
+  } finally {
+    window.clearTimeout(timeout);
+    options.signal?.removeEventListener("abort", abortFromCaller);
+  }
+}
+
+export const api = { request } as const;

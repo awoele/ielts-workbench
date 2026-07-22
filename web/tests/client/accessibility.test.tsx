@@ -1,0 +1,175 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
+import "@testing-library/jest-dom/vitest";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { App } from "../../src/client/App";
+
+const catalogBody = readFileSync(
+  resolve(process.cwd(), "content/catalog.v1.json"),
+  "utf8",
+);
+
+function jsonResponse(body: string, status = 200): Response {
+  return new Response(body, {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
+}
+
+beforeEach(() => {
+  window.history.replaceState(null, "", "/");
+});
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+describe("application structure", () => {
+  it("renders a focused, labeled login page before any learner surface", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        jsonResponse(JSON.stringify({ authenticated: false })),
+      ),
+    );
+
+    const { container } = render(<App />);
+
+    expect(await screen.findByLabelText("访问口令")).toBeInTheDocument();
+    expect(container.querySelectorAll("main")).toHaveLength(1);
+    expect(screen.getByRole("link", { name: "跳到主要内容" })).toHaveAttribute(
+      "href",
+      "#main-content",
+    );
+    expect(screen.queryByText("题库不是堆叠，而是一份可追溯的索引。")).not.toBeInTheDocument();
+  });
+
+  it("keeps one main landmark, unique ids, and explicit current navigation", async () => {
+    window.history.replaceState(null, "", "/library");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const path = String(input);
+        if (path === "/api/v1/auth/session") {
+          return jsonResponse(
+            JSON.stringify({
+              authenticated: true,
+              expires_at: "2026-07-29T12:00:00.000Z",
+            }),
+          );
+        }
+        if (path === "/api/v1/catalog") {
+          return jsonResponse(catalogBody);
+        }
+        return jsonResponse(
+          JSON.stringify({ error: { code: "not_found", message: "Missing" } }),
+          404,
+        );
+      }),
+    );
+
+    const { container } = render(<App />);
+
+    expect(
+      await screen.findByRole("heading", {
+        name: "题库不是堆叠，而是一份可追溯的索引。",
+      }),
+    ).toBeInTheDocument();
+    expect(container.querySelectorAll("main")).toHaveLength(1);
+    expect(container.querySelectorAll('[aria-current="page"]')).toHaveLength(2);
+
+    const ids = Array.from(container.querySelectorAll<HTMLElement>("[id]"))
+      .map((element) => element.id)
+      .filter(Boolean);
+    expect(new Set(ids).size).toBe(ids.length);
+
+    for (const link of container.querySelectorAll<HTMLAnchorElement>("nav a")) {
+      expect(link.textContent?.trim().length).toBeGreaterThan(0);
+    }
+  });
+
+  it("moves focus and resets the reading position after client navigation", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        if (String(input) === "/api/v1/auth/session") {
+          return jsonResponse(
+            JSON.stringify({
+              authenticated: true,
+              expires_at: "2026-07-29T12:00:00.000Z",
+            }),
+          );
+        }
+        return jsonResponse(catalogBody);
+      }),
+    );
+    const user = userEvent.setup();
+    const { container } = render(<App />);
+
+    await screen.findByRole("heading", {
+      name: "今天，只完成一件有证据的事。",
+    });
+    const main = container.querySelector<HTMLElement>("#main-content");
+    expect(main).not.toBeNull();
+    if (main === null) {
+      return;
+    }
+    main.scrollTop = 480;
+
+    await user.click(screen.getAllByRole("link", { name: "Library" })[0]!);
+    await screen.findByRole("heading", {
+      name: "题库不是堆叠，而是一份可追溯的索引。",
+    });
+
+    await waitFor(() => {
+      expect(main.scrollTop).toBe(0);
+      expect(document.activeElement).toBe(main);
+    });
+  });
+
+  it("shows a retryable error when secure logout fails", async () => {
+    window.history.replaceState(null, "", "/settings");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        if (String(input) === "/api/v1/auth/session") {
+          return jsonResponse(
+            JSON.stringify({
+              authenticated: true,
+              expires_at: "2026-07-29T12:00:00.000Z",
+            }),
+          );
+        }
+        if (String(input) === "/api/v1/auth/logout") {
+          return jsonResponse(
+            JSON.stringify({
+              error: {
+                code: "service_unavailable",
+                message: "暂时无法安全退出，请重试。",
+              },
+            }),
+            503,
+          );
+        }
+        return jsonResponse(catalogBody);
+      }),
+    );
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.click(await screen.findByRole("button", { name: "安全退出" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "暂时无法安全退出，请重试。",
+    );
+    expect(
+      screen.getByRole("button", { name: "重新尝试安全退出" }),
+    ).toBeInTheDocument();
+  });
+});

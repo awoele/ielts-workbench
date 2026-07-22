@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title description">
+  <title id="title">IELTS Workbench folio monogram</title>
+  <desc id="description">A geometric I and W set inside an assessment folio.</desc>
+  <rect width="512" height="512" fill="#F6F3EC"/>
+  <path d="M88 64h336v384H88z" fill="#FFFDF8" stroke="#17202A" stroke-width="12"/>
+  <path d="M120 120h272" fill="none" stroke="#3157D5" stroke-width="12"/>
+  <path d="M148 184h88M192 184v152m-44 0h88" fill="none" stroke="#17202A" stroke-width="20" stroke-linecap="square"/>
+  <path d="M264 184l28 152 36-104 36 104 28-152" fill="none" stroke="#17202A" stroke-width="20" stroke-linecap="square" stroke-linejoin="miter"/>
+  <path d="M120 392h104" fill="none" stroke="#D9D4CA" stroke-width="8"/>
+  <path d="M240 392h48" fill="none" stroke="#3157D5" stroke-width="8"/>
+</svg>

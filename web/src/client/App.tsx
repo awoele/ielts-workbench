@@ -1,7 +1,90 @@
+import { useEffect, useState } from "react";
+
+import {
+  getCurrentPath,
+  navigate,
+  subscribeToNavigation,
+  type AppPath,
+} from "./app/router";
+import { SessionProvider, useSession } from "./app/SessionProvider";
+import { AppShell } from "./components/AppShell";
+import { FoundationPage } from "./pages/FoundationPage";
+import { LibraryPage } from "./pages/LibraryPage";
+import { LoginPage } from "./pages/LoginPage";
+import { TodayPage } from "./pages/TodayPage";
+
+function useCurrentPath(): AppPath {
+  const [path, setPath] = useState<AppPath>(() => getCurrentPath());
+
+  useEffect(() => subscribeToNavigation(setPath), []);
+
+  return path;
+}
+
+function CurrentPage({
+  path,
+  onLogout,
+  sessionError,
+}: {
+  path: AppPath;
+  onLogout: () => Promise<void>;
+  sessionError: string | null;
+}) {
+  switch (path) {
+    case "/":
+      return <TodayPage onOpenLibrary={() => navigate("/library")} />;
+    case "/library":
+      return <LibraryPage />;
+    case "/progress":
+      return <FoundationPage kind="progress" />;
+    case "/vocabulary":
+      return <FoundationPage kind="vocabulary" />;
+    case "/settings":
+      return (
+        <FoundationPage
+          kind="settings"
+          onLogout={onLogout}
+          sessionError={sessionError}
+        />
+      );
+  }
+}
+
+function AuthenticatedApplication() {
+  const path = useCurrentPath();
+  const { error, logout } = useSession();
+
+  useEffect(() => {
+    const main = document.getElementById("main-content");
+    if (main !== null) {
+      main.scrollTop = 0;
+      main.focus({ preventScroll: true });
+    }
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
+  }, [path]);
+
+  return (
+    <AppShell currentPath={path}>
+      <CurrentPage path={path} onLogout={logout} sessionError={error} />
+    </AppShell>
+  );
+}
+
+function ApplicationBoundary() {
+  const { status } = useSession();
+
+  if (status !== "authenticated") {
+    return <LoginPage />;
+  }
+
+  return <AuthenticatedApplication />;
+}
+
 export function App() {
   return (
-    <main id="main-content">
-      <h1>IELTS Workbench</h1>
-    </main>
+    <SessionProvider>
+      <ApplicationBoundary />
+    </SessionProvider>
   );
 }
