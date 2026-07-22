@@ -40,6 +40,7 @@ const textExtensions = new Set([
   ".mjs",
   ".txt",
 ]);
+const extensionlessTextFiles = new Set(["_headers", ".assetsignore"]);
 
 async function filesBelow(directory) {
   const entries = await readdir(directory, { withFileTypes: true });
@@ -262,13 +263,18 @@ failures.push(
 const approvedUrls = new Set(
   Object.values(allowlist.resources).map((entry) => entry[0]),
 );
+const approvedIeltsPolicyOrigins = new Set(["https://ielts.org"]);
 
 for (const path of files) {
   const fileStat = await stat(path);
   if (/^\.dev\.vars(?:\.|$)|^\.env(?:\.|$)/u.test(basename(path))) {
     failures.push(`${path}: local variable file in public build`);
   }
-  if (!fileStat.isFile() || !textExtensions.has(extname(path).toLowerCase())) {
+  if (
+    !fileStat.isFile() ||
+    (!textExtensions.has(extname(path).toLowerCase()) &&
+      !extensionlessTextFiles.has(basename(path)))
+  ) {
     continue;
   }
 
@@ -281,9 +287,13 @@ for (const path of files) {
       failures.push(`${path}: local secret value in public build`);
     }
   }
-  for (const match of text.matchAll(/https:\/\/[^"'`\s\\<>]+/g)) {
+  for (const match of text.matchAll(/https:\/\/[^"'`\s\\<>;,]+/g)) {
     const candidate = match[0];
-    if (candidate.includes("ielts.org") && !approvedUrls.has(candidate)) {
+    if (
+      candidate.includes("ielts.org") &&
+      !approvedUrls.has(candidate) &&
+      !approvedIeltsPolicyOrigins.has(candidate)
+    ) {
       failures.push(`${path}: unreviewed IELTS URL ${candidate}`);
     }
   }
