@@ -4,6 +4,7 @@ import { relative, resolve } from "node:path";
 const webRoot = resolve(import.meta.dirname, "..");
 const distRoot = resolve(webRoot, "dist");
 const workerDist = resolve(distRoot, "ielts_workbench");
+const sitesServer = resolve(distRoot, "server");
 const clientPrivateOfficial = resolve(distRoot, "client/private-official");
 const generatedDevVars = resolve(workerDist, ".dev.vars");
 const generatedWrangler = resolve(workerDist, "wrangler.json");
@@ -17,6 +18,7 @@ function assertInsideDist(path) {
 
 assertInsideDist(generatedDevVars);
 assertInsideDist(generatedWrangler);
+assertInsideDist(sitesServer);
 assertInsideDist(clientPrivateOfficial);
 
 // The Cloudflare Vite plugin intentionally emits local variables for
@@ -30,6 +32,10 @@ await unlink(generatedDevVars).catch((error) => {
 // Local official sample PDFs/MP3s may be copied into `web/public` for dev
 // preview, but must never ship with a public release artifact.
 await rm(clientPrivateOfficial, { recursive: true, force: true });
+
+// A previous Sites build may leave an audited copy of the Worker bundle behind.
+// Recreate it only after the canonical Vite artifacts pass the release audit.
+await rm(sitesServer, { recursive: true, force: true });
 
 const generatedConfig = JSON.parse(await readFile(generatedWrangler, "utf8"));
 delete generatedConfig.configPath;

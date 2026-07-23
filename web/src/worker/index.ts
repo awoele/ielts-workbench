@@ -37,7 +37,20 @@ app.route("/api/v1/auth", authRoutes);
 app.route("/api/v1/practice", practiceRoutes);
 app.route("/api/v1/ai-review", aiReviewRoutes);
 
-app.notFound((context) => {
+app.notFound(async (context) => {
+  if (
+    !context.req.path.startsWith("/api/") &&
+    (context.req.method === "GET" || context.req.method === "HEAD") &&
+    context.env.ASSETS !== undefined
+  ) {
+    return context.env.ASSETS.fetch(
+      new Request(new URL("/index.html", context.req.url), {
+        headers: context.req.raw.headers,
+        method: context.req.method,
+      }),
+    );
+  }
+
   const body: ErrorResponse = {
     error: {
       code: "not_found",
