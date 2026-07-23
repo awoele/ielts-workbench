@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
 import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -16,6 +19,9 @@ import type {
 } from "../../src/shared/practice";
 
 const SET_ID = "original-reading-pocket-wetlands-v1";
+const catalog = JSON.parse(
+  readFileSync(resolve(process.cwd(), "content/catalog.v1.json"), "utf8"),
+) as unknown;
 
 const setSummary: PracticeSetSummary = {
   set_id: SET_ID,
@@ -195,6 +201,9 @@ function installPracticeServer(
 
     const path = String(input);
     const method = init?.method ?? "GET";
+    if (path === "/api/v1/catalog" && method === "GET") {
+      return jsonResponse(catalog);
+    }
     if (path === "/api/v1/practice/sets" && method === "GET") {
       return jsonResponse(listResponse);
     }
@@ -221,14 +230,17 @@ function installPracticeServer(
 
 async function openPracticeSet(user: ReturnType<typeof userEvent.setup>) {
   await screen.findByRole("heading", {
-    name: "练习、提交、核对答案。",
+    name: "练习题库",
   });
-  await user.click(screen.getByRole("button", { name: "开始练习" }));
+  await user.click(
+    screen.getByRole("button", { name: `打开练习：${setSummary.title}` }),
+  );
   await screen.findByRole("heading", { name: setSummary.title });
 }
 
 beforeEach(() => {
   window.localStorage.clear();
+  window.history.replaceState(null, "", "/practice");
   vi.stubGlobal(
     "requestAnimationFrame",
     (callback: FrameRequestCallback): number => {
@@ -246,13 +258,61 @@ afterEach(() => {
 });
 
 describe("PracticePage", () => {
+  it("keeps personal tools in one clean tabbed workspace", async () => {
+    installPracticeServer();
+    const user = userEvent.setup();
+    render(<PracticePage />);
+
+    await screen.findByRole("heading", { name: "练习题库" });
+    await user.click(screen.getByText("个人工具"));
+
+    expect(
+      screen.getByRole("heading", { name: "外部题源答题器" }),
+    ).toBeVisible();
+    expect(screen.getByRole("tab", { name: "外部答题" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+
+    await user.click(screen.getByRole("tab", { name: "自有材料" }));
+
+    expect(
+      screen.getByRole("heading", { name: "自有材料答题纸" }),
+    ).toBeVisible();
+    expect(
+      screen.getByText("外部题源答题器"),
+    ).not.toBeVisible();
+  });
+
+  it("keeps a direct-practice deep link current and clears it on return", async () => {
+    installPracticeServer();
+    const user = userEvent.setup();
+    render(<PracticePage />);
+
+    await openPracticeSet(user);
+    expect(new URL(window.location.href).searchParams.get("item")).toBe(
+      `direct:${SET_ID}`,
+    );
+
+    await user.click(
+      screen.getByRole("button", { name: /返回练习列表/u }),
+    );
+    expect(
+      await screen.findByRole("heading", { name: "练习题库" }),
+    ).toBeInTheDocument();
+    expect(new URL(window.location.href).searchParams.has("item")).toBe(false);
+  });
+
   it("runs list → detail → mixed answers → review, saves the record, and restarts cleanly", async () => {
     const fetchMock = installPracticeServer();
     const user = userEvent.setup();
     render(<PracticePage />);
 
-    expect(await screen.findByText("1 套")).toBeInTheDocument();
-    expect(screen.getByText(setSummary.description)).toBeInTheDocument();
+    expect(
+      await screen.findByRole("button", {
+        name: `打开练习：${setSummary.title}`,
+      }),
+    ).toBeInTheDocument();
 
     await openPracticeSet(user);
 

@@ -12,6 +12,10 @@ const catalogBody = readFileSync(
   resolve(process.cwd(), "content/catalog.v1.json"),
   "utf8",
 );
+const practiceListBody = JSON.stringify({
+  schema_version: "practice-set-list.v1",
+  sets: [],
+});
 
 function jsonResponse(body: string, status = 200): Response {
   return new Response(body, {
@@ -22,6 +26,7 @@ function jsonResponse(body: string, status = 200): Response {
 
 beforeEach(() => {
   window.history.replaceState(null, "", "/");
+  window.localStorage.clear();
 });
 
 afterEach(() => {
@@ -47,7 +52,7 @@ describe("application structure", () => {
       "href",
       "#main-content",
     );
-    expect(screen.queryByText("题库不是堆叠，而是一份可追溯的索引。")).not.toBeInTheDocument();
+    expect(screen.queryByText("资料库")).not.toBeInTheDocument();
   });
 
   it("keeps one main landmark, unique ids, and explicit current navigation", async () => {
@@ -67,6 +72,9 @@ describe("application structure", () => {
         if (path === "/api/v1/catalog") {
           return jsonResponse(catalogBody);
         }
+        if (path === "/api/v1/practice/sets") {
+          return jsonResponse(practiceListBody);
+        }
         return jsonResponse(
           JSON.stringify({ error: { code: "not_found", message: "Missing" } }),
           404,
@@ -78,7 +86,7 @@ describe("application structure", () => {
 
     expect(
       await screen.findByRole("heading", {
-        name: "题库不是堆叠，而是一份可追溯的索引。",
+        name: "资料库",
       }),
     ).toBeInTheDocument();
     expect(container.querySelectorAll("main")).toHaveLength(1);
@@ -98,13 +106,17 @@ describe("application structure", () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async (input: RequestInfo | URL) => {
-        if (String(input) === "/api/v1/auth/session") {
+        const path = String(input);
+        if (path === "/api/v1/auth/session") {
           return jsonResponse(
             JSON.stringify({
               authenticated: true,
               expires_at: "2026-07-29T12:00:00.000Z",
             }),
           );
+        }
+        if (path === "/api/v1/practice/sets") {
+          return jsonResponse(practiceListBody);
         }
         return jsonResponse(catalogBody);
       }),
@@ -122,9 +134,9 @@ describe("application structure", () => {
     }
     main.scrollTop = 480;
 
-    await user.click(screen.getAllByRole("link", { name: "Library" })[0]!);
+    await user.click(screen.getAllByRole("link", { name: "资料库" })[0]!);
     await screen.findByRole("heading", {
-      name: "题库不是堆叠，而是一份可追溯的索引。",
+      name: "资料库",
     });
 
     await waitFor(() => {

@@ -1,4 +1,4 @@
-import { useState, type MouseEvent } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 
 import {
   APP_ROUTES,
@@ -13,15 +13,6 @@ export interface NavigationRailProps {
   currentPath: AppPath;
   onNavigate?: NavigationHandler;
 }
-
-export const ROUTE_SECTIONS: Readonly<Record<AppPath, string>> = {
-  "/": "01",
-  "/practice": "02",
-  "/library": "03",
-  "/progress": "04",
-  "/vocabulary": "05",
-  "/settings": "06",
-};
 
 interface NavigationLinkProps {
   className?: string;
@@ -59,7 +50,6 @@ export function NavigationLink({
     <a
       aria-current={currentPath === route.path ? "page" : undefined}
       className={className}
-      data-section={ROUTE_SECTIONS[route.path]}
       href={route.path}
       onClick={handleClick}
     >
@@ -73,6 +63,29 @@ export function NavigationRail({
   onNavigate,
 }: NavigationRailProps) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [currentPath]);
+
+  useEffect(() => {
+    if (!menuOpen) {
+      return undefined;
+    }
+
+    const closeOnEscape = (event: KeyboardEvent): void => {
+      if (event.key === "Escape") {
+        setMenuOpen(false);
+        menuButtonRef.current?.focus();
+      }
+    };
+
+    window.addEventListener("keydown", closeOnEscape);
+    return () => {
+      window.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [menuOpen]);
 
   const handleNavigate: NavigationHandler = (path) => {
     setMenuOpen(false);
@@ -81,18 +94,13 @@ export function NavigationRail({
 
   return (
     <header className="navigation-rail site-masthead">
-      <div className="site-masthead__utility" aria-hidden="true">
-        <p>Academic IELTS · Private practice</p>
-        <p>Records stay on this device</p>
-      </div>
-
       <div className="site-masthead__primary">
         <div className="navigation-rail__brand navigation-brand">
           <span className="navigation-brand__mark">IELTS</span>
           <span className="navigation-brand__name">workbench</span>
         </div>
 
-        <nav aria-label="Primary navigation" data-open={menuOpen ? "true" : "false"}>
+        <nav aria-label="主导航" data-open={menuOpen ? "true" : "false"}>
           <ul className="navigation-rail__list" id="primary-navigation-list">
             {APP_ROUTES.map((route) => (
               <li key={route.path}>
@@ -107,11 +115,8 @@ export function NavigationRail({
           </ul>
         </nav>
 
-        <p className="site-masthead__rubric" aria-hidden="true">
-          Practice · Review
-        </p>
-
         <button
+          ref={menuButtonRef}
           className="site-masthead__menu"
           type="button"
           aria-expanded={menuOpen}
@@ -119,9 +124,7 @@ export function NavigationRail({
           aria-label={menuOpen ? "关闭导航" : "打开导航"}
           onClick={() => setMenuOpen((current) => !current)}
         >
-          <span />
-          <span />
-          <span />
+          {menuOpen ? "关闭" : "菜单"}
         </button>
       </div>
     </header>

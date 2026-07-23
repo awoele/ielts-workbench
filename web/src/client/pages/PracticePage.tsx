@@ -1,4 +1,10 @@
-import { type FormEvent, useEffect, useMemo, useState } from "react";
+import {
+  type FormEvent,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 
 import type {
   PracticeQuestion,
@@ -14,7 +20,8 @@ import {
   parseOwnMaterialAnswerKey,
   scoreOwnMaterialAnswers,
 } from "../components/OwnMaterialAnswerSheet";
-import { WebsitePracticeDesk } from "../components/WebsitePracticeDesk";
+import { PracticeQuestionBrowser } from "../components/PracticeQuestionBrowser";
+import { useCatalog } from "../catalog/useCatalog";
 import {
   createDevicePracticeRecordStore,
   type DevicePracticeRecord,
@@ -27,6 +34,7 @@ import {
 } from "../practice/resource-directory";
 
 type Answers = Record<string, string>;
+type PersonalToolId = "external" | "own-material" | "ai-review" | "notebook";
 
 type CoverageState = "connected" | "partial" | "external";
 type ResourceFilter = "all" | ResourceCategory;
@@ -47,6 +55,13 @@ interface PracticeNotes {
 
 const PRACTICE_NOTES_KEY = "ielts-workbench.practice-notes.v1";
 const PRIVATE_EXTERNAL_PACKS_KEY = "ielts-workbench.private-external-packs.v1";
+
+const personalToolOptions: Array<{ id: PersonalToolId; label: string }> = [
+  { id: "external", label: "外部答题" },
+  { id: "own-material", label: "自有材料" },
+  { id: "ai-review", label: "AI 批改" },
+  { id: "notebook", label: "练习稿纸" },
+];
 
 interface PrivateExternalPack {
   id: string;
@@ -311,6 +326,11 @@ function saveDeviceRecord(
 }
 
 export function PracticePage() {
+  const catalogState = useCatalog();
+  const [initialItemId, setInitialItemId] = useState<string | null>(
+    () => new URLSearchParams(window.location.search).get("item"),
+  );
+  const openedInitialDirect = useRef(false);
   const [sets, setSets] = useState<PracticeSetSummary[]>([]);
   const [activeSet, setActiveSet] = useState<PracticeSetDetail | null>(null);
   const [answers, setAnswers] = useState<Answers>({});
@@ -320,6 +340,8 @@ export function PracticePage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [storageWarning, setStorageWarning] = useState<string | null>(null);
+  const [activePersonalTool, setActivePersonalTool] =
+    useState<PersonalToolId>("external");
 
   async function loadSets(signal?: AbortSignal) {
     setLoading(true);
@@ -344,6 +366,23 @@ export function PracticePage() {
     return () => controller.abort();
   }, []);
 
+  useEffect(() => {
+    if (
+      openedInitialDirect.current ||
+      initialItemId?.startsWith("direct:") !== true
+    ) {
+      return;
+    }
+
+    const setId = initialItemId.slice("direct:".length);
+    if (!sets.some((set) => set.set_id === setId)) {
+      return;
+    }
+
+    openedInitialDirect.current = true;
+    void openSet(setId);
+  }, [initialItemId, sets]);
+
   async function openSet(setId: string) {
     setLoading(true);
     setError(null);
@@ -358,6 +397,26 @@ export function PracticePage() {
     } finally {
       setLoading(false);
     }
+  }
+
+  function syncPracticeItemUrl(itemId: string | null) {
+    const url = new URL(window.location.href);
+    if (itemId === null) {
+      url.searchParams.delete("item");
+    } else {
+      url.searchParams.set("item", itemId);
+    }
+    window.history.replaceState(window.history.state, "", url);
+    setInitialItemId(itemId);
+  }
+
+  function returnToIndex() {
+    setActiveSet(null);
+    setAnswers({});
+    setSubmission(null);
+    setStorageWarning(null);
+    setError(null);
+    syncPracticeItemUrl(null);
   }
 
   function updateAnswer(questionId: string, response: string) {
@@ -419,15 +478,6 @@ export function PracticePage() {
   if (activeSet === null) {
     return (
       <div className="page page--practice">
-        <header className="page-header practice-opener">
-          <div className="practice-opener__index" aria-hidden="true">02 / PRACTICE</div>
-          <div className="page-header__copy">
-            <p className="eyebrow">可作答题库</p>
-            <h1>练习、提交、核对答案。</h1>
-            <p>客观题提交后逐题核对；结果只保存在当前设备。</p>
-          </div>
-        </header>
-
         {error ? (
           <section className="async-state async-state--error" role="alert">
             <p className="status-signal">题组未能加载</p>
@@ -438,124 +488,82 @@ export function PracticePage() {
           </section>
         ) : null}
 
-        <PracticeCoveragePanel />
+        <PracticeQuestionBrowser
+          directSets={sets}
+          catalogItems={
+            catalogState.status === "ready" ? catalogState.catalog.items : []
+          }
+          catalogStatus={catalogState.status}
+          initialItemId={initialItemId}
+          onOpenDirect={(setId) => {
+            openedInitialDirect.current = true;
+            syncPracticeItemUrl(`direct:${setId}`);
+            void openSet(setId);
+          }}
+          onSelectionChange={syncPracticeItemUrl}
+        />
 
-        <OpenSourceIntegrations />
-
-        <WebsitePracticeDesk />
-
-        <section className="page-section practice-set-index" aria-labelledby="practice-set-heading">
-          <header className="practice-set-index__header">
-            <h2 id="practice-set-heading">当前可直接作答</h2>
-            <p>{sets.length} 套</p>
-          </header>
-          {sets.length === 0 ? (
-            <p>暂无可用练习。</p>
-          ) : (
-            <ol className="practice-set-list">
-              {sets.map((set, index) => (
-                <li key={set.set_id}>
-                  <span className="practice-set-list__number" aria-hidden="true">
-                    {String(index + 1).padStart(2, "0")}
-                  </span>
-                  <div>
-                    <p className="practice-set-list__meta">
-                      {set.public_label} · {Math.round(set.duration_seconds / 60)} 分钟 · {set.question_count} 题
-                    </p>
-                    <h3>{set.title}</h3>
-                    <p>{set.description}</p>
-                  </div>
-                  <button className="button button--primary" type="button" onClick={() => void openSet(set.set_id)}>
-                    开始练习
-                  </button>
-                </li>
+        <details className="practice-tools">
+          <summary>
+            <span>个人工具</span>
+            <span className="practice-tools__toggle" aria-hidden="true" />
+          </summary>
+          <div className="practice-tools__body">
+            <div className="practice-tools__tabs" role="tablist" aria-label="个人工具">
+              {personalToolOptions.map((tool) => (
+                <button
+                  key={tool.id}
+                  id={`practice-tool-tab-${tool.id}`}
+                  type="button"
+                  role="tab"
+                  aria-controls={`practice-tool-panel-${tool.id}`}
+                  aria-selected={activePersonalTool === tool.id}
+                  tabIndex={activePersonalTool === tool.id ? 0 : -1}
+                  onClick={() => setActivePersonalTool(tool.id)}
+                >
+                  {tool.label}
+                </button>
               ))}
-            </ol>
-          )}
-        </section>
+            </div>
 
-        <ExternalAnswerBuilder />
-
-        <OwnMaterialAnswerSheet />
-
-        <OfficialSamplePack />
-
-        <AiReviewPanel />
-
-        <SkillPracticeNotebook />
-
-        <section
-          className="page-section official-practice-index"
-          aria-labelledby="official-practice-heading"
-        >
-          <header className="practice-set-index__header">
-            <h2 id="official-practice-heading">官方与外部练习入口</h2>
-            <p>原站补充入口</p>
-          </header>
-          <p className="official-practice-index__note">
-            IELTS.org 原件训练台已在上方站内加载；这里保留 British Council、IDP
-            与第三方补充入口，不镜像第三方题面。
-          </p>
-          <ol className="official-practice-list">
-            <li>
-              <span aria-hidden="true">01</span>
-              <a
-                href="https://ielts.org/take-a-test/preparation-resources/sample-test-questions/academic-test"
-                target="_blank"
-                rel="noreferrer"
-              >
-                IELTS Academic Sample Test Questions
-              </a>
-              <small>IELTS.org</small>
-            </li>
-            <li>
-              <span aria-hidden="true">02</span>
-              <a
-                href="https://takeielts.britishcouncil.org/take-ielts/prepare/free-ielts-english-practice-tests"
-                target="_blank"
-                rel="noreferrer"
-              >
-                British Council Free Practice Tests
-              </a>
-              <small>British Council</small>
-            </li>
-            <li>
-              <span aria-hidden="true">03</span>
-              <a
-                href="https://ielts.idp.com/prepare/article-free-practice-tests"
-                target="_blank"
-                rel="noreferrer"
-              >
-                IDP Free IELTS Practice Tests
-              </a>
-              <small>IDP IELTS</small>
-            </li>
-            <li>
-              <span aria-hidden="true">04</span>
-              <a
-                href="https://ieltsonlinetests.com/"
-                target="_blank"
-                rel="noreferrer"
-              >
-                IELTS Online Tests
-              </a>
-              <small>Third party / use with judgement</small>
-            </li>
-            <li>
-              <span aria-hidden="true">05</span>
-              <a
-                href="https://ielts.magoosh.com/practice_tests/free"
-                target="_blank"
-                rel="noreferrer"
-              >
-                Magoosh Free IELTS Practice Test
-              </a>
-              <small>Third party / free mock test</small>
-            </li>
-          </ol>
-        </section>
-
-        <ResourceDirectory />
+            <div
+              id="practice-tool-panel-external"
+              className="practice-tools__panel"
+              role="tabpanel"
+              aria-labelledby="practice-tool-tab-external"
+              hidden={activePersonalTool !== "external"}
+            >
+              <ExternalAnswerBuilder />
+            </div>
+            <div
+              id="practice-tool-panel-own-material"
+              className="practice-tools__panel"
+              role="tabpanel"
+              aria-labelledby="practice-tool-tab-own-material"
+              hidden={activePersonalTool !== "own-material"}
+            >
+              <OwnMaterialAnswerSheet />
+            </div>
+            <div
+              id="practice-tool-panel-ai-review"
+              className="practice-tools__panel"
+              role="tabpanel"
+              aria-labelledby="practice-tool-tab-ai-review"
+              hidden={activePersonalTool !== "ai-review"}
+            >
+              <AiReviewPanel />
+            </div>
+            <div
+              id="practice-tool-panel-notebook"
+              className="practice-tools__panel"
+              role="tabpanel"
+              aria-labelledby="practice-tool-tab-notebook"
+              hidden={activePersonalTool !== "notebook"}
+            >
+              <SkillPracticeNotebook />
+            </div>
+          </div>
+        </details>
       </div>
     );
   }
@@ -571,11 +579,7 @@ export function PracticePage() {
           setSubmission(null);
           setStorageWarning(null);
         }}
-        onBack={() => {
-          setActiveSet(null);
-          setAnswers({});
-          setSubmission(null);
-        }}
+        onBack={returnToIndex}
       />
     );
   }
@@ -583,7 +587,7 @@ export function PracticePage() {
   return (
     <div className="page page--practice">
       <header className="practice-paper-header">
-        <button className="text-action" type="button" onClick={() => setActiveSet(null)}>
+        <button className="text-action" type="button" onClick={returnToIndex}>
           ← 返回练习列表
         </button>
         <p>{activeSet.public_label}</p>
@@ -901,7 +905,6 @@ function SkillPracticeNotebook() {
   return (
     <section className="skill-notebook" aria-labelledby="skill-notebook-title">
       <header className="skill-notebook__header">
-        <p className="eyebrow">Writing / Speaking</p>
         <h2 id="skill-notebook-title">本机练习稿纸</h2>
         <p>
           用来承接官方或第三方题源的写作、口语练习。这里只保存文本证据，不给假分数。
@@ -910,46 +913,46 @@ function SkillPracticeNotebook() {
 
       <div className="skill-notebook__grid">
         <label className="field">
-          <span>Writing Task 1 draft</span>
+          <span>Writing Task 1 草稿</span>
           <textarea
             value={notes.writingTask1}
             rows={8}
             onChange={(event) => updateNote("writingTask1", event.currentTarget.value)}
-            placeholder="Paste the Task 1 prompt and write your answer here."
+            placeholder="粘贴 Task 1 题目并在这里作答。"
           />
-          <small>{countWords(notes.writingTask1)} words</small>
+          <small>{countWords(notes.writingTask1)} 词</small>
         </label>
         <label className="field">
-          <span>Writing Task 2 draft</span>
+          <span>Writing Task 2 草稿</span>
           <textarea
             value={notes.writingTask2}
             rows={8}
             onChange={(event) => updateNote("writingTask2", event.currentTarget.value)}
-            placeholder="Paste the Task 2 prompt and write your answer here."
+            placeholder="粘贴 Task 2 题目并在这里作答。"
           />
-          <small>{countWords(notes.writingTask2)} words</small>
+          <small>{countWords(notes.writingTask2)} 词</small>
         </label>
         <label className="field">
-          <span>Speaking cue card</span>
+          <span>Speaking 话题卡</span>
           <textarea
             value={notes.speakingCue}
             rows={5}
             onChange={(event) => updateNote("speakingCue", event.currentTarget.value)}
-            placeholder="Paste or write the cue card here."
+            placeholder="粘贴或输入话题卡。"
           />
-          <small>{notes.speakingCue.length} characters</small>
+          <small>{notes.speakingCue.length} 字符</small>
         </label>
         <label className="field">
-          <span>Speaking transcript / review notes</span>
+          <span>Speaking 文稿 / 复盘笔记</span>
           <textarea
             value={notes.speakingTranscript}
             rows={5}
             onChange={(event) =>
               updateNote("speakingTranscript", event.currentTarget.value)
             }
-            placeholder="Type your transcript, fluency notes, grammar errors, or useful vocabulary."
+            placeholder="输入录音文稿、流利度记录、语法错误或有用词汇。"
           />
-          <small>{countWords(notes.speakingTranscript)} words</small>
+          <small>{countWords(notes.speakingTranscript)} 词</small>
         </label>
       </div>
 
@@ -968,8 +971,8 @@ function SkillPracticeNotebook() {
 
 const aiReviewOptions: Array<{ value: AiReviewKind; label: string }> = [
   { value: "writing_task_2", label: "Writing Task 2" },
-  { value: "speaking_transcript", label: "Speaking transcript" },
-  { value: "reading_mistake_review", label: "Reading mistake review" },
+  { value: "speaking_transcript", label: "Speaking 文稿" },
+  { value: "reading_mistake_review", label: "Reading 错题复盘" },
 ];
 
 function AiReviewPanel() {
@@ -995,12 +998,12 @@ function AiReviewPanel() {
         response,
       });
       setReview(result);
-      setStatus("AI review complete.");
+      setStatus("AI 批改已完成。");
     } catch (error) {
       setStatus(
         error instanceof ApiError
           ? error.message
-          : "AI review could not be completed.",
+          : "AI 批改未能完成。",
       );
     } finally {
       setSubmitting(false);
@@ -1010,19 +1013,16 @@ function AiReviewPanel() {
   return (
     <section className="ai-review-panel" aria-labelledby="ai-review-title">
       <header className="skill-notebook__header">
-        <p className="eyebrow">OpenIELTS-AI</p>
-        <h2 id="ai-review-title">AI practice review</h2>
+        <h2 id="ai-review-title">AI 练习批改</h2>
         <p>
-          MIT-licensed OpenIELTS-AI style evaluator for Writing, Speaking
-          transcript, and Reading mistake review. It is practice feedback, not
-          an official IELTS score.
+          用于写作、口语文本和阅读错题复盘。结果是训练反馈，不代表官方雅思成绩。
         </p>
       </header>
 
       <form onSubmit={(event) => void submitReview(event)}>
         <div className="external-answer-builder__setup">
           <label className="field">
-            <span>Review type</span>
+            <span>批改类型</span>
             <select
               value={kind}
               onChange={(event) => {
@@ -1041,7 +1041,7 @@ function AiReviewPanel() {
         </div>
 
         <label className="field">
-          <span>Question / task / mistake context</span>
+          <span>题目 / 任务 / 错题背景</span>
           <textarea
             value={question}
             rows={6}
@@ -1050,12 +1050,12 @@ function AiReviewPanel() {
               setReview(null);
               setStatus(null);
             }}
-            placeholder="Paste the task prompt, speaking cue card, or reading mistake context."
+            placeholder="粘贴写作题目、口语话题卡或阅读错题背景。"
           />
         </label>
 
         <label className="field">
-          <span>Your answer / transcript</span>
+          <span>你的答案 / 文稿</span>
           <textarea
             value={response}
             rows={10}
@@ -1064,13 +1064,13 @@ function AiReviewPanel() {
               setReview(null);
               setStatus(null);
             }}
-            placeholder="Paste your essay, speaking transcript, or mistake notes."
+            placeholder="粘贴作文、口语文稿或错题笔记。"
           />
         </label>
 
         <div className="skill-notebook__actions">
           <button className="button button--primary" type="submit" disabled={submitting}>
-            {submitting ? "Reviewing..." : "Run AI review"}
+            {submitting ? "正在批改…" : "开始 AI 批改"}
           </button>
           {status !== null ? <p role="status">{status}</p> : null}
         </div>
@@ -1101,7 +1101,7 @@ function AiReviewReport({ review }: { review: AiReviewResponse }) {
         ))}
       </ol>
       <section>
-        <h4>Next improvements</h4>
+        <h4>下一步改进</h4>
         <ul>
           {review.result.improvements.map((item) => (
             <li key={`${item.priority}-${item.issue}`}>
@@ -1262,7 +1262,6 @@ function ExternalAnswerBuilder() {
   return (
     <section className="external-answer-builder" aria-labelledby="external-answer-title">
       <header className="skill-notebook__header">
-        <p className="eyebrow">External to local</p>
         <h2 id="external-answer-title">外部题源答题器</h2>
         <p>
           需要单独记录答案时，可把外站题源名称、链接、题数和答案键录入本站，生成答题格并保存结果。
@@ -1314,7 +1313,7 @@ function ExternalAnswerBuilder() {
         </label>
 
         <label className="field">
-          <span>Private paper / passage / questions</span>
+          <span>题面 / 文章 / 选项（可选）</span>
           <textarea
             value={sourceText}
             rows={10}
@@ -1323,7 +1322,7 @@ function ExternalAnswerBuilder() {
               setResult(null);
               setMessage(null);
             }}
-            placeholder="Paste your legally saved passage, questions, and options here. This stays in the current browser and is not written to GitHub."
+            placeholder="粘贴你合法保存的文章、题目和选项。内容只保存在当前浏览器。"
           />
         </label>
 
@@ -1346,7 +1345,7 @@ function ExternalAnswerBuilder() {
 
         <div className="skill-notebook__actions">
           <button className="button button--quiet" type="button" onClick={savePrivatePack}>
-            Save as local private pack
+            保存为本机题包
           </button>
           <button className="button button--primary" type="submit">
             核对并保存
@@ -1356,10 +1355,9 @@ function ExternalAnswerBuilder() {
       </form>
 
       {sourceText.trim().length > 0 ? (
-        <article className="external-answer-builder__paper" aria-label="Private paper preview">
+        <article className="external-answer-builder__paper" aria-label="本机题面预览">
           <header>
-            <p className="eyebrow">Private paper</p>
-            <h3>{sourceTitle.trim() || "Untitled private pack"}</h3>
+            <h3>{sourceTitle.trim() || "未命名本机题包"}</h3>
           </header>
           <pre>{sourceText}</pre>
         </article>
@@ -1374,8 +1372,7 @@ function ExternalAnswerBuilder() {
       {savedPacks.length > 0 ? (
         <section className="private-pack-list" aria-labelledby="private-pack-list-title">
           <header>
-            <p className="eyebrow">Local private bank</p>
-            <h3 id="private-pack-list-title">Saved local private packs</h3>
+            <h3 id="private-pack-list-title">已保存的本机题包</h3>
           </header>
           <ol>
             {savedPacks.map((pack) => (
@@ -1383,15 +1380,15 @@ function ExternalAnswerBuilder() {
                 <div>
                   <strong>{pack.title}</strong>
                   <small>
-                    {pack.questionCount} questions / {new Date(pack.savedAt).toLocaleString()}
+                    {pack.questionCount} 题 / {new Date(pack.savedAt).toLocaleString()}
                   </small>
                   {pack.sourceUrl.length > 0 ? <span>{pack.sourceUrl}</span> : null}
                 </div>
                 <button className="button button--quiet" type="button" onClick={() => openPrivatePack(pack)}>
-                  Load
+                  载入
                 </button>
                 <button className="text-action" type="button" onClick={() => deletePrivatePack(pack.id)}>
-                  Delete
+                  删除
                 </button>
               </li>
             ))}

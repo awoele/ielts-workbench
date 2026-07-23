@@ -1,249 +1,483 @@
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
-import type {
-  CatalogItem,
-  CatalogSkill,
-  CatalogSourceClass,
-} from "../../shared/catalog";
-import {
-  formatDuration,
-  formatPart,
-  markingLabels,
-  skillLabels,
-} from "../catalog/format";
+import type { PracticeSetSummary } from "../../shared/practice";
+import { practiceApi } from "../api/client";
+import { skillLabels } from "../catalog/format";
 import { useCatalog } from "../catalog/useCatalog";
-import { FolioMark } from "../components/FolioMark";
-import { SourceBadge } from "../components/SourceBadge";
+import {
+  removeFavoriteId,
+  usePracticeFavorites,
+} from "../practice/favorites";
+import {
+  LEARNING_TOOLS,
+  LEARNING_TOOL_STATUS_LABELS,
+} from "../practice/learning-tools";
+import { LIVE_PRACTICE_ITEMS } from "../practice/live-practice-items";
+import {
+  buildPracticeIndex,
+  type PracticeIndexItem,
+} from "../practice/question-index";
+import {
+  RESOURCE_CATEGORY_LABELS,
+  STUDY_RESOURCES,
+  type ResourceCategory,
+  type StudyResource,
+} from "../practice/resource-directory";
 
-type SkillFilter = "all" | CatalogSkill;
-type SourceFilter = "all" | CatalogSourceClass;
+type LibraryView = "sources" | "tools" | "favorites";
+type ResourceFilter = "all" | ResourceCategory;
 
-const skillFilters: Array<{ value: SkillFilter; label: string }> = [
+type PracticeSetsState =
+  | { status: "loading"; sets: PracticeSetSummary[] }
+  | { status: "ready"; sets: PracticeSetSummary[] }
+  | { status: "error"; sets: PracticeSetSummary[] };
+
+const libraryViews: Array<{ id: LibraryView; label: string }> = [
+  { id: "sources", label: "题源网站" },
+  { id: "tools", label: "学习工具" },
+  { id: "favorites", label: "我的收藏" },
+];
+
+const resourceFilters: Array<{ value: ResourceFilter; label: string }> = [
   { value: "all", label: "全部" },
-  { value: "listening", label: "听力" },
-  { value: "reading", label: "阅读" },
-  { value: "writing", label: "写作" },
-  { value: "speaking", label: "口语" },
+  ...Object.entries(RESOURCE_CATEGORY_LABELS).map(([value, label]) => ({
+    value: value as ResourceCategory,
+    label,
+  })),
 ];
 
-const sourceFilters: Array<{ value: SourceFilter; label: string }> = [
-  { value: "all", label: "全部来源" },
-  { value: "official_sample", label: "官方样题" },
-  { value: "synthetic", label: "原创诊断" },
-];
+const SOURCE_PAGE_SIZE = 18;
 
 export function LibraryPage() {
   const catalogState = useCatalog();
-  const [skill, setSkill] = useState<SkillFilter>("all");
-  const [source, setSource] = useState<SourceFilter>("all");
+  const { favoriteIds, removeFavorite } = usePracticeFavorites();
+  const [activeView, setActiveView] = useState<LibraryView>("sources");
+  const [resourceFilter, setResourceFilter] =
+    useState<ResourceFilter>("all");
+  const [resourceQuery, setResourceQuery] = useState("");
+  const [resourcePage, setResourcePage] = useState(1);
+  const [requestVersion, setRequestVersion] = useState(0);
+  const [setsState, setSetsState] = useState<PracticeSetsState>({
+    status: "loading",
+    sets: [],
+  });
 
-  const items = useMemo(() => {
-    if (catalogState.status !== "ready") {
-      return [];
+  useEffect(() => {
+    const controller = new AbortController();
+    setSetsState({ status: "loading", sets: [] });
+
+    void practiceApi
+      .list({ signal: controller.signal })
+      .then((response) => {
+        setSetsState({ status: "ready", sets: response.sets });
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setSetsState({ status: "error", sets: [] });
+        }
+      });
+
+    return () => controller.abort();
+  }, [requestVersion]);
+
+  const allItems = useMemo(
+    () =>
+      buildPracticeIndex(
+        setsState.sets,
+        catalogState.status === "ready" ? catalogState.catalog.items : [],
+        LIVE_PRACTICE_ITEMS,
+      ),
+    [catalogState, setsState.sets],
+  );
+  const favoriteItems = useMemo(() => {
+    const itemsById = new Map(allItems.map((item) => [item.id, item] as const));
+    return favoriteIds
+      .map((id) => itemsById.get(id))
+      .filter((item): item is PracticeIndexItem => item !== undefined);
+  }, [allItems, favoriteIds]);
+  const unavailableFavoriteIds = useMemo(() => {
+    const availableIds = new Set(allItems.map((item) => item.id));
+    return favoriteIds.filter((id) => !availableIds.has(id));
+  }, [allItems, favoriteIds]);
+  const visibleResources = useMemo(() => {
+    const query = resourceQuery.trim().toLocaleLowerCase();
+    return STUDY_RESOURCES.filter((resource) => {
+      const matchesCategory =
+        resourceFilter === "all" || resource.category === resourceFilter;
+      const matchesQuery =
+        query.length === 0 ||
+        [resource.title, resource.owner, resource.useFor]
+          .join(" ")
+          .toLocaleLowerCase()
+          .includes(query);
+      return matchesCategory && matchesQuery;
+    });
+  }, [resourceFilter, resourceQuery]);
+  const resourcePageCount = Math.max(
+    1,
+    Math.ceil(visibleResources.length / SOURCE_PAGE_SIZE),
+  );
+  const pagedResources = visibleResources.slice(
+    (resourcePage - 1) * SOURCE_PAGE_SIZE,
+    resourcePage * SOURCE_PAGE_SIZE,
+  );
+
+  useEffect(() => {
+    setResourcePage(1);
+  }, [resourceFilter, resourceQuery]);
+
+  useEffect(() => {
+    if (resourcePage > resourcePageCount) {
+      setResourcePage(resourcePageCount);
     }
-    return catalogState.catalog.items.filter(
-      (item) =>
-        (skill === "all" || item.skill === skill) &&
-        (source === "all" || item.source_class === source),
-    );
-  }, [catalogState, skill, source]);
+  }, [resourcePage, resourcePageCount]);
+
+  const loading =
+    favoriteIds.length > 0 &&
+    (catalogState.status === "loading" || setsState.status === "loading");
+  const failed =
+    catalogState.status === "error" || setsState.status === "error";
+  const retry = useCallback(() => {
+    if (catalogState.status === "error") {
+      catalogState.retry();
+    }
+    setRequestVersion((version) => version + 1);
+  }, [catalogState]);
+  const clearUnavailable = useCallback(() => {
+    for (const id of unavailableFavoriteIds) {
+      removeFavoriteId(id);
+    }
+  }, [unavailableFavoriteIds]);
+  const visibleFavoriteCount = loading
+    ? favoriteIds.length
+    : favoriteItems.length;
+
+  const countForView = (view: LibraryView): number => {
+    if (view === "sources") {
+      return STUDY_RESOURCES.length;
+    }
+    if (view === "tools") {
+      return LEARNING_TOOLS.length;
+    }
+    return visibleFavoriteCount;
+  };
 
   return (
     <div className="page page--library">
-      <header className="page-header">
-        <FolioMark
-          number="02"
-          label="LIBRARY"
-          evidence={catalogState.status === "ready" ? `${items.length} / ${catalogState.catalog.items.length}` : "连接中"}
-        />
-        <div className="page-header__copy">
-          <p className="eyebrow issue-kicker">Academic practice catalogue</p>
-          <h1>题库不是堆叠，而是一份可追溯的索引。</h1>
-          <p className="page-header__dek">
-            原创诊断可直接阅读；题库目录只保留 IELTS.org 来源、页码与练习结构，不复制题面或答案；练习页可直接加载 IELTS.org 官方原件。
-          </p>
-          <div className="library-header__deck" aria-label="题库编排说明">
-            <span>Academic</span>
-            <span>4 skills</span>
-            <span>Local records</span>
-          </div>
-        </div>
+      <header className="saved-page-header">
+        <h1>资料库</h1>
       </header>
 
-      <section className="library-toolbar" aria-label="题库筛选">
-        <div className="library-toolbar__heading" aria-hidden="true">
-          <span>INDEX FILTERS</span>
-          <span>按科目与来源缩小目录</span>
+      <div className="library-view-tabs" role="tablist" aria-label="资料库内容">
+        {libraryViews.map((view) => (
+          <button
+            key={view.id}
+            id={`library-tab-${view.id}`}
+            type="button"
+            role="tab"
+            aria-controls={`library-panel-${view.id}`}
+            aria-selected={activeView === view.id}
+            tabIndex={activeView === view.id ? 0 : -1}
+            onClick={() => setActiveView(view.id)}
+          >
+            <span>{view.label}</span>
+            <small>{countForView(view.id)}</small>
+          </button>
+        ))}
+      </div>
+
+      <section
+        id="library-panel-sources"
+        className="library-panel library-panel--sources"
+        role="tabpanel"
+        aria-labelledby="library-tab-sources"
+        hidden={activeView !== "sources"}
+      >
+        <header className="library-panel__header">
+          <h2>题源网站</h2>
+          <p>{STUDY_RESOURCES.length} 个</p>
+        </header>
+
+        <div className="library-source-controls">
+          <label>
+            <span className="visually-hidden">搜索题源网站</span>
+            <input
+              type="search"
+              value={resourceQuery}
+              aria-label="搜索题源网站"
+              placeholder="搜索"
+              onChange={(event) => setResourceQuery(event.currentTarget.value)}
+            />
+          </label>
+          <div className="library-source-filters" aria-label="网站分类">
+            {resourceFilters.map((option) => (
+              <button
+                key={option.value}
+                type="button"
+                aria-pressed={resourceFilter === option.value}
+                onClick={() => setResourceFilter(option.value)}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
         </div>
-        <FilterGroup
-          legend="技能"
-          value={skill}
-          options={skillFilters}
-          onChange={setSkill}
-        />
-        <FilterGroup
-          legend="来源"
-          value={source}
-          options={sourceFilters}
-          onChange={setSource}
-        />
+
+        <div className="library-panel__count" role="status">
+          <span>{visibleResources.length} 个结果</span>
+          <span>
+            {resourcePage} / {resourcePageCount}
+          </span>
+        </div>
+        <ol className="library-source-list">
+          {pagedResources.map((resource, index) => (
+            <SourceItem
+              key={resource.url}
+              index={(resourcePage - 1) * SOURCE_PAGE_SIZE + index + 1}
+              resource={resource}
+            />
+          ))}
+        </ol>
+        {resourcePageCount > 1 ? (
+          <nav className="library-pagination" aria-label="题源网站分页">
+            <button
+              type="button"
+              disabled={resourcePage === 1}
+              onClick={() => setResourcePage((page) => Math.max(1, page - 1))}
+            >
+              上一页
+            </button>
+            <button
+              type="button"
+              disabled={resourcePage === resourcePageCount}
+              onClick={() =>
+                setResourcePage((page) =>
+                  Math.min(resourcePageCount, page + 1),
+                )
+              }
+            >
+              下一页
+            </button>
+          </nav>
+        ) : null}
       </section>
 
-      {catalogState.status === "loading" ? (
-        <section className="page-section" aria-label="正在加载题库">
-          {Array.from({ length: 5 }, (_, index) => (
-            <div className="skeleton skeleton--library" key={index} />
+      <section
+        id="library-panel-tools"
+        className="library-panel library-panel--tools"
+        role="tabpanel"
+        aria-labelledby="library-tab-tools"
+        hidden={activeView !== "tools"}
+      >
+        <header className="library-panel__header">
+          <h2>学习工具</h2>
+          <p>{LEARNING_TOOLS.length} 个</p>
+        </header>
+        <ol className="library-tool-list">
+          {LEARNING_TOOLS.map((tool, index) => (
+            <li key={tool.url}>
+              <span className="library-resource-index" aria-hidden="true">
+                {String(index + 1).padStart(2, "0")}
+              </span>
+              <article>
+                <div className="library-resource-meta">
+                  <span>{LEARNING_TOOL_STATUS_LABELS[tool.status]}</span>
+                  <span>{tool.owner}</span>
+                </div>
+                <h3>{tool.title}</h3>
+                <p>{tool.useFor}</p>
+              </article>
+              <a
+                href={tool.url}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                打开项目
+              </a>
+            </li>
           ))}
-        </section>
-      ) : null}
+        </ol>
+      </section>
 
-      {catalogState.status === "error" ? (
-        <section className="async-state" role="status">
-          <p className="status-signal">题库暂时离线</p>
-          <p>{catalogState.error}</p>
-          <button className="button button--quiet" type="button" onClick={catalogState.retry}>
-            重新加载
-          </button>
-        </section>
-      ) : null}
+      <section
+        id="library-panel-favorites"
+        className="library-panel library-panel--favorites"
+        role="tabpanel"
+        aria-labelledby="library-tab-favorites"
+        hidden={activeView !== "favorites"}
+      >
+        <header className="library-panel__header">
+          <h2>我的收藏</h2>
+          <p>{visibleFavoriteCount} 项</p>
+        </header>
 
-      {catalogState.status === "ready" ? (
-        <section className="page-section library-results" aria-live="polite">
-          <header className="library-results__header">
-            <p className="results-count">当前显示 {items.length} 项</p>
-            <p className="library-results__columns" aria-hidden="true">
-              Source / Paper / Time / Review
-            </p>
-          </header>
-          {items.length > 0 ? (
+        {favoriteIds.length === 0 ? <EmptyFavorites /> : null}
+
+        {loading ? (
+          <div className="library-loading" aria-label="正在加载收藏">
+            {Array.from({ length: 3 }, (_, index) => (
+              <div className="skeleton skeleton--library" key={index} />
+            ))}
+          </div>
+        ) : null}
+
+        {!loading && favoriteItems.length > 0 ? (
+          <div className="library-results" aria-live="polite">
+            <p className="library-panel__count">已收藏 {favoriteItems.length} 项</p>
             <ol className="library-list">
-              {items.map((item, index) => (
-                <LibraryItem item={item} index={index + 1} key={item.exercise_id} />
+              {favoriteItems.map((item, index) => (
+                <FavoriteItem
+                  item={item}
+                  index={index + 1}
+                  onRemove={() => removeFavorite(item.id)}
+                  key={item.id}
+                />
               ))}
             </ol>
-          ) : (
-            <div className="async-state" role="status">
-              <p className="status-signal">没有匹配项</p>
-              <p>调整技能或来源筛选即可继续。</p>
-            </div>
-          )}
-        </section>
-      ) : null}
+          </div>
+        ) : null}
+
+        {!loading && favoriteItems.length > 0 && failed ? (
+          <LibraryNotice title="部分收藏暂未载入" action="重新加载" onAction={retry} />
+        ) : null}
+
+        {!loading &&
+        favoriteItems.length > 0 &&
+        unavailableFavoriteIds.length > 0 &&
+        !failed ? (
+          <LibraryNotice
+            title={`${unavailableFavoriteIds.length} 项收藏已失效`}
+            action="移除失效收藏"
+            onAction={clearUnavailable}
+          />
+        ) : null}
+
+        {!loading &&
+        favoriteIds.length > 0 &&
+        favoriteItems.length === 0 &&
+        failed ? (
+          <LibraryNotice title="收藏暂时无法加载" action="重新加载" onAction={retry} />
+        ) : null}
+
+        {!loading &&
+        favoriteIds.length > 0 &&
+        favoriteItems.length === 0 &&
+        !failed ? (
+          <LibraryNotice
+            title="收藏的题目已不可用"
+            action="清空失效收藏"
+            onAction={clearUnavailable}
+          />
+        ) : null}
+      </section>
     </div>
   );
 }
 
-function FilterGroup<T extends string>({
-  legend,
-  value,
-  options,
-  onChange,
+function SourceItem({
+  index,
+  resource,
 }: {
-  legend: string;
-  value: T;
-  options: Array<{ value: T; label: string }>;
-  onChange: (value: T) => void;
+  index: number;
+  resource: StudyResource;
 }) {
   return (
-    <fieldset className="filter-group">
-      <legend>{legend}</legend>
-      <div className="filter-group__options">
-        {options.map((option) => (
-          <button
-            className="filter-chip"
-            data-active={option.value === value ? "true" : "false"}
-            type="button"
-            aria-pressed={option.value === value}
-            onClick={() => onChange(option.value)}
-            key={option.value}
-          >
-            {option.label}
-          </button>
-        ))}
-      </div>
-    </fieldset>
+    <li>
+      <span className="library-resource-index" aria-hidden="true">
+        {String(index).padStart(2, "0")}
+      </span>
+      <article>
+        <div className="library-resource-meta">
+          <span>{RESOURCE_CATEGORY_LABELS[resource.category]}</span>
+          <span>{resource.owner}</span>
+        </div>
+        <h3>{resource.title}</h3>
+        <p>{resource.useFor}</p>
+      </article>
+      <a
+        href={resource.url}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        打开网站
+      </a>
+    </li>
   );
 }
 
-function LibraryItem({ item, index }: { item: CatalogItem; index: number }) {
-  const official = item.source_class === "official_sample";
+function EmptyFavorites() {
+  return (
+    <div className="library-empty" role="status">
+      <h3>还没有收藏</h3>
+      <p>去练习页挑一套题，点“收藏”。</p>
+      <a href="/practice">浏览全部练习</a>
+    </div>
+  );
+}
+
+function LibraryNotice({
+  title,
+  action,
+  onAction,
+}: {
+  title: string;
+  action: string;
+  onAction: () => void;
+}) {
+  return (
+    <div className="library-notice" role="status">
+      <h3>{title}</h3>
+      <button type="button" onClick={onAction}>
+        {action}
+      </button>
+    </div>
+  );
+}
+
+function FavoriteItem({
+  item,
+  index,
+  onRemove,
+}: {
+  item: PracticeIndexItem;
+  index: number;
+  onRemove: () => void;
+}) {
+  const detail = [
+    item.skills.map((skill) => skillLabels[skill]).join(" · "),
+    item.questionCount === null ? null : `${item.questionCount} 题`,
+  ]
+    .filter((value): value is string => value !== null)
+    .join(" · ");
+  const practiceUrl = `/practice?item=${encodeURIComponent(item.id)}`;
 
   return (
-    <li
-      className="library-item"
-      data-skill={item.skill}
-      data-source-class={item.source_class}
-    >
+    <li className="library-item" data-kind={item.kind}>
       <span className="library-item__index" aria-hidden="true">
         {String(index).padStart(2, "0")}
       </span>
       <article className="library-item__body">
         <header className="library-item__rubric">
           <div className="evidence-line">
-            <SourceBadge sourceClass={item.source_class} />
-            <span>{skillLabels[item.skill]}</span>
-            <span>{formatPart(item.part)}</span>
-            <span>{formatDuration(item.duration_seconds)}</span>
+            <span>{item.sourceLabel}</span>
+            <span>{detail}</span>
           </div>
-          <span className="library-item__paper" aria-hidden="true">
-            {item.exam_variant.replaceAll("_", " ")}
-          </span>
         </header>
-
         <div className="library-item__main">
-          <h2>{item.title}</h2>
-          <p className="library-item__meta">
-            {item.question_count} 题 · {markingLabels[item.marking_mode]} · {item.task_type.replaceAll("_", " ")}
-          </p>
+          <h3>{item.title}</h3>
         </div>
-
         <footer className="library-item__footer">
-          {official ? (
-            <div className="resource-links" aria-label={`${item.title} 官方资源`}>
-              {item.resources.map((resource) => (
-                <a
-                  href={resource.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  key={resource.asset_id}
-                >
-                  打开 IELTS 官方{resource.media_type.includes("pdf") ? "题目" : "音频"}
-                  {resource.page_start
-                    ? ` · 第 ${resource.page_start}${resource.page_end !== resource.page_start ? `–${resource.page_end}` : ""} 页`
-                    : ""}
-                </a>
-              ))}
-            </div>
-          ) : (
-            <details className="practice-preview">
-              <summary>查看原创练习内容</summary>
-              <div className="practice-preview__content">
-                {item.content_blocks.map((block, blockIndex) => {
-                  if (block.kind === "passage") {
-                    return (
-                      <article key={`${item.exercise_id}-${blockIndex}`}>
-                        <h3>{block.title}</h3>
-                        <p>{block.text}</p>
-                      </article>
-                    );
-                  }
-                  if (block.kind === "questions") {
-                    return (
-                      <ol key={`${item.exercise_id}-${blockIndex}`}>
-                        {block.items.map((question) => (
-                          <li key={question}>{question}</li>
-                        ))}
-                      </ol>
-                    );
-                  }
-                  return <p key={`${item.exercise_id}-${blockIndex}`}>{block.text}</p>;
-                })}
-                <p className="privacy-note">
-                  客观题由练习工作台自动核对；学习记录只保存在当前设备。
-                </p>
-              </div>
-            </details>
-          )}
+          <div className="resource-links">
+            <a href={practiceUrl}>进入练习</a>
+            <button
+              className="text-action"
+              type="button"
+              aria-label={`取消收藏：${item.title}`}
+              onClick={onRemove}
+            >
+              取消收藏
+            </button>
+          </div>
         </footer>
       </article>
     </li>

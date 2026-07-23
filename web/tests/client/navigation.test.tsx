@@ -81,7 +81,7 @@ describe("application navigation", () => {
     );
 
     const navigation = screen.getByRole("navigation", {
-      name: "Primary navigation",
+      name: "主导航",
     });
     const expectedDestinations = APP_ROUTES.map((route) => route.path);
     const links = within(navigation).getAllByRole("link");
@@ -90,7 +90,7 @@ describe("application navigation", () => {
       expectedDestinations,
     );
     expect(
-      within(navigation).getByRole("link", { name: "Library" }).getAttribute(
+      within(navigation).getByRole("link", { name: "资料库" }).getAttribute(
         "aria-current",
       ),
     ).toBe("page");
@@ -106,7 +106,7 @@ describe("application navigation", () => {
     render(
       <NavigationRail currentPath="/" onNavigate={onNavigate} />,
     );
-    const progressLink = screen.getByRole("link", { name: "Progress" });
+    const progressLink = screen.getByRole("link", { name: "记录" });
 
     progressLink.focus();
     await user.keyboard("{Enter}");
@@ -126,7 +126,7 @@ describe("application navigation", () => {
         .getAllByRole("link")
         .filter((link) => link.getAttribute("aria-current") === "page")
         .map((link) => link.textContent),
-    ).toEqual(["Vocabulary"]);
+    ).toEqual(["词汇"]);
 
     rerender(<NavigationRail currentPath="/settings" />);
     expect(
@@ -134,7 +134,36 @@ describe("application navigation", () => {
         .getAllByRole("link")
         .filter((link) => link.getAttribute("aria-current") === "page")
         .map((link) => link.textContent),
-    ).toEqual(["Settings"]);
+    ).toEqual(["设置"]);
+  });
+
+  it("opens and closes the compact navigation with clear Chinese controls", async () => {
+    const user = userEvent.setup();
+    render(<NavigationRail currentPath="/" />);
+
+    const toggle = screen.getByRole("button", { name: "打开导航" });
+    const navigation = screen.getByRole("navigation", { name: "主导航" });
+
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(navigation.getAttribute("data-open")).toBe("false");
+
+    await user.click(toggle);
+    expect(
+      screen
+        .getByRole("button", { name: "关闭导航" })
+        .getAttribute("aria-expanded"),
+    ).toBe("true");
+    expect(navigation.getAttribute("data-open")).toBe("true");
+
+    await user.keyboard("{Escape}");
+    expect(
+      screen
+        .getByRole("button", { name: "打开导航" })
+        .getAttribute("aria-expanded"),
+    ).toBe("false");
+    expect(document.activeElement).toBe(
+      screen.getByRole("button", { name: "打开导航" }),
+    );
   });
 });
 

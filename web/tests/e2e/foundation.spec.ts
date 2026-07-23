@@ -82,15 +82,11 @@ test("anonymous visitors see the private login page", async ({ page }) => {
   ).toBeVisible();
   await expect(page.getByLabel("访问口令")).toHaveAttribute("type", "password");
   await expect(page.getByRole("button", { name: "进入学习台" })).toBeDisabled();
-  await expect(
-    page.getByText("作答记录保存在当前设备；访问口令不会写入浏览器存储。", {
-      exact: false,
-    }),
-  ).toBeVisible();
+  await expect(page.getByText("IELTS", { exact: true })).toBeVisible();
   await expect(page.getByRole("navigation")).toHaveCount(0);
 });
 
-test("authenticated learners can move from Today to the full Library", async ({
+test("authenticated learners can move from Today to the practice bank", async ({
   page,
 }) => {
   await mockApi(page, "authenticated");
@@ -121,18 +117,16 @@ test("authenticated learners can move from Today to the full Library", async ({
     ),
   ).toBeVisible();
 
-  await page.getByRole("button", { name: "查看练习与题库" }).click();
+  await page.getByRole("button", { name: "开始今日练习" }).click();
 
-  await expect(page).toHaveURL(/\/library$/u);
+  await expect(page).toHaveURL(/\/practice$/u);
   await expect(
     page.getByRole("heading", {
       level: 1,
-      name: "题库不是堆叠，而是一份可追溯的索引。",
+      name: "练习题库",
     }),
   ).toBeVisible();
-  await expect(
-    page.getByText(`当前显示 ${catalog.items.length} 项`, { exact: true }),
-  ).toBeVisible();
+  await expect(page.getByText("找到 114 项", { exact: false })).toBeVisible();
 });
 
 test("desktop rail supports keyboard navigation and moves focus to content", async ({
@@ -145,8 +139,8 @@ test("desktop rail supports keyboard navigation and moves focus to content", asy
   const rail = page.locator(".navigation-rail");
   const mobileNavigation = page.locator(".mobile-navigation");
   const libraryLink = page
-    .getByRole("navigation", { name: "Primary navigation" })
-    .getByRole("link", { name: "Library" });
+    .getByRole("navigation", { name: "主导航" })
+    .getByRole("link", { name: "资料库" });
 
   await expect(rail).toBeVisible();
   await expect(mobileNavigation).toBeHidden();
@@ -160,26 +154,30 @@ test("desktop rail supports keyboard navigation and moves focus to content", asy
   await expect(libraryLink).toHaveAttribute("aria-current", "page");
 });
 
-test("390px layout uses bottom navigation without horizontal overflow", async ({
+test("390px masthead menu is usable without horizontal overflow", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await mockApi(page, "authenticated");
   await gotoWorkbench(page, "/library");
-  await expect(
-    page.getByText(`当前显示 ${catalog.items.length} 项`, { exact: true }),
-  ).toBeVisible();
+  await expect(page.locator("#main-content h1")).toBeVisible();
 
-  const mobileNavigation = page.getByRole("navigation", {
-    name: "Mobile navigation",
-  });
-  const mobileLibraryLink = mobileNavigation.getByRole("link", {
-    name: "Library",
-  });
+  const masthead = page.locator(".navigation-rail");
+  const navigation = page.getByRole("navigation", { name: "主导航" });
+  const openMenu = page.getByRole("button", { name: "打开导航" });
 
-  await expect(page.locator(".navigation-rail")).toBeHidden();
-  await expect(mobileNavigation).toBeVisible();
-  await expect(mobileLibraryLink).toHaveAttribute("aria-current", "page");
+  await expect(masthead).toBeVisible();
+  await expect(openMenu).toBeVisible();
+  await expect(navigation).toBeHidden();
+
+  await openMenu.click();
+  await expect(navigation).toBeVisible();
+  await expect(page.getByRole("button", { name: "关闭导航" })).toBeVisible();
+
+  const libraryLink = navigation.getByRole("link", {
+    name: "资料库",
+  });
+  await expect(libraryLink).toHaveAttribute("aria-current", "page");
 
   const overflow = await page.evaluate(() => ({
     body: document.body.scrollWidth - window.innerWidth,
@@ -188,7 +186,7 @@ test("390px layout uses bottom navigation without horizontal overflow", async ({
   expect(overflow.body).toBeLessThanOrEqual(0);
   expect(overflow.document).toBeLessThanOrEqual(0);
 
-  await mobileNavigation.getByRole("link", { name: "Today" }).click();
+  await navigation.getByRole("link", { name: "今日" }).click();
   await expect(page).toHaveURL(/\/$/u);
   await expect(
     page.getByRole("heading", {
@@ -229,9 +227,14 @@ test("official resources always open in an isolated new tab", async ({
   page,
 }) => {
   await mockApi(page, "authenticated");
-  await gotoWorkbench(page, "/library");
+  await gotoWorkbench(page, "/practice");
 
-  const officialLink = page.locator(".resource-links a").first();
+  await page
+    .getByRole("button", { name: /打开练习：Official sample/u })
+    .first()
+    .click();
+
+  const officialLink = page.getByRole("link", { name: "打开官方原件" });
   await expect(officialLink).toBeVisible();
   await expect(officialLink).toHaveAttribute(
     "href",

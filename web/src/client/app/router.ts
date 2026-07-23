@@ -12,12 +12,12 @@ export interface AppRoute {
 }
 
 export const APP_ROUTES: readonly AppRoute[] = Object.freeze([
-  { path: "/", label: "Today" },
-  { path: "/practice", label: "Practice" },
-  { path: "/library", label: "Library" },
-  { path: "/progress", label: "Progress" },
-  { path: "/vocabulary", label: "Vocabulary" },
-  { path: "/settings", label: "Settings" },
+  { path: "/", label: "今日" },
+  { path: "/practice", label: "练习" },
+  { path: "/library", label: "资料库" },
+  { path: "/progress", label: "记录" },
+  { path: "/vocabulary", label: "词汇" },
+  { path: "/settings", label: "设置" },
 ]);
 
 const appPaths = new Set<string>(APP_ROUTES.map((route) => route.path));

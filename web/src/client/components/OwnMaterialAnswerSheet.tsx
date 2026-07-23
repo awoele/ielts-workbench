@@ -397,7 +397,6 @@ export function OwnMaterialAnswerSheet({
       aria-labelledby={`${idPrefix}-title`}
     >
       <header className="own-material__header">
-        <p className="own-material__rubric">USER-OWNED / DEVICE ONLY</p>
         <div className="own-material__heading">
           <h2 id={`${idPrefix}-title`}>自有材料答题纸</h2>
           <p>

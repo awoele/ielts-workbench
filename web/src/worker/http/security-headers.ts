@@ -5,7 +5,7 @@ export const DOCUMENT_CONTENT_SECURITY_POLICY = [
   "font-src 'self'",
   "form-action 'self'",
   "frame-ancestors 'none'",
-  "frame-src https://ielts.org",
+  "frame-src https://ielts.org https://breakingnewsenglish.com https://ieltsliz.com https://www.bbc.co.uk https://www.ieltsbuddy.com https://www.ielts-mentor.com https://www.ielts-writing.info",
   "img-src 'self' data:",
   "manifest-src 'self'",
   "media-src 'self' https://ielts.org",
