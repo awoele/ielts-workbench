@@ -113,7 +113,7 @@ describe("PracticeQuestionBrowser", () => {
   it("publishes viewer selection changes so deep links do not become stale", async () => {
     const user = userEvent.setup();
     const onSelectionChange = vi.fn();
-    render(
+    const { container } = render(
       <PracticeQuestionBrowser
         directSets={directSets}
         catalogItems={catalog.items}
@@ -131,8 +131,23 @@ describe("PracticeQuestionBrowser", () => {
     expect(onSelectionChange).toHaveBeenLastCalledWith(
       expect.stringMatching(/^official:/u),
     );
+    expect(
+      screen.queryByRole("heading", { name: "练习题库" }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("搜索题目")).not.toBeInTheDocument();
+    expect(
+      container.querySelector(".practice-question-browser__list"),
+    ).not.toBeInTheDocument();
+
     await user.click(screen.getByRole("button", { name: "返回题库" }));
     expect(onSelectionChange).toHaveBeenLastCalledWith(null);
+    expect(
+      screen.getByRole("heading", { name: "练习题库" }),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText("搜索题目")).toBeInTheDocument();
+    expect(
+      container.querySelector(".practice-question-browser__list"),
+    ).toBeInTheDocument();
   });
 
   it("avoids smooth viewer scrolling when reduced motion is requested", async () => {

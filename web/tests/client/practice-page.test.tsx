@@ -284,6 +284,31 @@ describe("PracticePage", () => {
     ).not.toBeVisible();
   });
 
+  it("uses a focused source workspace and restores the index tools on return", async () => {
+    installPracticeServer();
+    const user = userEvent.setup();
+    window.history.replaceState(
+      null,
+      "",
+      "/practice?item=website%3Amentor-roman-tunnels",
+    );
+    render(<PracticePage />);
+
+    expect(
+      await screen.findByRole("heading", { name: "Roman Tunnels" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByLabelText("搜索题目")).not.toBeInTheDocument();
+    expect(screen.queryByText("个人工具")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "返回题库" }));
+
+    expect(
+      await screen.findByRole("heading", { name: "练习题库" }),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText("搜索题目")).toBeInTheDocument();
+    expect(screen.getByText("个人工具")).toBeInTheDocument();
+  });
+
   it("keeps a direct-practice deep link current and clears it on return", async () => {
     installPracticeServer();
     const user = userEvent.setup();

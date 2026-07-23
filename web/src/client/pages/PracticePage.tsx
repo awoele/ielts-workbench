@@ -503,67 +503,69 @@ export function PracticePage() {
           onSelectionChange={syncPracticeItemUrl}
         />
 
-        <details className="practice-tools">
-          <summary>
-            <span>个人工具</span>
-            <span className="practice-tools__toggle" aria-hidden="true" />
-          </summary>
-          <div className="practice-tools__body">
-            <div className="practice-tools__tabs" role="tablist" aria-label="个人工具">
-              {personalToolOptions.map((tool) => (
-                <button
-                  key={tool.id}
-                  id={`practice-tool-tab-${tool.id}`}
-                  type="button"
-                  role="tab"
-                  aria-controls={`practice-tool-panel-${tool.id}`}
-                  aria-selected={activePersonalTool === tool.id}
-                  tabIndex={activePersonalTool === tool.id ? 0 : -1}
-                  onClick={() => setActivePersonalTool(tool.id)}
-                >
-                  {tool.label}
-                </button>
-              ))}
-            </div>
+        {initialItemId === null ? (
+          <details className="practice-tools">
+            <summary>
+              <span>个人工具</span>
+              <span className="practice-tools__toggle" aria-hidden="true" />
+            </summary>
+            <div className="practice-tools__body">
+              <div className="practice-tools__tabs" role="tablist" aria-label="个人工具">
+                {personalToolOptions.map((tool) => (
+                  <button
+                    key={tool.id}
+                    id={`practice-tool-tab-${tool.id}`}
+                    type="button"
+                    role="tab"
+                    aria-controls={`practice-tool-panel-${tool.id}`}
+                    aria-selected={activePersonalTool === tool.id}
+                    tabIndex={activePersonalTool === tool.id ? 0 : -1}
+                    onClick={() => setActivePersonalTool(tool.id)}
+                  >
+                    {tool.label}
+                  </button>
+                ))}
+              </div>
 
-            <div
-              id="practice-tool-panel-external"
-              className="practice-tools__panel"
-              role="tabpanel"
-              aria-labelledby="practice-tool-tab-external"
-              hidden={activePersonalTool !== "external"}
-            >
-              <ExternalAnswerBuilder />
+              <div
+                id="practice-tool-panel-external"
+                className="practice-tools__panel"
+                role="tabpanel"
+                aria-labelledby="practice-tool-tab-external"
+                hidden={activePersonalTool !== "external"}
+              >
+                <ExternalAnswerBuilder />
+              </div>
+              <div
+                id="practice-tool-panel-own-material"
+                className="practice-tools__panel"
+                role="tabpanel"
+                aria-labelledby="practice-tool-tab-own-material"
+                hidden={activePersonalTool !== "own-material"}
+              >
+                <OwnMaterialAnswerSheet />
+              </div>
+              <div
+                id="practice-tool-panel-ai-review"
+                className="practice-tools__panel"
+                role="tabpanel"
+                aria-labelledby="practice-tool-tab-ai-review"
+                hidden={activePersonalTool !== "ai-review"}
+              >
+                <AiReviewPanel />
+              </div>
+              <div
+                id="practice-tool-panel-notebook"
+                className="practice-tools__panel"
+                role="tabpanel"
+                aria-labelledby="practice-tool-tab-notebook"
+                hidden={activePersonalTool !== "notebook"}
+              >
+                <SkillPracticeNotebook />
+              </div>
             </div>
-            <div
-              id="practice-tool-panel-own-material"
-              className="practice-tools__panel"
-              role="tabpanel"
-              aria-labelledby="practice-tool-tab-own-material"
-              hidden={activePersonalTool !== "own-material"}
-            >
-              <OwnMaterialAnswerSheet />
-            </div>
-            <div
-              id="practice-tool-panel-ai-review"
-              className="practice-tools__panel"
-              role="tabpanel"
-              aria-labelledby="practice-tool-tab-ai-review"
-              hidden={activePersonalTool !== "ai-review"}
-            >
-              <AiReviewPanel />
-            </div>
-            <div
-              id="practice-tool-panel-notebook"
-              className="practice-tools__panel"
-              role="tabpanel"
-              aria-labelledby="practice-tool-tab-notebook"
-              hidden={activePersonalTool !== "notebook"}
-            >
-              <SkillPracticeNotebook />
-            </div>
-          </div>
-        </details>
+          </details>
+        ) : null}
       </div>
     );
   }

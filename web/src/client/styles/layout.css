@@ -207,6 +207,36 @@
 }
 
 @media (min-width: 1100px) {
+  .page-header__copy {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(320px, 1fr);
+    gap: var(--space-3) var(--space-8);
+    align-items: end;
+    max-width: none;
+  }
+
+  .page-header__copy > .eyebrow {
+    grid-column: 1;
+    grid-row: 1;
+    margin-block-end: 0;
+  }
+
+  .page-header__copy > h1 {
+    grid-column: 1;
+    grid-row: 2;
+    margin-block-end: 0;
+  }
+
+  .page-header__copy > p:not(.eyebrow) {
+    grid-column: 2;
+    grid-row: 2;
+    align-self: end;
+    max-width: 36ch;
+    margin-block-end: 0;
+  }
+}
+
+@media (min-width: 1100px) {
   .navigation-rail,
   .site-masthead {
     padding-inline: max(

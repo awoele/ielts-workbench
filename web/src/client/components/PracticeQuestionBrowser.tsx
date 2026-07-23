@@ -148,6 +148,24 @@ export function PracticeQuestionBrowser({
     });
   };
 
+  if (selected !== null) {
+    return (
+      <section
+        className="practice-question-browser practice-question-browser--viewer"
+        aria-labelledby="practice-source-viewer-title"
+      >
+        <PracticeSourceViewer
+          selected={selected}
+          viewerRef={viewerRef}
+          onClose={() => {
+            setSelectedId(null);
+            onSelectionChange?.(null);
+          }}
+        />
+      </section>
+    );
+  }
+
   return (
     <section
       className="practice-question-browser"
@@ -216,21 +234,7 @@ export function PracticeQuestionBrowser({
         </p>
       ) : null}
 
-      <div
-        className="practice-question-browser__workspace"
-        data-has-selection={selected === null ? "false" : "true"}
-      >
-        {selected === null ? null : (
-          <PracticeSourceViewer
-            selected={selected}
-            viewerRef={viewerRef}
-            onClose={() => {
-              setSelectedId(null);
-              onSelectionChange?.(null);
-            }}
-          />
-        )}
-
+      <div className="practice-question-browser__workspace">
         <div className="practice-question-browser__results">
           <div className="practice-question-browser__result-heading">
             <p aria-live="polite">
@@ -337,7 +341,11 @@ function PracticeSourceViewer({
       <header className="practice-source-viewer__header">
         <div>
           <p>{selected.sourceLabel}</p>
-          <h3 tabIndex={-1} data-viewer-heading>
+          <h3
+            id="practice-source-viewer-title"
+            tabIndex={-1}
+            data-viewer-heading
+          >
             {selected.title}
           </h3>
         </div>
