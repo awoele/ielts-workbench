@@ -307,6 +307,23 @@ describe("PracticePage", () => {
     ).toBeInTheDocument();
     expect(screen.getByLabelText("搜索题目")).toBeInTheDocument();
     expect(screen.getByText("个人工具")).toBeInTheDocument();
+    expect(screen.getByLabelText("搜索题目")).toHaveFocus();
+  });
+
+  it("keeps index tools visible when a source deep link is invalid", async () => {
+    installPracticeServer();
+    window.history.replaceState(
+      null,
+      "",
+      "/practice?item=website%3Aremoved-source",
+    );
+    render(<PracticePage />);
+
+    expect(
+      await screen.findByRole("heading", { name: "练习题库" }),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText("搜索题目")).toBeInTheDocument();
+    expect(screen.getByText("个人工具")).toBeInTheDocument();
   });
 
   it("keeps a direct-practice deep link current and clears it on return", async () => {

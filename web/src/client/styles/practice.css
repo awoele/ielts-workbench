@@ -439,7 +439,7 @@
   font-weight: 700;
 }
 
-.practice-source-viewer__header h3 {
+.practice-source-viewer__header h1 {
   max-width: 34ch;
   margin: 0;
   font-family: var(--font-display);

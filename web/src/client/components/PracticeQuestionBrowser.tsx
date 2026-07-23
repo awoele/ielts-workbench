@@ -3,6 +3,7 @@ import {
   type MouseEvent,
   type RefObject,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -64,6 +65,7 @@ interface PracticeQuestionBrowserProps {
   readonly initialItemId?: string | null;
   readonly onOpenDirect: (setId: string) => void;
   readonly onSelectionChange?: (itemId: string | null) => void;
+  readonly onViewerStateChange?: (isOpen: boolean) => void;
 }
 
 export function PracticeQuestionBrowser({
@@ -73,6 +75,7 @@ export function PracticeQuestionBrowser({
   initialItemId = null,
   onOpenDirect,
   onSelectionChange,
+  onViewerStateChange,
 }: PracticeQuestionBrowserProps) {
   const [query, setQuery] = useState("");
   const [skill, setSkill] = useState<PracticeIndexSkillFilter>("all");
@@ -80,6 +83,7 @@ export function PracticeQuestionBrowser({
   const [page, setPage] = useState(1);
   const [selectedId, setSelectedId] = useState<string | null>(initialItemId);
   const viewerRef = useRef<HTMLDivElement>(null);
+  const returnFocusItemIdRef = useRef<string | null>(null);
   const favorites = usePracticeFavorites();
 
   const index = useMemo(
@@ -99,12 +103,37 @@ export function PracticeQuestionBrowser({
     index.find((item) => item.id === selectedId) ?? null;
   const selected =
     selectedCandidate?.kind === "direct" ? null : selectedCandidate;
+  const selectedItemId = selected?.id ?? null;
 
   useEffect(() => {
     if (initialItemId !== null) {
       setSelectedId(initialItemId);
     }
   }, [initialItemId]);
+
+  useLayoutEffect(() => {
+    onViewerStateChange?.(selected !== null);
+  }, [onViewerStateChange, selected]);
+
+  useEffect(() => {
+    if (selectedItemId !== null || returnFocusItemIdRef.current === null) {
+      return;
+    }
+
+    const itemId = returnFocusItemIdRef.current;
+    returnFocusItemIdRef.current = null;
+    window.requestAnimationFrame(() => {
+      const originalItemButton = Array.from(
+        document.querySelectorAll<HTMLButtonElement>(
+          "[data-practice-item-id]",
+        ),
+      ).find((button) => button.dataset.practiceItemId === itemId);
+      const fallbackSearch = document.querySelector<HTMLInputElement>(
+        ".practice-question-browser__toolbar input[type='search']",
+      );
+      (originalItemButton ?? fallbackSearch)?.focus();
+    });
+  }, [selectedItemId]);
 
   const resetPage = () => setPage(1);
   const updateQuery = (event: ChangeEvent<HTMLInputElement>) => {
@@ -158,6 +187,7 @@ export function PracticeQuestionBrowser({
           selected={selected}
           viewerRef={viewerRef}
           onClose={() => {
+            returnFocusItemIdRef.current = selected.id;
             setSelectedId(null);
             onSelectionChange?.(null);
           }}
@@ -264,6 +294,7 @@ export function PracticeQuestionBrowser({
                     <button
                       className="practice-question-browser__open"
                       type="button"
+                      data-practice-item-id={item.id}
                       aria-label={`打开练习：${item.title}`}
                       aria-pressed={selectedId === item.id}
                       onClick={(event) => openItem(event, item)}
@@ -341,13 +372,13 @@ function PracticeSourceViewer({
       <header className="practice-source-viewer__header">
         <div>
           <p>{selected.sourceLabel}</p>
-          <h3
+          <h1
             id="practice-source-viewer-title"
             tabIndex={-1}
             data-viewer-heading
           >
             {selected.title}
-          </h3>
+          </h1>
         </div>
         <button type="button" onClick={onClose}>
           返回题库

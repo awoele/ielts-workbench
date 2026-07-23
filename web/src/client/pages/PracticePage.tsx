@@ -340,6 +340,7 @@ export function PracticePage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [storageWarning, setStorageWarning] = useState<string | null>(null);
+  const [sourceViewerOpen, setSourceViewerOpen] = useState(false);
   const [activePersonalTool, setActivePersonalTool] =
     useState<PersonalToolId>("external");
 
@@ -501,9 +502,10 @@ export function PracticePage() {
             void openSet(setId);
           }}
           onSelectionChange={syncPracticeItemUrl}
+          onViewerStateChange={setSourceViewerOpen}
         />
 
-        {initialItemId === null ? (
+        {!sourceViewerOpen ? (
           <details className="practice-tools">
             <summary>
               <span>个人工具</span>

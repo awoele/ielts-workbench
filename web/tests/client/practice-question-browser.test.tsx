@@ -113,6 +113,7 @@ describe("PracticeQuestionBrowser", () => {
   it("publishes viewer selection changes so deep links do not become stale", async () => {
     const user = userEvent.setup();
     const onSelectionChange = vi.fn();
+    const onViewerStateChange = vi.fn();
     const { container } = render(
       <PracticeQuestionBrowser
         directSets={directSets}
@@ -120,6 +121,7 @@ describe("PracticeQuestionBrowser", () => {
         catalogStatus="ready"
         onOpenDirect={vi.fn()}
         onSelectionChange={onSelectionChange}
+        onViewerStateChange={onViewerStateChange}
       />,
     );
 
@@ -131,6 +133,7 @@ describe("PracticeQuestionBrowser", () => {
     expect(onSelectionChange).toHaveBeenLastCalledWith(
       expect.stringMatching(/^official:/u),
     );
+    expect(onViewerStateChange).toHaveBeenLastCalledWith(true);
     expect(
       screen.queryByRole("heading", { name: "练习题库" }),
     ).not.toBeInTheDocument();
@@ -148,6 +151,12 @@ describe("PracticeQuestionBrowser", () => {
     expect(
       container.querySelector(".practice-question-browser__list"),
     ).toBeInTheDocument();
+    expect(onViewerStateChange).toHaveBeenLastCalledWith(false);
+    expect(
+      screen.getAllByRole("button", {
+        name: /打开练习：Official sample/u,
+      })[0],
+    ).toHaveFocus();
   });
 
   it("avoids smooth viewer scrolling when reduced motion is requested", async () => {
