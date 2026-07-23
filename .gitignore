@@ -15,6 +15,7 @@
 /app/node_modules/
 /web/node_modules/
 /web/dist/
+/web/drizzle/
 /web/.wrangler/
 /web/.dev.vars*
 !/web/.dev.vars.example

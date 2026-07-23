@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build && node scripts/scrub-build-secrets.mjs && node scripts/audit-dist.mjs",
+    "build:sites": "npm run build && node scripts/prepare-sites-build.mjs",
     "preview": "vite preview",
     "typecheck": "tsc -b --pretty false",
     "test": "npm run test:client && npm run test:worker",

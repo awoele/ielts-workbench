@@ -783,6 +783,7 @@
 
 .library-source-filters button {
   min-height: var(--touch-target);
+  flex: 0 0 auto;
   padding: 0;
   border: 0;
   border-bottom: var(--hairline) solid transparent;
@@ -790,6 +791,7 @@
   color: var(--muted);
   font-size: var(--text-small);
   font-weight: 650;
+  white-space: nowrap;
 }
 
 .library-source-filters button[aria-pressed="true"] {
