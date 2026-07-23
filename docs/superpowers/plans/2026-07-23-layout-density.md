@@ -8,7 +8,18 @@
 
 ---
 
-## Task 1: Tighten Today and Library
+## Task 1: Unify Chinese, English, and numeral typography
+
+**Files:** `web/src/client/styles/tokens.css`, `web/src/client/styles/base.css`, `web/public/fonts/`
+
+- Generate a WOFF2 subset of the locally installed SIL-OFL Noto Serif SC variable font containing the site's Chinese glyphs and Chinese punctuation.
+- Declare separate script faces: Noto Serif SC for Chinese, Cambria/Georgia for English, Georgia for numerals.
+- Put the numeral and Chinese faces first in mixed stacks so each script resolves consistently without wrapping every string in extra markup.
+- Apply the editorial stack to headings and normal text while retaining existing size, weight, and spacing tokens.
+
+**Check:** verify the bundled font is present in `dist/fonts`, then inspect computed fonts in the browser.
+
+## Task 2: Tighten Today and Library
 
 **File:** `web/src/client/styles/components.css`
 
@@ -21,13 +32,15 @@
 
 **Check:** `git diff --check -- web/src/client/styles/components.css`
 
-## Task 2: Tighten Practice catalog and answer workspace
+## Task 3: Tighten Practice catalog and answer workspace
 
 **File:** `web/src/client/styles/practice.css`
 
 - Remove the duplicate gap before personal tools.
 - Reduce catalog card minimum height and padding while preserving favorite controls.
+- Move favorite controls below card titles so titles use the full card width.
 - Keep the return action on one line with enough intrinsic width.
+- Let source-viewer titles use the full desktop header width and stay on one line when space permits.
 - Fix desktop practice-header grid rows so title, intro, and metadata share the same vertical block.
 - Reduce mobile practice header/workspace gaps.
 - Reduce repeated question padding and option spacing without lowering touch targets.
@@ -35,7 +48,7 @@
 
 **Check:** `git diff --check -- web/src/client/styles/practice.css`
 
-## Task 3: Tighten global and Progress spacing
+## Task 4: Tighten global and Progress spacing
 
 **Files:** `web/src/client/styles/layout.css`, `web/src/client/styles/progress.css`
 
@@ -44,7 +57,7 @@
 
 **Check:** `git diff --check -- web/src/client/styles/layout.css web/src/client/styles/progress.css`
 
-## Task 4: Automated verification
+## Task 5: Automated verification
 
 Run from `web`:
 
@@ -56,7 +69,7 @@ Run from `web`:
 
 No existing data, navigation, login, answer submission, or accessibility behavior may regress.
 
-## Task 5: Visual verification
+## Task 6: Visual verification
 
 Use the local preview at `http://127.0.0.1:4188` and inspect:
 
@@ -74,7 +87,7 @@ At viewport widths 1440px, 1024px, and 390px:
 - confirm the answer panel uses the available width;
 - confirm touch targets remain at least 44px.
 
-## Task 6: Publish
+## Task 7: Publish
 
 - Commit the verified implementation.
 - Push `master` to GitHub.

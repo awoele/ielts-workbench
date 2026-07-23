@@ -63,10 +63,14 @@
 }
 
 .progress-empty {
-  max-width: 62ch;
-  padding: var(--space-7) 0 var(--space-7) var(--space-4);
+  width: 100%;
+  padding: var(--space-5) 0 var(--space-5) var(--space-4);
   border-inline-start: 3px solid var(--ink);
-  margin-block: var(--space-7);
+  margin-block: var(--space-4);
+}
+
+.progress-empty p {
+  max-width: 62ch;
 }
 
 .progress-empty p:last-child {

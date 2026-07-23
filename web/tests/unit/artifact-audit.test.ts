@@ -37,6 +37,25 @@ afterEach(async () => {
 });
 
 describe("public artifact privacy audit", () => {
+  it("accepts an opaque WOFF2 font under the public font directory", async () => {
+    const artifactRoot = await temporaryArtifactRoot();
+    const fontDirectory = join(artifactRoot, "client", "fonts");
+    await mkdir(fontDirectory, { recursive: true });
+    await writeFile(
+      join(fontDirectory, "editorial.woff2"),
+      Buffer.concat([
+        Buffer.from("wOF2", "ascii"),
+        Buffer.from(String.raw`C:\binary-noise-is-not-text`, "utf8"),
+      ]),
+    );
+
+    const result = runAudit(artifactRoot);
+
+    expect(result.error).toBeUndefined();
+    expect(result.status, result.stderr).toBe(0);
+    expect(result.stdout).toContain("Public artifact audit passed");
+  });
+
   it("accepts a safe extensionless artifact", async () => {
     const artifactRoot = await temporaryArtifactRoot();
     await writeFile(

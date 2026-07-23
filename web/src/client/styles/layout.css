@@ -64,7 +64,7 @@
 
 .document-stage {
   min-width: 0;
-  padding: var(--space-6) var(--page-gutter) var(--space-10);
+  padding: var(--space-6) var(--page-gutter) var(--space-7);
   overflow-x: clip;
 }
 
@@ -246,7 +246,7 @@
   }
 
   .document-stage {
-    padding-block: var(--space-8) var(--space-16);
+    padding-block: var(--space-8) var(--space-10);
   }
 
   .page-section {

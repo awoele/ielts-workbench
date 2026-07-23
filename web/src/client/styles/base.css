@@ -24,6 +24,7 @@ body {
   color: var(--ink);
   font-family: var(--font-sans);
   font-size: var(--text-body);
+  font-variant-numeric: lining-nums;
   font-weight: 400;
   line-height: 1.55;
 }
@@ -93,7 +94,7 @@ dd {
 h1,
 h2 {
   color: var(--ink);
-  font-family: var(--font-sans);
+  font-family: var(--font-display);
   font-weight: 700;
   letter-spacing: 0;
   line-height: 1.08;

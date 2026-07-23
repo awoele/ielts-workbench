@@ -166,6 +166,18 @@ function binaryMagic(buffer) {
   return null;
 }
 
+function isApprovedWebFont(buffer, artifactPath) {
+  const extension = extname(artifactPath).toLowerCase();
+  if (
+    (extension !== ".woff" && extension !== ".woff2") ||
+    !artifactPath.startsWith("client/fonts/")
+  ) {
+    return false;
+  }
+  const expectedMagic = extension === ".woff2" ? "wOF2" : "wOFF";
+  return buffer.subarray(0, 4).equals(Buffer.from(expectedMagic, "ascii"));
+}
+
 function isApprovedAuthVerifierReference(text, index, artifactPath) {
   const normalized = artifactPath.toLowerCase();
   if (!normalized.startsWith("ielts_workbench/")) {
@@ -408,6 +420,9 @@ export async function auditPublicArtifacts({ artifactRoot = distRoot } = {}) {
     const magic = binaryMagic(buffer);
     if (magic !== null) {
       failures.push(`${artifactPath}: forbidden ${magic} magic in public build`);
+    }
+    if (isApprovedWebFont(buffer, artifactPath)) {
+      continue;
     }
     const text = buffer.toString("utf8");
 
