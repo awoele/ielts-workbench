@@ -23,7 +23,7 @@ interface OpenAIResponseBody {
     content?: Array<{ text?: string; refusal?: string }>;
   }>;
   usage?: AiReviewResponse["usage"];
-  error?: { message?: string };
+  error?: { code?: string; message?: string; type?: string };
 }
 
 const CONFIGS: Record<AiReviewKind, EvaluatorConfig> = {
@@ -202,6 +202,39 @@ function validateResult(value: unknown): AiReviewResult {
   return result as AiReviewResult;
 }
 
+export function aiProviderError(
+  status: number,
+  error?: OpenAIResponseBody["error"],
+): ApiError {
+  const message = error?.message ?? "";
+  const isQuotaError =
+    error?.code === "insufficient_quota" ||
+    error?.type === "insufficient_quota" ||
+    /exceeded your current quota/iu.test(message);
+
+  if (isQuotaError) {
+    return new ApiError(
+      503,
+      "ai_review_quota_exhausted",
+      "AI 批改额度已用完，请更换有额度的密钥后重试。",
+    );
+  }
+
+  if (status === 401 || error?.code === "invalid_api_key") {
+    return new ApiError(
+      503,
+      "ai_review_invalid_key",
+      "AI 批改密钥无效，请更新密钥后重试。",
+    );
+  }
+
+  return new ApiError(
+    502,
+    "ai_review_provider_error",
+    "AI 批改暂时不可用，请稍后再试。",
+  );
+}
+
 export async function evaluateOpenIelts(
   input: AiReviewRequest,
   env: { OPENAI_API_KEY?: string; OPENAI_BASE_URL?: string },
@@ -249,11 +282,7 @@ export async function evaluateOpenIelts(
 
   const body = (await response.json()) as OpenAIResponseBody;
   if (!response.ok) {
-    throw new ApiError(
-      502,
-      "ai_review_provider_error",
-      body.error?.message ?? `AI review request failed (${response.status}).`,
-    );
+    throw aiProviderError(response.status, body.error);
   }
 
   return {
