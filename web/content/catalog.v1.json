@@ -3,7 +3,7 @@
   "items": [
     {
       "exercise_id": "synthetic.academic.listening.part1.v1",
-      "title": "Tone-coded check-in form (synthetic demo)",
+      "title": "Tone-coded check-in form",
       "exam_variant": "shared",
       "skill": "listening",
       "part": "1",
@@ -59,7 +59,7 @@
     },
     {
       "exercise_id": "synthetic.academic.reading.short.v1",
-      "title": "Shared gardens above the street (synthetic demo)",
+      "title": "Shared gardens above the street",
       "exam_variant": "academic",
       "skill": "reading",
       "part": "1",
@@ -135,7 +135,7 @@
     },
     {
       "exercise_id": "synthetic.academic.writing.task2.v1",
-      "title": "Public libraries and digital services (synthetic demo)",
+      "title": "Public libraries and digital services",
       "exam_variant": "academic",
       "skill": "writing",
       "part": "Task 2",
@@ -170,7 +170,7 @@
     },
     {
       "exercise_id": "synthetic.shared.speaking.part2.v1",
-      "title": "Describe a useful skill you learned (synthetic demo)",
+      "title": "Describe a useful skill you learned",
       "exam_variant": "shared",
       "skill": "speaking",
       "part": "2",

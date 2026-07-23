@@ -15,7 +15,6 @@ export function SourceBadge({ sourceClass, className }: SourceBadgeProps) {
 
   return (
     <span className={classes} data-source-class={sourceClass}>
-      <span className="source-badge__mark" aria-hidden="true" />
       <span>{sourceLabels[sourceClass]}</span>
     </span>
   );

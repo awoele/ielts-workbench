@@ -65,7 +65,7 @@
 .document-stage {
   min-width: 0;
   padding: var(--space-6) var(--page-gutter) var(--space-10);
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 .document-stage__inner,

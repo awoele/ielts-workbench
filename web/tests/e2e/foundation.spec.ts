@@ -101,7 +101,7 @@ test("authenticated learners can move from Today to the practice bank", async ({
   await expect(
     page.getByRole("heading", {
       level: 2,
-      name: "Shared gardens above the street (synthetic demo)",
+      name: "Shared gardens above the street",
     }),
   ).toBeVisible();
   await expect(

@@ -81,10 +81,13 @@ h3,
 h4,
 p,
 figure,
-blockquote,
+blockquote {
+  margin-block-start: 0;
+}
+
 dl,
 dd {
-  margin-block-start: 0;
+  margin: 0;
 }
 
 h1,

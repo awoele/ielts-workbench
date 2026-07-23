@@ -196,8 +196,10 @@ function TodayRecommendation({
           <div>
             <p className="eyebrow">Answer sheet index</p>
             <h2 id="library-evidence">四科练习索引</h2>
+            <p className="answer-sheet-index__note">
+              这里显示结构化目录中的练习，不计算学习进度。
+            </p>
           </div>
-          <p>下列数字只代表可用材料，不代表完成进度。</p>
         </header>
 
         <ol className="answer-sheet__papers">
@@ -214,24 +216,22 @@ function TodayRecommendation({
                 <strong>{skillCounts[skill]}</strong>
                 <small>项可用</small>
               </span>
-              <span className="answer-sheet__box" aria-hidden="true" />
             </li>
           ))}
         </ol>
 
         <footer className="answer-sheet-index__footer">
-          <p>VERIFIED CATALOGUE / PUBLIC-SAFE EDITION</p>
           <dl className="ledger-values">
             <div>
-              <dt>可浏览练习</dt>
+              <dt>结构化练习</dt>
               <dd>{total}</dd>
             </div>
             <div>
-              <dt>官方样题定位</dt>
+              <dt>官方样题</dt>
               <dd>{officialTotal}</dd>
             </div>
             <div>
-              <dt>技能覆盖</dt>
+              <dt>覆盖科目</dt>
               <dd>4</dd>
             </div>
           </dl>

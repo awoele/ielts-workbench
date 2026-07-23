@@ -590,6 +590,11 @@ export function PracticePage() {
 
   return (
     <div className="page page--practice">
+      <nav className="practice-jump-nav" aria-label="练习区域快捷切换">
+        <a href="#reading-passage">看原文</a>
+        <a href="#answer-sheet">去答题</a>
+      </nav>
+
       <header className="practice-paper-header">
         <button className="text-action" type="button" onClick={returnToIndex}>
           ← 返回练习列表
@@ -612,7 +617,11 @@ export function PracticePage() {
       ) : null}
 
       <form className="practice-workspace" onSubmit={(event) => void submit(event)}>
-        <article className="reading-passage" aria-labelledby="passage-title">
+        <article
+          className="reading-passage"
+          id="reading-passage"
+          aria-labelledby="passage-title"
+        >
           <p className="eyebrow">Reading passage</p>
           <h2 id="passage-title">{activeSet.passage.title}</h2>
           {activeSet.passage.sections.map((section) => (
@@ -623,7 +632,7 @@ export function PracticePage() {
           ))}
         </article>
 
-        <aside className="question-sheet" aria-label="答题区">
+        <aside className="question-sheet" id="answer-sheet" aria-label="答题区">
           <header>
             <p>ANSWER SHEET</p>
             <span>{answeredCount} / {activeSet.question_count}</span>

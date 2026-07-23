@@ -359,6 +359,17 @@ describe("PracticePage", () => {
     await openPracticeSet(user);
 
     expect(screen.getByRole("heading", { name: "Pocket wetlands" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("navigation", { name: "练习区域快捷切换" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "看原文" })).toHaveAttribute(
+      "href",
+      "#reading-passage",
+    );
+    expect(screen.getByRole("link", { name: "去答题" })).toHaveAttribute(
+      "href",
+      "#answer-sheet",
+    );
     expect(screen.getAllByRole("group")).toHaveLength(12);
     expect(screen.queryByText("正确答案")).not.toBeInTheDocument();
     expect(screen.queryByText("解析 1：根据文章信息核对。")).not.toBeInTheDocument();

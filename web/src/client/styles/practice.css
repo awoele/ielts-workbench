@@ -1124,6 +1124,10 @@
   text-underline-offset: 0.24em;
 }
 
+.page--practice {
+  width: min(100%, 1600px);
+}
+
 .practice-workspace {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -1131,8 +1135,38 @@
   padding-block: var(--space-7);
 }
 
+.practice-jump-nav {
+  position: sticky;
+  z-index: 12;
+  inset-block-start: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-block: var(--hairline) solid var(--ink);
+  background: var(--surface);
+}
+
+.practice-jump-nav a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--touch-target);
+  color: var(--ink);
+  font-size: var(--text-small);
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.practice-jump-nav a + a {
+  border-inline-start: var(--hairline) solid var(--ink);
+}
+
+.reading-passage,
+.question-sheet {
+  scroll-margin-block-start: calc(var(--touch-target) + var(--space-3));
+}
+
 .reading-passage h2 {
-  max-width: 17ch;
+  max-width: 22ch;
 }
 
 .reading-passage > section {
@@ -1602,14 +1636,6 @@
 }
 
 @media (min-width: 768px) {
-  .practice-question-browser__header {
-    grid-template-columns: minmax(0, 0.58fr) minmax(360px, 0.42fr);
-  }
-
-  .practice-question-browser__totals {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-
   .practice-question-browser__list {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -1694,14 +1720,28 @@
   }
 }
 
+@media (min-width: 1024px) {
+  .practice-question-browser__header {
+    grid-template-columns: minmax(0, 0.58fr) minmax(360px, 0.42fr);
+  }
+}
+
+@media (min-width: 1280px) {
+  .practice-question-browser__totals {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
 @media (min-width: 1100px) {
   .practice-question-browser__list {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
+}
 
+@media (min-width: 1200px) {
   .practice-paper-header {
     display: grid;
-    grid-template-columns: minmax(0, 1.18fr) minmax(360px, 0.82fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--space-3) var(--space-10);
     align-items: end;
   }
@@ -1729,7 +1769,7 @@
   .practice-paper-header > p:last-of-type {
     grid-column: 2;
     grid-row: 3;
-    max-width: 36ch;
+    max-width: none;
     margin: 0;
   }
 
@@ -1740,8 +1780,12 @@
   }
 
   .practice-workspace {
-    grid-template-columns: minmax(0, 1.18fr) minmax(360px, 0.82fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--space-10);
+  }
+
+  .practice-jump-nav {
+    display: none;
   }
 
   .question-sheet {

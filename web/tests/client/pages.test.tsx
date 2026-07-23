@@ -207,7 +207,7 @@ describe("catalog pages", () => {
 
     expect(
       await screen.findByRole("heading", {
-        name: "Shared gardens above the street (synthetic demo)",
+        name: "Shared gardens above the street",
       }),
     ).toBeInTheDocument();
     expect(screen.getByText("33")).toBeInTheDocument();
