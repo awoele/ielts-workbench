@@ -1117,11 +1117,17 @@
 .practice-paper-header h1 {
   max-width: none;
   margin-block: var(--space-3) var(--space-2);
-  font-size: var(--text-hero);
+  font-size: clamp(3.5rem, 5vw, 5.75rem);
 }
 
 .practice-paper-header > p {
   max-width: 70ch;
+}
+
+.practice-paper-header > p:last-of-type {
+  color: var(--muted);
+  font-size: var(--text-small);
+  line-height: 1.55;
 }
 
 .practice-paper-header dl {
@@ -1785,8 +1791,8 @@
 @media (min-width: 1200px) {
   .practice-paper-header {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-2) var(--space-8);
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--space-3) var(--space-6);
     align-items: start;
   }
 
@@ -1810,14 +1816,14 @@
   }
 
   .practice-paper-header > p:last-of-type {
-    grid-column: 2;
-    grid-row: 3;
-    max-width: none;
-    margin: 0;
+    grid-column: 1 / -1;
+    grid-row: 4;
+    max-width: 118ch;
+    margin: var(--space-1) 0 0;
   }
 
   .practice-paper-header > dl {
-    grid-column: 1;
+    grid-column: 1 / -1;
     grid-row: 3;
     margin: 0;
   }
