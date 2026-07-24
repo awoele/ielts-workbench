@@ -672,6 +672,49 @@
   line-height: 1;
 }
 
+@media (min-width: 960px) {
+  .answer-sheet-index {
+    display: grid;
+    grid-template-columns: minmax(0, 1.75fr) minmax(250px, 0.65fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    column-gap: clamp(var(--space-6), 4vw, var(--space-10));
+    align-items: stretch;
+  }
+
+  .answer-sheet-index__header {
+    grid-column: 1 / -1;
+  }
+
+  .answer-sheet__papers {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .answer-sheet-index__footer {
+    grid-column: 2;
+    grid-row: 2;
+    padding-block-start: 0;
+  }
+
+  .answer-sheet-index .ledger-values {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: repeat(3, minmax(0, 1fr));
+    height: 100%;
+    border-top: var(--rule) solid var(--ink);
+  }
+
+  .answer-sheet-index .ledger-values > div {
+    justify-content: space-between;
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .answer-sheet-index .ledger-values > div + div {
+    padding-inline-start: var(--space-4);
+    border-top: var(--hairline) solid var(--ink);
+    border-inline-start: 0;
+  }
+}
+
 /* Library index */
 .saved-page-header {
   display: flex;
