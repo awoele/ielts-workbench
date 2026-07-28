@@ -11,6 +11,11 @@ import {
   type AiReviewRequest,
   type AiReviewResponse,
 } from "../../shared/ai-review";
+import {
+  VocabularyExtractionRequestSchema,
+  type VocabularyExtractionRequest,
+  type VocabularyExtractionResponse,
+} from "../../shared/vocabulary";
 
 const REQUEST_TIMEOUT_MS = 15_000;
 
@@ -19,6 +24,7 @@ export interface ApiRequestOptions {
   body?: unknown;
   signal?: AbortSignal;
   onUnauthorized?: () => void;
+  timeoutMs?: number;
 }
 
 export class ApiError extends Error {
@@ -160,7 +166,7 @@ async function request<T>(
   const timeout = window.setTimeout(() => {
     timedOut = true;
     controller.abort();
-  }, REQUEST_TIMEOUT_MS);
+  }, options.timeoutMs ?? REQUEST_TIMEOUT_MS);
 
   try {
     const response = await fetch(path, {
@@ -293,5 +299,32 @@ export const aiReviewApi = {
       method: "POST",
       body: parsedReview.data,
     });
+  },
+} as const;
+
+export const vocabularyApi = {
+  extract(
+    extraction: VocabularyExtractionRequest,
+    options: PracticeRequestOptions = {},
+  ): Promise<VocabularyExtractionResponse> {
+    const parsedExtraction =
+      VocabularyExtractionRequestSchema.safeParse(extraction);
+    if (!parsedExtraction.success) {
+      throw new ApiError(
+        0,
+        "invalid_vocabulary_extraction_request",
+        "词汇摘录请求格式无效，请检查文本和学习基线。",
+      );
+    }
+
+    return request<VocabularyExtractionResponse>(
+      "/api/v1/vocabulary/extract",
+      {
+        ...options,
+        method: "POST",
+        body: parsedExtraction.data,
+        timeoutMs: 60_000,
+      },
+    );
   },
 } as const;

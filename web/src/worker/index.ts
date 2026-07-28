@@ -12,6 +12,7 @@ import { aiReviewRoutes } from "./routes/ai-review";
 import { authRoutes } from "./routes/auth";
 import { catalogRoutes } from "./routes/catalog";
 import { practiceRoutes } from "./routes/practice";
+import { vocabularyRoutes } from "./routes/vocabulary";
 
 const app = new Hono<{ Bindings: Env }>();
 
@@ -36,6 +37,7 @@ app.route("/api/v1/catalog", catalogRoutes);
 app.route("/api/v1/auth", authRoutes);
 app.route("/api/v1/practice", practiceRoutes);
 app.route("/api/v1/ai-review", aiReviewRoutes);
+app.route("/api/v1/vocabulary", vocabularyRoutes);
 
 app.notFound(async (context) => {
   if (

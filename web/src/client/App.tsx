@@ -14,6 +14,7 @@ import { LoginPage } from "./pages/LoginPage";
 import { PracticePage } from "./pages/PracticePage";
 import { ProgressPage } from "./pages/ProgressPage";
 import { TodayPage } from "./pages/TodayPage";
+import { VocabularyPage } from "./pages/VocabularyPage";
 
 function useCurrentPath(): AppPath {
   const [path, setPath] = useState<AppPath>(() => getCurrentPath());
@@ -42,7 +43,7 @@ function CurrentPage({
     case "/progress":
       return <ProgressPage />;
     case "/vocabulary":
-      return <FoundationPage kind="vocabulary" />;
+      return <VocabularyPage />;
     case "/settings":
       return (
         <FoundationPage

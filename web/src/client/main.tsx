@@ -10,6 +10,7 @@ import "./styles/components.css";
 import "./styles/practice.css";
 import "./styles/own-material.css";
 import "./styles/progress.css";
+import "./styles/vocabulary.css";
 
 const root = document.getElementById("root");
 
