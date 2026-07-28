@@ -201,6 +201,22 @@ describe("catalog pages", () => {
     expect(screen.getByText("my-ielts")).toBeInTheDocument();
   });
 
+  it("offers a clear recovery action when source search has no matches", async () => {
+    const user = userEvent.setup();
+    const { container } = render(<LibraryPage />);
+
+    const search = screen.getByRole("searchbox", { name: "搜索题源网站" });
+    await user.type(search, "no-such-source");
+
+    expect(screen.getByText("没有匹配网站")).toBeInTheDocument();
+    expect(container.querySelectorAll(".library-source-list > li")).toHaveLength(0);
+
+    await user.click(screen.getByRole("button", { name: "清除筛选" }));
+
+    expect(search).toHaveValue("");
+    expect(container.querySelectorAll(".library-source-list > li")).toHaveLength(18);
+  });
+
   it("uses a real synthetic diagnostic for Today without duplicate inventory", async () => {
     const openPractice = vi.fn();
     render(<TodayPage onOpenPractice={openPractice} />);

@@ -1898,6 +1898,27 @@
   padding-block-start: 0;
 }
 
+.page--library .library-filter-empty {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-5);
+  align-items: center;
+  justify-content: space-between;
+  padding-block: var(--space-6);
+  border-bottom: var(--hairline) solid var(--line);
+}
+
+.page--library .library-filter-empty button {
+  min-height: var(--touch-target);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.24em;
+}
+
 .page--library .library-list {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

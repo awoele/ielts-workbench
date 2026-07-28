@@ -226,14 +226,30 @@ export function LibraryPage() {
         <p className="library-panel__count visually-hidden" role="status">
           {visibleResources.length} 个结果
         </p>
-        <ol className="library-source-list">
-          {pagedResources.map((resource) => (
-            <SourceItem
-              key={resource.url}
-              resource={resource}
-            />
-          ))}
-        </ol>
+        {visibleResources.length === 0 ? (
+          <div className="library-filter-empty" role="status">
+            <strong>没有匹配网站</strong>
+            <button
+              type="button"
+              onClick={() => {
+                setResourceQuery("");
+                setResourceFilter("all");
+                setResourcePage(1);
+              }}
+            >
+              清除筛选
+            </button>
+          </div>
+        ) : (
+          <ol className="library-source-list">
+            {pagedResources.map((resource) => (
+              <SourceItem
+                key={resource.url}
+                resource={resource}
+              />
+            ))}
+          </ol>
+        )}
         {resourcePageCount > 1 ? (
           <nav className="library-pagination" aria-label="题源网站分页">
             <button
