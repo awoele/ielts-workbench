@@ -39,46 +39,49 @@
 :root {
   color-scheme: light;
 
-  /* Aperture-inspired editorial system: white space, black type, quiet rules. */
-  --paper: #f2f2f0;
+  --paper: #f5f5f2;
   --surface: #ffffff;
-  --wash: #e7e7e2;
-  --surface-ink: #0a0a09;
-  --ink: #0a0a09;
-  --muted: #5f5f5a;
-  --quiet: #8b8b84;
-  --line: #b9b9b2;
-  --line-soft: #d9d9d3;
-  --accent: #0a0a09;
+  --wash: #ecece8;
+  --surface-ink: #11110f;
+  --ink: #11110f;
+  --muted: #686762;
+  --quiet: #8c8b85;
+  --line: #d4d3cd;
+  --line-soft: #e5e4df;
+  --accent: #11110f;
   --signal: #9a3429;
   --success: #4f5c32;
 
-  --font-display: "IELTS Numerals", Cambria, Georgia, "Times New Roman",
-    "IELTS CJK Serif", "Noto Serif SC", "Songti SC", STSong, SimSun, serif;
-  --font-brand: "IELTS Numerals", "Helvetica Neue", Helvetica, Arial,
-    "IELTS CJK Sans", "Noto Sans SC", "PingFang SC", "Microsoft YaHei",
+  --font-display: "IELTS Numerals", "IELTS CJK Sans", Cambria, Georgia,
+    "Times New Roman", "Noto Sans SC", "PingFang SC", "Microsoft YaHei",
+    serif;
+  --font-brand: "IELTS Numerals", "IELTS CJK Sans", "Helvetica Neue",
+    Helvetica, Arial, "Noto Sans SC", "PingFang SC", "Microsoft YaHei",
     sans-serif;
-  --font-sans: "IELTS Numerals", "Helvetica Neue", Helvetica, Arial,
-    "IELTS CJK Sans", "Noto Sans SC", "PingFang SC", "Microsoft YaHei",
+  --font-sans: "IELTS Numerals", "IELTS CJK Sans", "Helvetica Neue",
+    Helvetica, Arial, "Noto Sans SC", "PingFang SC", "Microsoft YaHei",
     sans-serif;
-  --font-serif: "IELTS Numerals", Cambria, Georgia, "Times New Roman",
-    "IELTS CJK Serif", "Noto Serif SC", "Songti SC", STSong, SimSun, serif;
-  --font-mono: "IELTS Numerals", "SFMono-Regular", Consolas, "Liberation Mono",
-    "IELTS CJK Sans", "Noto Sans SC", "Microsoft YaHei", monospace;
+  --font-serif: "IELTS Numerals", "IELTS CJK Sans", Cambria, Georgia,
+    "Times New Roman", "Noto Sans SC", "PingFang SC", "Microsoft YaHei",
+    serif;
+  --font-mono: "IELTS Numerals", "IELTS CJK Sans", "SFMono-Regular",
+    Consolas, "Liberation Mono", "Noto Sans SC", "Microsoft YaHei",
+    monospace;
   --font-numeric: "IELTS Numerals", Georgia, "Times New Roman", serif;
 
   --space-0: 0;
-  --space-1: 6px;
-  --space-2: 12px;
-  --space-3: 18px;
-  --space-4: 24px;
-  --space-5: 32px;
-  --space-6: 40px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
   --space-7: 48px;
   --space-8: 64px;
-  --space-10: 80px;
-  --space-12: 96px;
-  --space-16: 128px;
+  /* Compatibility aliases for existing page styles; new work uses 1–8. */
+  --space-10: var(--space-8);
+  --space-12: var(--space-8);
+  --space-16: var(--space-8);
 
   --hairline: 1px;
   --rule: 2px;
@@ -86,9 +89,9 @@
   --radius-medium: 0;
   --radius-large: 0;
 
-  --measure-reading: 72ch;
-  --page-width: 1400px;
-  --page-gutter: clamp(24px, 3.2vw, 52px);
+  --measure-reading: 68ch;
+  --page-width: 1280px;
+  --page-gutter: clamp(20px, 3vw, 40px);
   --touch-target: 44px;
 
   --motion-fast: 100ms;
@@ -96,22 +99,22 @@
   --motion-slow: 220ms;
   --focus-ring: 0 0 0 2px var(--surface), 0 0 0 5px var(--ink);
 
-  --text-caption: 0.9375rem;
-  --text-small: 1rem;
-  --text-body: 1.125rem;
-  --text-lead: 1.375rem;
-  --text-title: clamp(2.75rem, 4.3vw, 4.75rem);
-  --text-section: clamp(2.125rem, 3vw, 3.5rem);
-  --text-hero: clamp(3.25rem, 6vw, 6.5rem);
-  --text-score: 5rem;
+  --text-caption: 0.875rem;
+  --text-small: 0.9375rem;
+  --text-body: 1.0625rem;
+  --text-lead: 1.1875rem;
+  --text-section: clamp(1.75rem, 2.4vw, 2.5rem);
+  --text-title: clamp(2.5rem, 4.2vw, 4.5rem);
+  --text-hero: clamp(3rem, 5vw, 5.5rem);
+  --text-score: 4rem;
 }
 
 @media (max-width: 640px) {
   :root {
     --page-gutter: 20px;
-    --text-title: 2.75rem;
-    --text-section: 2.125rem;
-    --text-hero: 3.25rem;
-    --text-score: 3.75rem;
+    --text-title: 2.5rem;
+    --text-section: 1.75rem;
+    --text-hero: 3rem;
+    --text-score: 3.5rem;
   }
 }

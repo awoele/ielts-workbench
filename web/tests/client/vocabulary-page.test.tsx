@@ -75,10 +75,17 @@ describe("VocabularyPage", () => {
 
     render(<VocabularyPage storage={storage} extractor={extractor} />);
 
+    expect(screen.getByRole("heading", { name: "词汇" })).toBeInTheDocument();
+    expect(screen.queryByText("个人词汇工作台")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("region", { name: "复习" }),
+    ).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "修改" }));
     await user.selectOptions(screen.getByLabelText("成绩依据"), "ielts");
     await user.type(screen.getByLabelText("当前 IELTS 分数"), "6.5");
     await user.click(screen.getByRole("button", { name: "保存学习基线" }));
-    expect(screen.getByRole("status")).toHaveTextContent("学习基线已保存");
+    expect(screen.getByRole("status")).toHaveTextContent("已保存");
+    expect(screen.queryByLabelText("成绩依据")).not.toBeInTheDocument();
 
     const source =
       "Small changes can make a tangible difference to urban heat. Researchers found that reflective roofs also reduced indoor temperatures during the hottest weeks.";
@@ -176,7 +183,7 @@ describe("VocabularyPage", () => {
     );
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "材料已保存在当前设备",
+      "材料已保存",
     );
     expect(createVocabularyWorkspaceStore(storage).load()).toMatchObject({
       materials: [{ title: "Resilient workflow", text: source }],

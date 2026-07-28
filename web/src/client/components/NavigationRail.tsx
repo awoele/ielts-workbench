@@ -95,17 +95,21 @@ export function NavigationRail({
   return (
     <header className="navigation-rail site-masthead">
       <div className="site-masthead__primary">
-        <div className="navigation-rail__brand navigation-brand">
-          <span className="navigation-brand__mark">IELTS</span>
-          <span className="navigation-brand__name">workbench</span>
+        <div className="site-brand">
+          <span className="site-brand__mark">IELTS</span>
+          <span className="site-brand__name">workbench</span>
         </div>
 
-        <nav aria-label="主导航" data-open={menuOpen ? "true" : "false"}>
-          <ul className="navigation-rail__list" id="primary-navigation-list">
+        <nav
+          aria-label="主导航"
+          className="site-navigation"
+          data-open={menuOpen ? "true" : "false"}
+        >
+          <ul className="site-navigation__list" id="primary-navigation-list">
             {APP_ROUTES.map((route) => (
               <li key={route.path}>
                 <NavigationLink
-                  className="navigation-rail__link"
+                  className="site-navigation__link"
                   currentPath={currentPath}
                   onNavigate={handleNavigate}
                   route={route}

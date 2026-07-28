@@ -9,7 +9,6 @@ import {
 } from "react";
 
 import { ApiError, vocabularyApi } from "../api/client";
-import { FolioMark } from "../components/FolioMark";
 import {
   createVocabularyWorkspaceStore,
   estimateStudyBase,
@@ -251,6 +250,7 @@ export function VocabularyPage({
   );
   const [score, setScore] = useState(() => scoreFromBaseline(workspace.baseline));
   const [baselineStatus, setBaselineStatus] = useState<string | null>(null);
+  const [editingBaseline, setEditingBaseline] = useState(false);
 
   const [materialTitle, setMaterialTitle] = useState("");
   const [materialText, setMaterialText] = useState("");
@@ -275,6 +275,7 @@ export function VocabularyPage({
     setWorkspace(next);
     setLevelChoice(levelChoiceFromBaseline(next.baseline));
     setScore(scoreFromBaseline(next.baseline));
+    setEditingBaseline(false);
   }, [store]);
 
   const currentScoreField = scoreField(levelChoice);
@@ -310,7 +311,8 @@ export function VocabularyPage({
     try {
       const next = store.setBaseline(studyInputFrom(levelChoice, score));
       setWorkspace(next);
-      setBaselineStatus("学习基线已保存到当前设备。");
+      setBaselineStatus("已保存");
+      setEditingBaseline(false);
     } catch (error) {
       setBaselineStatus(messageFrom(error, "学习基线未能保存。"));
     }
@@ -379,7 +381,7 @@ export function VocabularyPage({
       material === undefined &&
       workspace.materials.length >= VOCABULARY_MATERIAL_LIMIT
     ) {
-      setMaterialError("本机已保存 10 份材料，请先删除一份再继续。");
+      setMaterialError("材料已满，请先删除一份。");
       return;
     }
 
@@ -397,7 +399,7 @@ export function VocabularyPage({
         });
         material = withMaterial.materials.at(-1);
         if (material === undefined) {
-          throw new Error("材料未能写入本机记录。");
+          throw new Error("材料未能保存。");
         }
         setWorkspace(withMaterial);
       }
@@ -429,9 +431,7 @@ export function VocabularyPage({
       );
       const addedCount = next.cards.length - withMaterial.cards.length;
       setWorkspace(next);
-      setMaterialStatus(
-        `材料与 ${addedCount} 张新卡片已保存到当前设备。`,
-      );
+      setMaterialStatus(`已保存 ${addedCount} 张新卡片`);
     } catch (error) {
       const savedWorkspace = store.load();
       setWorkspace(savedWorkspace);
@@ -441,7 +441,7 @@ export function VocabularyPage({
           (savedMaterial) =>
             savedMaterial.title === title && savedMaterial.text === text,
         )
-          ? `材料已保存在当前设备。${message}`
+          ? `材料已保存。${message}`
           : message,
       );
     } finally {
@@ -458,7 +458,7 @@ export function VocabularyPage({
           ? { ...current, material_id: null }
           : current,
       );
-      setMaterialStatus("材料及其关联卡片已从当前设备删除。");
+      setMaterialStatus("已删除材料和关联卡片");
       setMaterialError(null);
     } catch (error) {
       setMaterialError(messageFrom(error, "材料未能删除。"));
@@ -488,7 +488,7 @@ export function VocabularyPage({
       if (added) {
         setManualCard(emptyManualCard());
         setManualCollocations("");
-        setManualStatus("卡片已添加到当前设备。");
+        setManualStatus("已添加卡片");
       } else {
         setManualStatus("相同类型与内容的卡片已经存在。");
       }
@@ -559,24 +559,33 @@ export function VocabularyPage({
   return (
     <div className="page page--vocabulary">
       <header className="page-header vocabulary-opener">
-        <FolioMark number="04" label="VOCABULARY" evidence="ACTIVE RECALL" />
         <div className="page-header__copy">
-          <p className="eyebrow issue-kicker">个人词汇工作台</p>
-          <h1>把读过的材料，变成真正记得住的英语。</h1>
-          <p>
-            设定学习基线，粘贴或上传文本；AI 只摘录与你当前水平匹配、值得反复使用的内容。
-          </p>
+          <h1>词汇</h1>
+          <p>把文章变成可复习的卡片。</p>
         </div>
       </header>
 
       <div className="page-section vocabulary-flow">
-        <section className="vocabulary-step" aria-labelledby="vocabulary-level-title">
-          <div className="vocabulary-step__heading">
-            <span className="vocabulary-step__number" aria-hidden="true" />
-            <h2 id="vocabulary-level-title">学习基线</h2>
-            <p>有 IELTS 就用当前分数；没有则按既有考试成绩保守估算。</p>
-          </div>
-          <div className="vocabulary-step__body">
+        <section className="vocabulary-baseline-panel" aria-labelledby="vocabulary-level-title">
+          <header className="vocabulary-inline-heading">
+            <div>
+              <h2 id="vocabulary-level-title">学习基线</h2>
+              <p>IELTS {workspace.baseline.study_base_band.toFixed(1)}</p>
+            </div>
+            {!editingBaseline ? (
+              <button
+                className="button button--quiet"
+                type="button"
+                onClick={() => {
+                  setEditingBaseline(true);
+                  setBaselineStatus(null);
+                }}
+              >
+                修改
+              </button>
+            ) : null}
+          </header>
+          {editingBaseline ? (
             <form className="vocabulary-form" onSubmit={saveBaseline}>
               <div className="vocabulary-form__row">
                 <label className="field">
@@ -615,16 +624,14 @@ export function VocabularyPage({
                     />
                   </label>
                 ) : (
-                  <p className="form-hint">
-                    暂按 IELTS 4.0 控制摘录难度，之后可随时补充分数。
-                  </p>
+                  <p className="form-hint">暂按 IELTS 4.0 选词。</p>
                 )}
               </div>
 
               <dl className="vocabulary-baseline">
                 <div>
-                  <dt>用于选词的保守基线</dt>
-                  <dd>只控制材料解析难度，不代表你的正式考试成绩。</dd>
+                  <dt>摘录难度</dt>
+                  <dd>根据当前成绩保守设置</dd>
                 </div>
                 <div className="vocabulary-baseline__band">
                   {baselinePreview?.toFixed(1) ?? "—"}
@@ -632,12 +639,22 @@ export function VocabularyPage({
               </dl>
 
               <div className="vocabulary-form__actions">
-                <button className="button button--primary" type="submit">
-                  保存学习基线
+                <button
+                  className="button button--primary"
+                  type="submit"
+                  aria-label="保存学习基线"
+                >
+                  保存
                 </button>
-                <p className="form-hint">
-                  高考与四六级换算仅用于本工具的学习分层，不是官方换算或 IELTS 成绩预测。
-                </p>
+                {workspace.baseline.kind !== "none" ? (
+                  <button
+                    className="button button--quiet"
+                    type="button"
+                    onClick={() => setEditingBaseline(false)}
+                  >
+                    取消
+                  </button>
+                ) : null}
               </div>
               {baselineStatus !== null ? (
                 <p className="vocabulary-status" role="status">
@@ -645,14 +662,16 @@ export function VocabularyPage({
                 </p>
               ) : null}
             </form>
-          </div>
+          ) : baselineStatus !== null ? (
+            <p className="vocabulary-status" role="status">
+              {baselineStatus}
+            </p>
+          ) : null}
         </section>
 
         <section className="vocabulary-step" aria-labelledby="vocabulary-material-title">
           <div className="vocabulary-step__heading">
-            <span className="vocabulary-step__number" aria-hidden="true" />
-            <h2 id="vocabulary-material-title">文本材料</h2>
-            <p>直接粘贴，或读取本机 txt / md。原文与卡片只保存在当前设备。</p>
+            <h2 id="vocabulary-material-title">摘录</h2>
           </div>
           <div className="vocabulary-step__body">
             <form className="vocabulary-form" onSubmit={(event) => void extractMaterial(event)}>
@@ -699,8 +718,9 @@ export function VocabularyPage({
                   className="button button--primary"
                   type="submit"
                   disabled={extracting}
+                  aria-label="AI 摘录并保存卡片"
                 >
-                  {extracting ? "正在摘录…" : "AI 摘录并保存卡片"}
+                  {extracting ? "正在摘录…" : "AI 摘录"}
                 </button>
                 <button
                   className="button button--quiet"
@@ -710,7 +730,7 @@ export function VocabularyPage({
                   清空
                 </button>
                 <p className="form-hint">
-                  {materialText.length} / {MAX_MATERIAL_CHARACTERS} 字符 · 文件上限 256 KiB
+                  {materialText.length} / {MAX_MATERIAL_CHARACTERS}
                 </p>
               </div>
               {materialStatus !== null ? (
@@ -727,11 +747,8 @@ export function VocabularyPage({
 
             {workspace.materials.length > 0 ? (
               <ol className="vocabulary-card-list" aria-label="已保存材料">
-                {workspace.materials.map((material, index) => (
+                {workspace.materials.map((material) => (
                   <li key={material.id}>
-                    <span className="vocabulary-card-list__index">
-                      {String(index + 1).padStart(2, "0")}
-                    </span>
                     <div className="vocabulary-card-list__copy">
                       <h3>{material.title}</h3>
                       <p>{material.text.length} 字符 · {material.file_name ?? "粘贴文本"}</p>
@@ -756,25 +773,16 @@ export function VocabularyPage({
 
         <section className="vocabulary-step" aria-labelledby="vocabulary-cards-title">
           <div className="vocabulary-step__heading">
-            <span className="vocabulary-step__number" aria-hidden="true" />
-            <h2 id="vocabulary-cards-title">摘录卡片</h2>
-            <p>AI 先完成大部分摘录；阅读原文时发现漏项，可在这里手动补充。</p>
+            <h2 id="vocabulary-cards-title">卡片</h2>
+            <p>{workspace.cards.length} 张</p>
           </div>
           <div className="vocabulary-step__body">
-            <header className="vocabulary-extract-header">
-              <h3>当前卡组</h3>
-              <p>{workspace.cards.length} 张 · 本机独立记录</p>
-            </header>
-
             {workspace.cards.length === 0 ? (
-              <p className="vocabulary-empty">解析一份材料后，卡片会出现在这里。</p>
+              <p className="vocabulary-empty">摘录材料或手动添加卡片。</p>
             ) : (
               <ol className="vocabulary-card-list">
-                {workspace.cards.map((card, index) => (
+                {workspace.cards.map((card) => (
                   <li key={card.id}>
-                    <span className="vocabulary-card-list__index">
-                      {String(index + 1).padStart(2, "0")}
-                    </span>
                     <div className="vocabulary-card-list__copy">
                       <h3>{card.target}</h3>
                       <p>{card.meaning_zh || card.meaning_en || "尚未添加释义"}</p>
@@ -967,18 +975,15 @@ export function VocabularyPage({
           </div>
         </section>
 
-        <section className="vocabulary-step" aria-labelledby="vocabulary-review-title">
-          <div className="vocabulary-step__heading">
-            <span className="vocabulary-step__number" aria-hidden="true" />
-            <h2 id="vocabulary-review-title">卡片复习</h2>
-            <p>先回忆，再点开背面；根据真实记忆状态决定继续复习或记住。</p>
-          </div>
-          <div className="vocabulary-step__body">
-            <div className="vocabulary-review-summary">
-              <span>未复习 {stateCounts.new}</span>
-              <span>学习中 {stateCounts.learning}</span>
-              <span>已记住 {stateCounts.known}</span>
+        {workspace.cards.length > 0 ? (
+          <section className="vocabulary-step" aria-labelledby="vocabulary-review-title">
+            <div className="vocabulary-step__heading">
+              <h2 id="vocabulary-review-title">复习</h2>
+              <p>
+                {stateCounts.new} 未复习 · {stateCounts.learning} 学习中 · {stateCounts.known} 已记住
+              </p>
             </div>
+            <div className="vocabulary-step__body">
 
             {reviewCard === null ? (
               <p className="vocabulary-empty">卡组建立后，可以从这里开始复习。</p>
@@ -1005,7 +1010,7 @@ export function VocabularyPage({
                     </div>
                   ) : (
                     <div className="vocabulary-review-card__back">
-                      <p className="vocabulary-review-card__label">Card back</p>
+                      <p className="vocabulary-review-card__label">释义</p>
                       <h3>{reviewCard.target}</h3>
                       <p className="vocabulary-review-card__meaning">
                         {reviewCard.meaning_en || reviewCard.meaning_zh || "尚未添加释义"}
@@ -1076,8 +1081,9 @@ export function VocabularyPage({
                 ) : null}
               </>
             )}
-          </div>
-        </section>
+            </div>
+          </section>
+        ) : null}
       </div>
     </div>
   );

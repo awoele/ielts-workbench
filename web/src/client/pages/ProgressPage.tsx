@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { practiceApi } from "../api/client";
-import { FolioMark } from "../components/FolioMark";
 import {
   createDevicePracticeRecordStore,
   type DevicePracticeRecord,
@@ -201,15 +200,9 @@ export function ProgressPage({
 
   return (
     <div className="page page--progress">
-      <header className="page-header progress-opener">
-        <FolioMark number="03" label="PROGRESS" evidence="THIS DEVICE" />
-        <div className="page-header__copy">
-          <p className="eyebrow issue-kicker">Local learning ledger</p>
-          <h1>本设备上的每一次真实作答。</h1>
-          <p>
-            这里只统计当前浏览器保存的练习结果。换浏览器、清除网站数据或更换设备，会得到另一份独立记录。
-          </p>
-        </div>
+      <header className="progress-header">
+        <h1>学习记录</h1>
+        <p>仅显示当前设备上的真实作答。</p>
       </header>
 
       <section className="progress-ledger" aria-label="本设备进度摘要">
@@ -251,41 +244,34 @@ export function ProgressPage({
       {records.length === 0 ? (
         <section className="progress-empty" role="status">
           <p className="status-signal">本设备还没有作答记录</p>
-          <p>完成并核对一套练习后，这里会出现真实的正确数、正确率和最近记录。</p>
+          <p>完成一套练习后，结果会显示在这里。</p>
         </section>
       ) : (
         <>
           <section className="progress-history" aria-labelledby="recent-attempts-title">
             <header className="progress-history__header">
-              <div>
-                <p className="eyebrow">Recent attempts</p>
-                <h2 id="recent-attempts-title">最近尝试</h2>
-              </div>
+              <h2 id="recent-attempts-title">最近练习</h2>
               <p>
                 显示 {recentRecords.length} / {records.length}
               </p>
             </header>
 
             <ol className="progress-attempts">
-              {recentRecords.map((record, index) => {
+              {recentRecords.map((record) => {
                 const recordAccuracy =
                   record.total === 0
                     ? null
                     : Math.round((record.correct / record.total) * 1_000) / 10;
+                const title = titles[record.practice_id];
                 return (
                   <li key={record.attempt_id}>
-                    <span className="progress-attempts__index" aria-hidden="true">
-                      {String(index + 1).padStart(2, "0")}
-                    </span>
                     <div className="progress-attempts__title">
                       <h3>
-                        {titles[record.practice_id] ??
-                          fallbackPracticeTitle(record.practice_id)}
+                        {title ?? fallbackPracticeTitle(record.practice_id)}
                       </h3>
-                      <p>{record.practice_id}</p>
+                      {title === undefined ? <p>{record.practice_id}</p> : null}
                     </div>
                     <div className="progress-attempts__score">
-                      <small>正确</small>
                       <strong>
                         {record.correct} / {record.total}
                       </strong>
@@ -301,11 +287,7 @@ export function ProgressPage({
           </section>
 
           <section className="progress-danger-zone" aria-labelledby="progress-clear-title">
-            <div>
-              <p className="eyebrow">Device data</p>
-              <h2 id="progress-clear-title">清除本机记录</h2>
-              <p>只删除当前浏览器中的练习结果，不会删除题库或你选择的本机文件。</p>
-            </div>
+            <h2 id="progress-clear-title">本机数据</h2>
 
             {clearError !== null ? (
               <p className="progress-clear-error" role="alert">

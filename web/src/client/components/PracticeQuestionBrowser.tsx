@@ -202,26 +202,17 @@ export function PracticeQuestionBrowser({
       aria-labelledby="practice-question-browser-title"
     >
       <header className="practice-question-browser__header">
-        <div>
-          <p className="eyebrow">Practice</p>
-          <h1 id="practice-question-browser-title">练习题库</h1>
-        </div>
-        <dl className="practice-question-browser__totals" aria-label="题库统计">
+        <h1 id="practice-question-browser-title">练习题库</h1>
+        <dl className="practice-question-browser__total" aria-label="题库统计">
           <div>
-            <dt>练习</dt>
-            <dd>{totals.items}</dd>
+            <dt className="visually-hidden">练习</dt>
+            <dd>
+              <strong>{index.length}</strong> 项练习
+            </dd>
           </div>
-          <div>
+          <div className="visually-hidden">
             <dt>题目</dt>
             <dd>{totals.countedQuestions}</dd>
-          </div>
-          <div>
-            <dt>官方</dt>
-            <dd>{totals.official}</dd>
-          </div>
-          <div>
-            <dt>原站</dt>
-            <dd>{totals.website}</dd>
           </div>
         </dl>
       </header>
@@ -264,18 +255,15 @@ export function PracticeQuestionBrowser({
         </p>
       ) : null}
 
+      <p
+        className="practice-question-browser__result-status visually-hidden"
+        aria-live="polite"
+      >
+        筛选后共 {paginated.totalItems} 项
+      </p>
+
       <div className="practice-question-browser__workspace">
         <div className="practice-question-browser__results">
-          <div className="practice-question-browser__result-heading">
-            <p aria-live="polite">
-              找到 <strong>{paginated.totalItems}</strong> 项，当前显示{" "}
-              <strong>{paginated.items.length}</strong> 项
-            </p>
-            <span>
-              {paginated.page} / {paginated.pageCount}
-            </span>
-          </div>
-
           {paginated.items.length === 0 ? (
             <div className="practice-question-browser__empty" role="status">
               <strong>没有匹配题目</strong>
@@ -283,13 +271,8 @@ export function PracticeQuestionBrowser({
             </div>
           ) : (
             <ol className="practice-question-browser__list">
-              {paginated.items.map((item, index) => (
+              {paginated.items.map((item) => (
                 <li key={item.id} data-kind={item.kind}>
-                  <span className="practice-question-browser__number" aria-hidden="true">
-                    {String(
-                      (paginated.page - 1) * PAGE_SIZE + index + 1,
-                    ).padStart(3, "0")}
-                  </span>
                   <article className="practice-question-browser__card">
                     <button
                       className="practice-question-browser__open"
@@ -371,7 +354,6 @@ function PracticeSourceViewer({
     <div className="practice-source-viewer" ref={viewerRef}>
       <header className="practice-source-viewer__header">
         <div>
-          <p>{selected.sourceLabel}</p>
           <h1
             id="practice-source-viewer-title"
             tabIndex={-1}
@@ -379,6 +361,7 @@ function PracticeSourceViewer({
           >
             {selected.title}
           </h1>
+          <p>{selected.sourceLabel}</p>
         </div>
         <button type="button" onClick={onClose}>
           返回题库

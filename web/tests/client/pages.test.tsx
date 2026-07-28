@@ -201,7 +201,7 @@ describe("catalog pages", () => {
     expect(screen.getByText("my-ielts")).toBeInTheDocument();
   });
 
-  it("uses a real synthetic diagnostic for Today and reports honest inventory", async () => {
+  it("uses a real synthetic diagnostic for Today without duplicate inventory", async () => {
     const openPractice = vi.fn();
     render(<TodayPage onOpenPractice={openPractice} />);
 
@@ -210,8 +210,8 @@ describe("catalog pages", () => {
         name: "Shared gardens above the street",
       }),
     ).toBeInTheDocument();
-    expect(screen.getByText("33")).toBeInTheDocument();
-    expect(screen.getByText("29")).toBeInTheDocument();
+    expect(screen.queryByText("33")).not.toBeInTheDocument();
+    expect(screen.queryByText("29")).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: "开始今日练习" }));
     await waitFor(() => expect(openPractice).toHaveBeenCalledOnce());

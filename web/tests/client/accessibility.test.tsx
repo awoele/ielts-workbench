@@ -125,7 +125,7 @@ describe("application structure", () => {
     const { container } = render(<App />);
 
     await screen.findByRole("heading", {
-      name: "今天，只完成一件有证据的事。",
+      name: "Shared gardens above the street",
     });
     const main = container.querySelector<HTMLElement>("#main-content");
     expect(main).not.toBeNull();

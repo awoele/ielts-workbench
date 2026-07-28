@@ -193,7 +193,7 @@ export function LibraryPage() {
         aria-labelledby="library-tab-sources"
         hidden={activeView !== "sources"}
       >
-        <header className="library-panel__header">
+        <header className="library-panel__header visually-hidden">
           <h2>题源网站</h2>
           <p>{STUDY_RESOURCES.length} 个</p>
         </header>
@@ -223,17 +223,13 @@ export function LibraryPage() {
           </div>
         </div>
 
-        <div className="library-panel__count" role="status">
-          <span>{visibleResources.length} 个结果</span>
-          <span>
-            {resourcePage} / {resourcePageCount}
-          </span>
-        </div>
+        <p className="library-panel__count visually-hidden" role="status">
+          {visibleResources.length} 个结果
+        </p>
         <ol className="library-source-list">
-          {pagedResources.map((resource, index) => (
+          {pagedResources.map((resource) => (
             <SourceItem
               key={resource.url}
-              index={(resourcePage - 1) * SOURCE_PAGE_SIZE + index + 1}
               resource={resource}
             />
           ))}
@@ -247,6 +243,9 @@ export function LibraryPage() {
             >
               上一页
             </button>
+            <span>
+              {resourcePage} / {resourcePageCount}
+            </span>
             <button
               type="button"
               disabled={resourcePage === resourcePageCount}
@@ -269,16 +268,13 @@ export function LibraryPage() {
         aria-labelledby="library-tab-tools"
         hidden={activeView !== "tools"}
       >
-        <header className="library-panel__header">
+        <header className="library-panel__header visually-hidden">
           <h2>学习工具</h2>
           <p>{LEARNING_TOOLS.length} 个</p>
         </header>
         <ol className="library-tool-list">
-          {LEARNING_TOOLS.map((tool, index) => (
+          {LEARNING_TOOLS.map((tool) => (
             <li key={tool.url}>
-              <span className="library-resource-index" aria-hidden="true">
-                {String(index + 1).padStart(2, "0")}
-              </span>
               <article>
                 <div className="library-resource-meta">
                   <span>{LEARNING_TOOL_STATUS_LABELS[tool.status]}</span>
@@ -306,7 +302,7 @@ export function LibraryPage() {
         aria-labelledby="library-tab-favorites"
         hidden={activeView !== "favorites"}
       >
-        <header className="library-panel__header">
+        <header className="library-panel__header visually-hidden">
           <h2>我的收藏</h2>
           <p>{visibleFavoriteCount} 项</p>
         </header>
@@ -323,12 +319,13 @@ export function LibraryPage() {
 
         {!loading && favoriteItems.length > 0 ? (
           <div className="library-results" aria-live="polite">
-            <p className="library-panel__count">已收藏 {favoriteItems.length} 项</p>
+            <p className="library-panel__count visually-hidden">
+              已收藏 {favoriteItems.length} 项
+            </p>
             <ol className="library-list">
-              {favoriteItems.map((item, index) => (
+              {favoriteItems.map((item) => (
                 <FavoriteItem
                   item={item}
-                  index={index + 1}
                   onRemove={() => removeFavorite(item.id)}
                   key={item.id}
                 />
@@ -375,17 +372,12 @@ export function LibraryPage() {
 }
 
 function SourceItem({
-  index,
   resource,
 }: {
-  index: number;
   resource: StudyResource;
 }) {
   return (
     <li>
-      <span className="library-resource-index" aria-hidden="true">
-        {String(index).padStart(2, "0")}
-      </span>
       <article>
         <div className="library-resource-meta">
           <span>{RESOURCE_CATEGORY_LABELS[resource.category]}</span>
@@ -436,11 +428,9 @@ function LibraryNotice({
 
 function FavoriteItem({
   item,
-  index,
   onRemove,
 }: {
   item: PracticeIndexItem;
-  index: number;
   onRemove: () => void;
 }) {
   const detail = [
@@ -453,9 +443,6 @@ function FavoriteItem({
 
   return (
     <li className="library-item" data-kind={item.kind}>
-      <span className="library-item__index" aria-hidden="true">
-        {String(index).padStart(2, "0")}
-      </span>
       <article className="library-item__body">
         <header className="library-item__rubric">
           <div className="evidence-line">

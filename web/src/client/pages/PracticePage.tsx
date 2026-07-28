@@ -599,7 +599,6 @@ export function PracticePage() {
         <button className="text-action" type="button" onClick={returnToIndex}>
           ← 返回练习列表
         </button>
-        <p>{activeSet.public_label}</p>
         <h1>{activeSet.title}</h1>
         <p>{activeSet.instructions}</p>
         <dl>
@@ -899,9 +898,9 @@ function SkillPracticeNotebook() {
   function saveNotes(): void {
     try {
       window.localStorage.setItem(PRACTICE_NOTES_KEY, JSON.stringify(notes));
-      setStatus("已保存到当前浏览器。");
+      setStatus("已保存。");
     } catch {
-      setStatus("浏览器没有开放本机存储，草稿未能保存。");
+      setStatus("草稿未保存，请检查浏览器权限。");
     }
   }
 
@@ -912,12 +911,12 @@ function SkillPracticeNotebook() {
     } catch {
       // The in-memory draft is still cleared when storage is blocked.
     }
-    setStatus("本页草稿已清空。");
+    setStatus("已清空。");
   }
 
   return (
     <section className="skill-notebook" aria-labelledby="skill-notebook-title">
-      <header className="skill-notebook__header">
+      <header className="skill-notebook__header visually-hidden">
         <h2 id="skill-notebook-title">本机练习稿纸</h2>
         <p>
           用来承接官方或第三方题源的写作、口语练习。这里只保存文本证据，不给假分数。
@@ -1025,7 +1024,7 @@ function AiReviewPanel() {
 
   return (
     <section className="ai-review-panel" aria-labelledby="ai-review-title">
-      <header className="skill-notebook__header">
+      <header className="skill-notebook__header visually-hidden">
         <h2 id="ai-review-title">AI 练习批改</h2>
         <p>
           用于写作、口语文本和阅读错题复盘。结果是训练反馈，不代表官方雅思成绩。
@@ -1209,7 +1208,7 @@ function ExternalAnswerBuilder() {
       ].slice(0, 30);
       savePrivateExternalPacks(nextPacks);
       setSavedPacks(nextPacks);
-      setMessage("已保存为本机私有题包；不会提交到 GitHub。");
+      setMessage("题包已保存。");
     } catch (error) {
       setMessage(
         error instanceof Error ? error.message : "答案键无法识别，请检查后重试。",
@@ -1224,14 +1223,14 @@ function ExternalAnswerBuilder() {
     setAnswerKeyInput(pack.answerKeyText);
     resizeAnswers(String(pack.questionCount));
     setResult(null);
-    setMessage("已载入本机私有题包。");
+    setMessage("题包已载入。");
   }
 
   function deletePrivatePack(packId: string): void {
     const nextPacks = savedPacks.filter((pack) => pack.id !== packId);
     savePrivateExternalPacks(nextPacks);
     setSavedPacks(nextPacks);
-    setMessage("已从本机浏览器删除该私有题包。");
+    setMessage("题包已删除。");
   }
 
   function submitExternal(event: FormEvent<HTMLFormElement>): void {
@@ -1263,7 +1262,7 @@ function ExternalAnswerBuilder() {
         correct: score.correct,
         total: score.total,
       });
-      setMessage("已核对并保存到当前浏览器进度。");
+      setMessage("已核对并保存。");
     } catch (error) {
       setResult(null);
       setMessage(
@@ -1274,7 +1273,7 @@ function ExternalAnswerBuilder() {
 
   return (
     <section className="external-answer-builder" aria-labelledby="external-answer-title">
-      <header className="skill-notebook__header">
+      <header className="skill-notebook__header visually-hidden">
         <h2 id="external-answer-title">外部题源答题器</h2>
         <p>
           需要单独记录答案时，可把外站题源名称、链接、题数和答案键录入本站，生成答题格并保存结果。
@@ -1335,7 +1334,7 @@ function ExternalAnswerBuilder() {
               setResult(null);
               setMessage(null);
             }}
-            placeholder="粘贴你合法保存的文章、题目和选项。内容只保存在当前浏览器。"
+            placeholder="粘贴题面、文章或选项"
           />
         </label>
 
