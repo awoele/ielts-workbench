@@ -1,5 +1,10 @@
 import { useState } from "react";
 
+import {
+  TECHNICAL_SOURCES,
+  TECHNICAL_SOURCE_STATUS_LABELS,
+} from "../settings/technical-sources";
+
 const pageCopy = {
   settings: {
     title: "设置",
@@ -72,6 +77,41 @@ export function FoundationPage({
           </dd>
         </div>
       </dl>
+
+      <section
+        className="settings-technical-sources"
+        aria-labelledby="technical-sources-title"
+      >
+        <header>
+          <h2 id="technical-sources-title">技术与来源</h2>
+          <p>以下项目用于功能接入、流程设计或私有资料结构参考。</p>
+        </header>
+        <ol className="technical-source-list">
+          {TECHNICAL_SOURCES.map((source, index) => (
+            <li key={source.url} data-status={source.status}>
+              <span className="technical-source-list__index" aria-hidden="true">
+                {String(index + 1).padStart(2, "0")}
+              </span>
+              <article>
+                <div className="technical-source-list__meta">
+                  <span>{TECHNICAL_SOURCE_STATUS_LABELS[source.status]}</span>
+                  <span>{source.owner}</span>
+                </div>
+                <h3>
+                  <a
+                    href={source.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {source.title}
+                  </a>
+                </h3>
+                <p>{source.useFor}</p>
+              </article>
+            </li>
+          ))}
+        </ol>
+      </section>
 
       {sessionError ? (
         <p className="progress-clear-error" role="alert">

@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CatalogResponse } from "../../src/shared/catalog";
 import type { PracticeSetListResponse } from "../../src/shared/practice";
 import { LibraryPage } from "../../src/client/pages/LibraryPage";
+import { FoundationPage } from "../../src/client/pages/FoundationPage";
 import { LibraryPracticePage } from "../../src/client/pages/library/LibraryPracticePage";
 import { LibrarySourcesPage } from "../../src/client/pages/library/LibrarySourcesPage";
 import { practicePath } from "../../src/client/app/router";
@@ -216,5 +217,23 @@ describe("catalog pages", () => {
       "page",
     );
     expect(await screen.findByLabelText("科目")).toHaveValue("reading");
+  });
+});
+
+describe("settings", () => {
+  it("owns technical sources and keeps their provenance links isolated", () => {
+    const { container } = render(<FoundationPage kind="settings" />);
+
+    expect(screen.getByRole("heading", { name: "技术与来源" })).toBeVisible();
+    expect(container.querySelectorAll(".technical-source-list > li")).toHaveLength(5);
+    expect(screen.getByRole("link", { name: "OpenIELTS-AI" })).toHaveAttribute(
+      "href",
+      "https://github.com/Shpaldik/OpenIELTS-AI",
+    );
+    expect(screen.getByRole("link", { name: "English Exam Coach" })).toBeVisible();
+    for (const link of screen.getAllByRole("link")) {
+      expect(link).toHaveAttribute("target", "_blank");
+      expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    }
   });
 });

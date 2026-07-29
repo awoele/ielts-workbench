@@ -126,6 +126,13 @@ describe("application navigation", () => {
     const expectedDestinations = PRIMARY_NAV_ROUTES.map((route) => route.path);
     const links = within(navigation).getAllByRole("link");
 
+    expect(links).toHaveLength(4);
+    expect(links.map((link) => link.textContent)).toEqual([
+      "今日",
+      "练习",
+      "复盘",
+      "资料库",
+    ]);
     expect(links.map((link) => link.getAttribute("href"))).toEqual(
       expectedDestinations,
     );
@@ -135,9 +142,10 @@ describe("application navigation", () => {
       ),
     ).toBe("page");
 
-    expect(
-      screen.getByRole("link", { name: "设置" }).getAttribute("href"),
-    ).toBe("/settings");
+    const settingsLink = screen.getByRole("link", { name: "设置" });
+    expect(settingsLink.getAttribute("href")).toBe("/settings");
+    expect(navigation.contains(settingsLink)).toBe(false);
+    expect(settingsLink.classList.contains("site-masthead__settings")).toBe(true);
 
     const main = screen.getByRole("main");
     expect(main.id).toBe("main-content");

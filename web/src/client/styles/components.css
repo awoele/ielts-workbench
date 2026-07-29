@@ -942,15 +942,13 @@
   font-variant-numeric: tabular-nums;
 }
 
-.library-source-list,
-.library-tool-list {
+.library-source-list {
   padding: 0;
   margin: 0;
   list-style: none;
 }
 
-.library-source-list > li,
-.library-tool-list > li {
+.library-source-list > li {
   display: grid;
   grid-template-columns: 44px minmax(0, 1fr) auto;
   gap: var(--space-4);
@@ -966,8 +964,7 @@
   font-weight: 650;
 }
 
-.library-source-list article,
-.library-tool-list article {
+.library-source-list article {
   min-width: 0;
 }
 
@@ -981,8 +978,7 @@
   font-weight: 650;
 }
 
-.library-source-list h3,
-.library-tool-list h3 {
+.library-source-list h3 {
   margin-block-end: var(--space-2);
   font-family: var(--font-sans);
   font-size: clamp(1.35rem, 2vw, 1.9rem);
@@ -990,16 +986,14 @@
   line-height: 1.08;
 }
 
-.library-source-list p,
-.library-tool-list p {
+.library-source-list p {
   max-width: 68ch;
   margin: 0;
   color: var(--muted);
   font-size: var(--text-small);
 }
 
-.library-source-list > li > a,
-.library-tool-list > li > a {
+.library-source-list > li > a {
   min-height: var(--touch-target);
   color: var(--ink);
   font-size: var(--text-small);
@@ -1008,8 +1002,7 @@
   white-space: nowrap;
 }
 
-.library-source-list > li > a::after,
-.library-tool-list > li > a::after {
+.library-source-list > li > a::after {
   content: " ↗";
 }
 
@@ -1605,7 +1598,7 @@
   border-bottom: 0;
 }
 
-.page--library :is(.library-source-list, .library-tool-list) {
+.page--library .library-source-list {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-6);
@@ -1613,7 +1606,7 @@
   padding-block-start: var(--space-6);
 }
 
-.page--library :is(.library-source-list, .library-tool-list) > li {
+.page--library .library-source-list > li {
   display: grid;
   grid-template-columns: 32px minmax(0, 1fr);
   grid-template-rows: auto auto;
@@ -1624,26 +1617,26 @@
 }
 
 .page--library
-  :is(.library-source-list, .library-tool-list)
+  .library-source-list
   > li
   > .library-resource-index {
   grid-column: 1;
   grid-row: 1;
 }
 
-.page--library :is(.library-source-list, .library-tool-list) > li > article {
+.page--library .library-source-list > li > article {
   grid-column: 2;
   grid-row: 1;
 }
 
-.page--library :is(.library-source-list, .library-tool-list) > li > a {
+.page--library .library-source-list > li > a {
   grid-column: 2;
   grid-row: 2;
   width: fit-content;
   margin-block-start: var(--space-3);
 }
 
-.page--library :is(.library-source-list, .library-tool-list) h3 {
+.page--library .library-source-list h3 {
   margin-block: var(--space-4) var(--space-3);
   font-family: var(--font-display);
   font-size: clamp(1.6rem, 2.2vw, 2.25rem);
@@ -1652,7 +1645,7 @@
   line-height: 1.03;
 }
 
-.page--library :is(.library-source-list, .library-tool-list) p {
+.page--library .library-source-list p {
   line-height: 1.55;
 }
 
@@ -1759,7 +1752,7 @@
   }
 
   .page--library
-    :is(.library-source-list, .library-tool-list, .library-list) {
+    :is(.library-source-list, .library-list) {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-5);
   }
@@ -1778,7 +1771,7 @@
 
 @media (min-width: 1100px) {
   .page--library
-    :is(.library-source-list, .library-tool-list, .library-list) {
+    :is(.library-source-list, .library-list) {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
@@ -1893,7 +1886,7 @@
   justify-content: flex-start;
 }
 
-.page--library :is(.library-source-list, .library-tool-list) {
+.page--library .library-source-list {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-6);
@@ -1901,7 +1894,7 @@
   padding-block-start: var(--space-5);
 }
 
-.page--library :is(.library-source-list, .library-tool-list) > li {
+.page--library .library-source-list > li {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   grid-template-rows: auto auto;
@@ -1911,12 +1904,12 @@
   border-bottom: 0;
 }
 
-.page--library :is(.library-source-list, .library-tool-list) > li > article {
+.page--library .library-source-list > li > article {
   grid-column: 1 / -1;
   grid-row: 1;
 }
 
-.page--library :is(.library-source-list, .library-tool-list) > li > a {
+.page--library .library-source-list > li > a {
   grid-column: 1;
   grid-row: 2;
   width: fit-content;
@@ -1924,7 +1917,7 @@
   line-height: var(--touch-target);
 }
 
-.page--library :is(.library-source-list, .library-tool-list) h3 {
+.page--library .library-source-list h3 {
   margin-block: var(--space-3) var(--space-2);
   font-family: var(--font-display);
   font-size: clamp(1.5rem, 2.1vw, 2rem);
@@ -1933,7 +1926,7 @@
   line-height: 1.08;
 }
 
-.page--library :is(.library-source-list, .library-tool-list) p {
+.page--library .library-source-list p {
   line-height: 1.55;
 }
 
@@ -2050,7 +2043,7 @@
   }
 
   .page--library
-    :is(.library-source-list, .library-tool-list, .library-list) {
+    :is(.library-source-list, .library-list) {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-4);
   }
@@ -2069,7 +2062,7 @@
 
 @media (min-width: 1100px) {
   .page--library
-    :is(.library-source-list, .library-tool-list, .library-list) {
+    :is(.library-source-list, .library-list) {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }

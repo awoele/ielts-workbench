@@ -8,8 +8,63 @@ const catalog = JSON.parse(
   ),
 ) as {
   schema_version: "catalog.v1";
-  items: Array<{ source_class: "official_sample" | "synthetic" }>;
+  items: Array<{
+    exercise_id: string;
+    title: string;
+    source_class: "official_sample" | "synthetic";
+  }>;
 };
+
+const todaySet = {
+  set_id: "original-reading-pocket-wetlands-v1",
+  revision: 1,
+  slug: "pocket-wetlands",
+  title: "Pocket wetlands above the city",
+  description: "A focused original Academic Reading practice.",
+  exam_variant: "academic",
+  skill: "reading",
+  source_class: "synthetic",
+  public_label: "ORIGINAL PRACTICE",
+  duration_seconds: 1200,
+  question_count: 1,
+  task_types: ["multiple_choice"],
+} as const;
+
+const todaySetDetail = {
+  ...todaySet,
+  instructions: "Read the passage and answer Question 1.",
+  passage: {
+    title: "Pocket wetlands",
+    sections: [
+      {
+        section_label: "A",
+        text: "Small wetlands can reduce heat around dense urban courtyards.",
+      },
+    ],
+  },
+  questions: [
+    {
+      question_id: "wetlands-q01",
+      number: 1,
+      task_type: "multiple_choice",
+      question_type: "single_choice",
+      prompt: "What can the wetlands reduce?",
+      options: [
+        { value: "A", label: "Urban heat" },
+        { value: "B", label: "Building height" },
+      ],
+      answer_limit: null,
+    },
+  ],
+};
+
+const officialItem = catalog.items.find(
+  (item) => item.source_class === "official_sample",
+);
+
+if (officialItem === undefined) {
+  throw new Error("Expected one official sample in the public catalog.");
+}
 
 type SessionMode = "anonymous" | "authenticated";
 
@@ -57,6 +112,33 @@ async function mockApi(page: Page, sessionMode: SessionMode): Promise<void> {
       return;
     }
 
+    if (request.method() === "GET" && pathname === "/api/v1/practice/sets") {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        json: {
+          schema_version: "practice-set-list.v1",
+          sets: [todaySet],
+        },
+      });
+      return;
+    }
+
+    if (
+      request.method() === "GET" &&
+      pathname === `/api/v1/practice/sets/${todaySet.set_id}`
+    ) {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        json: {
+          schema_version: "practice-set.v1",
+          set: todaySetDetail,
+        },
+      });
+      return;
+    }
+
     await route.fulfill({
       status: 501,
       contentType: "application/json",
@@ -86,7 +168,7 @@ test("anonymous visitors see the private login page", async ({ page }) => {
   await expect(page.getByRole("navigation")).toHaveCount(0);
 });
 
-test("authenticated learners can move from Today to the practice bank", async ({
+test("authenticated learners can move from Today into the exact practice", async ({
   page,
 }) => {
   await mockApi(page, "authenticated");
@@ -95,38 +177,21 @@ test("authenticated learners can move from Today to the practice bank", async ({
   await expect(
     page.getByRole("heading", {
       level: 1,
-      name: "今天，只完成一件有证据的事。",
+      name: todaySet.title,
     }),
   ).toBeVisible();
-  await expect(
-    page.getByRole("heading", {
-      level: 2,
-      name: "Shared gardens above the street",
-    }),
-  ).toBeVisible();
-  await expect(
-    page.getByText(String(catalog.items.length), { exact: true }),
-  ).toBeVisible();
-  await expect(
-    page.getByText(
-      String(
-        catalog.items.filter((item) => item.source_class === "official_sample")
-          .length,
-      ),
-      { exact: true },
-    ),
-  ).toBeVisible();
 
-  await page.getByRole("button", { name: "开始今日练习" }).click();
+  await page.getByRole("button", { name: "开始" }).click();
 
-  await expect(page).toHaveURL(/\/practice$/u);
+  await expect(page).toHaveURL(
+    /\/practice\/direct%3Aoriginal-reading-pocket-wetlands-v1$/u,
+  );
   await expect(
     page.getByRole("heading", {
       level: 1,
-      name: "练习题库",
+      name: todaySet.title,
     }),
   ).toBeVisible();
-  await expect(page.getByText("找到 114 项", { exact: false })).toBeVisible();
 });
 
 test("desktop rail supports keyboard navigation and moves focus to content", async ({
@@ -174,6 +239,18 @@ test("390px masthead menu is usable without horizontal overflow", async ({
   await expect(navigation).toBeVisible();
   await expect(page.getByRole("button", { name: "关闭导航" })).toBeVisible();
 
+  await expect(navigation.getByRole("link")).toHaveCount(4);
+  expect(await navigation.getByRole("link").allTextContents()).toEqual([
+    "今日",
+    "练习",
+    "复盘",
+    "资料库",
+  ]);
+  const settingsLink = page.locator(".site-masthead__settings");
+  await expect(settingsLink).toBeVisible();
+  await expect(settingsLink).toHaveAttribute("href", "/settings");
+  await expect(navigation.locator(".site-masthead__settings")).toHaveCount(0);
+
   const libraryLink = navigation.getByRole("link", {
     name: "资料库",
   });
@@ -191,7 +268,7 @@ test("390px masthead menu is usable without horizontal overflow", async ({
   await expect(
     page.getByRole("heading", {
       level: 1,
-      name: "今天，只完成一件有证据的事。",
+      name: todaySet.title,
     }),
   ).toBeVisible();
 });
@@ -227,12 +304,14 @@ test("official resources always open in an isolated new tab", async ({
   page,
 }) => {
   await mockApi(page, "authenticated");
-  await gotoWorkbench(page, "/practice");
+  await gotoWorkbench(
+    page,
+    `/practice/${encodeURIComponent(`official:${officialItem.exercise_id}`)}`,
+  );
 
-  await page
-    .getByRole("button", { name: /打开练习：Official sample/u })
-    .first()
-    .click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: officialItem.title }),
+  ).toBeVisible();
 
   const officialLink = page.getByRole("link", { name: "打开官方原件" });
   await expect(officialLink).toBeVisible();

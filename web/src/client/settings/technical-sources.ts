@@ -1,23 +1,22 @@
-export type LearningToolStatus = "connected" | "adapted" | "reference";
+export type TechnicalSourceStatus = "connected" | "adapted" | "reference";
 
-export interface LearningTool {
+export interface TechnicalSource {
   readonly title: string;
   readonly owner: string;
   readonly url: string;
-  readonly status: LearningToolStatus;
+  readonly status: TechnicalSourceStatus;
   readonly useFor: string;
 }
 
-export const LEARNING_TOOL_STATUS_LABELS: Record<
-  LearningToolStatus,
-  string
+export const TECHNICAL_SOURCE_STATUS_LABELS: Readonly<
+  Record<TechnicalSourceStatus, string>
 > = {
   connected: "已接入",
   adapted: "已融入",
   reference: "参考源",
 };
 
-export const LEARNING_TOOLS: readonly LearningTool[] = [
+export const TECHNICAL_SOURCES: readonly TechnicalSource[] = [
   {
     title: "OpenIELTS-AI",
     owner: "Shpaldik",
