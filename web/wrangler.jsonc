@@ -26,6 +26,7 @@
   },
   "vars": {
     "APP_VERSION": "test",
-    "ENVIRONMENT": "local"
+    "ENVIRONMENT": "local",
+    "GCS_BUCKET_NAME": "ielts-workbench-private-337893304981"
   }
 }

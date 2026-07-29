@@ -9,5 +9,6 @@ export interface Env {
   GOOGLE_CLOUD_PROJECT?: string;
   AGENT_SEARCH_LOCATION?: string;
   AGENT_SEARCH_DATA_STORE_ID?: string;
+  GCS_BUCKET_NAME?: string;
   IELTS_CLOUD_READ_TOKEN_HASH?: string;
 }
