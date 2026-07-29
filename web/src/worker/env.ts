@@ -5,5 +5,9 @@ export interface Env {
   DB: D1Database;
   ENVIRONMENT: "local" | "preview" | "production";
   GEMINI_API_KEY?: string;
+  GOOGLE_SERVICE_ACCOUNT_JSON_B64?: string;
+  GOOGLE_CLOUD_PROJECT?: string;
+  AGENT_SEARCH_LOCATION?: string;
+  AGENT_SEARCH_DATA_STORE_ID?: string;
   IELTS_CLOUD_READ_TOKEN_HASH?: string;
 }
