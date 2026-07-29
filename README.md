@@ -26,6 +26,9 @@ This project is not affiliated with or endorsed by IELTS, the British Council, I
 - A compact study coach on the Progress page: conclusion, exact evidence, at
   most three corrections, and one next session. It never invents an official
   score or a weakness from missing evidence.
+- Gemini-only Writing/Speaking review and vocabulary extraction. Requests are
+  processed without provider-side interaction storage; the credential remains
+  a server-only Worker secret and is never sent to the browser.
 - Optional cloud evidence for the local Skill through
   `IELTS_CLOUD_URL` and `IELTS_CLOUD_READ_TOKEN`; any cloud failure falls back
   to local append-only history.
@@ -56,7 +59,11 @@ npm run dev -- --host 127.0.0.1 --port 4188
 ```
 
 Then open `http://127.0.0.1:4188/`. Local secrets and D1 state remain ignored
-by Git.
+by Git. Copy `web/.dev.vars.example` to the ignored `web/.dev.vars`, keep the
+existing authentication values, and set `GEMINI_API_KEY` there to enable AI
+review and vocabulary extraction locally. Production uses the same name as a
+Sites server secret; never put the value in Wrangler `vars`, browser code, or
+Git.
 
 ## Verify
 

@@ -4,11 +4,15 @@ import type {
   AiReviewResponse,
   AiReviewResult,
 } from "../../shared/ai-review";
+import {
+  GEMINI_REQUEST_TIMEOUT_MS,
+  GeminiProviderError,
+  generateGeminiStructured,
+} from "../ai/gemini";
 import { ApiError } from "../http/errors";
 
 interface EvaluatorConfig {
   name: string;
-  model: string;
   kind: "writing" | "speaking" | "reading_review";
   instructions: string;
   criteria: string[];
@@ -16,21 +20,12 @@ interface EvaluatorConfig {
 }
 
 type JsonSchema = Record<string, unknown>;
-export const OPENAI_REQUEST_TIMEOUT_MS = 55_000;
 
-interface OpenAIResponseBody {
-  output_text?: string;
-  output?: Array<{
-    content?: Array<{ text?: string; refusal?: string }>;
-  }>;
-  usage?: AiReviewResponse["usage"];
-  error?: { code?: string; message?: string; type?: string };
-}
+export const AI_REVIEW_REQUEST_TIMEOUT_MS = GEMINI_REQUEST_TIMEOUT_MS;
 
 const CONFIGS: Record<AiReviewKind, EvaluatorConfig> = {
   writing_task_2: {
     name: "IELTS Academic Writing Task 2",
-    model: "gpt-4o-mini",
     kind: "writing",
     maxOutputTokens: 1600,
     instructions:
@@ -44,7 +39,6 @@ const CONFIGS: Record<AiReviewKind, EvaluatorConfig> = {
   },
   speaking_transcript: {
     name: "IELTS Speaking Transcript Review",
-    model: "gpt-4o-mini",
     kind: "speaking",
     maxOutputTokens: 1400,
     instructions:
@@ -58,7 +52,6 @@ const CONFIGS: Record<AiReviewKind, EvaluatorConfig> = {
   },
   reading_mistake_review: {
     name: "IELTS Reading Mistake Review",
-    model: "gpt-4o-mini",
     kind: "reading_review",
     maxOutputTokens: 1400,
     instructions:
@@ -159,35 +152,6 @@ function userPrompt(input: AiReviewRequest): string {
   return `QUESTION OR TASK:\n${input.question}\n\nLEARNER RESPONSE:\n${input.response}${metadata}`;
 }
 
-function extractText(body: OpenAIResponseBody): string {
-  if (typeof body.output_text === "string" && body.output_text.length > 0) {
-    return body.output_text;
-  }
-  for (const output of body.output ?? []) {
-    for (const content of output.content ?? []) {
-      if (typeof content.refusal === "string") {
-        throw new ApiError(502, "ai_review_refused", content.refusal);
-      }
-      if (typeof content.text === "string" && content.text.length > 0) {
-        return content.text;
-      }
-    }
-  }
-  throw new ApiError(
-    502,
-    "ai_review_invalid_response",
-    "AI review returned an empty response.",
-  );
-}
-
-function isTimeoutError(error: unknown): boolean {
-  if (error === null || typeof error !== "object") {
-    return false;
-  }
-  const name = Reflect.get(error, "name");
-  return name === "TimeoutError" || name === "AbortError";
-}
-
 function validateResult(value: unknown): AiReviewResult {
   if (value === null || typeof value !== "object" || Array.isArray(value)) {
     throw new ApiError(
@@ -211,94 +175,72 @@ function validateResult(value: unknown): AiReviewResult {
   return result as AiReviewResult;
 }
 
-export function aiProviderError(
-  status: number,
-  error?: OpenAIResponseBody["error"],
-): ApiError {
-  const message = error?.message ?? "";
-  const isQuotaError =
-    error?.code === "insufficient_quota" ||
-    error?.type === "insufficient_quota" ||
-    /exceeded your current quota/iu.test(message);
-
-  if (isQuotaError) {
-    return new ApiError(
-      503,
-      "ai_review_quota_exhausted",
-      "AI 批改额度已用完，请更换有额度的密钥后重试。",
-    );
-  }
-
-  if (status === 401 || error?.code === "invalid_api_key") {
-    return new ApiError(
-      503,
-      "ai_review_invalid_key",
-      "AI 批改密钥无效，请更新密钥后重试。",
-    );
-  }
-
-  return new ApiError(
-    502,
-    "ai_review_provider_error",
-    "AI 批改暂时不可用，请稍后再试。",
-  );
-}
-
-export async function evaluateOpenIelts(
-  input: AiReviewRequest,
-  env: { OPENAI_API_KEY?: string; OPENAI_BASE_URL?: string },
-): Promise<AiReviewResponse> {
-  const apiKey = env.OPENAI_API_KEY;
-  if (apiKey === undefined || apiKey.trim().length === 0) {
-    throw new ApiError(
-      503,
-      "ai_review_not_configured",
-      "AI review is not configured. Set OPENAI_API_KEY on the Worker.",
-    );
-  }
-
-  const config = CONFIGS[input.kind];
-  const endpoint = `${(env.OPENAI_BASE_URL ?? "https://api.openai.com/v1").replace(/\/$/u, "")}/responses`;
-  let response: Response;
-  try {
-    response = await fetch(endpoint, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-      },
-      signal: AbortSignal.timeout(OPENAI_REQUEST_TIMEOUT_MS),
-      body: JSON.stringify({
-        model: config.model,
-        store: false,
-        input: [
-          {
-            role: "system",
-            content: [{ type: "input_text", text: systemPrompt(config) }],
-          },
-          {
-            role: "user",
-            content: [{ type: "input_text", text: userPrompt(input) }],
-          },
-        ],
-        text: {
-          format: {
-            type: "json_schema",
-            name: `ielts_${config.kind}_feedback`,
-            strict: true,
-            schema: resultSchema(config.kind),
-          },
-        },
-        max_output_tokens: config.maxOutputTokens,
-      }),
-    });
-  } catch (error) {
-    if (isTimeoutError(error)) {
-      throw new ApiError(
+export function aiReviewProviderError(error: GeminiProviderError): ApiError {
+  switch (error.kind) {
+    case "not_configured":
+      return new ApiError(
+        503,
+        "ai_review_not_configured",
+        "AI review is not configured. Set GEMINI_API_KEY on the Worker.",
+      );
+    case "timeout":
+      return new ApiError(
         504,
         "ai_review_timeout",
         "AI 批改响应超时，请稍后重试。",
       );
+    case "refused":
+      return new ApiError(
+        502,
+        "ai_review_refused",
+        "AI 未能处理这段内容，请修改后重试。",
+      );
+    case "invalid_key":
+      return new ApiError(
+        503,
+        "ai_review_invalid_key",
+        "AI 批改密钥无效，请更新密钥后重试。",
+      );
+    case "quota_exhausted":
+      return new ApiError(
+        503,
+        "ai_review_quota_exhausted",
+        "AI 批改额度已用完，请更换有额度的密钥后重试。",
+      );
+    case "invalid_response":
+      return new ApiError(
+        502,
+        "ai_review_invalid_response",
+        "AI 批改返回了无法识别的结果，请稍后重试。",
+      );
+    case "provider_error":
+      return new ApiError(
+        502,
+        "ai_review_provider_error",
+        "AI 批改暂时不可用，请稍后再试。",
+      );
+  }
+}
+
+export async function evaluateAiReview(
+  input: AiReviewRequest,
+  env: { GEMINI_API_KEY?: string },
+): Promise<AiReviewResponse> {
+  const config = CONFIGS[input.kind];
+  let generated;
+  try {
+    generated = await generateGeminiStructured<unknown>(
+      {
+        systemInstruction: systemPrompt(config),
+        input: userPrompt(input),
+        schema: resultSchema(config.kind),
+        maxOutputTokens: config.maxOutputTokens,
+      },
+      env,
+    );
+  } catch (error) {
+    if (error instanceof GeminiProviderError) {
+      throw aiReviewProviderError(error);
     }
     throw new ApiError(
       502,
@@ -307,39 +249,11 @@ export async function evaluateOpenIelts(
     );
   }
 
-  let body: OpenAIResponseBody;
-  try {
-    body = (await response.json()) as OpenAIResponseBody;
-  } catch {
-    throw new ApiError(
-      502,
-      "ai_review_invalid_response",
-      "AI 批改返回了无法识别的结果，请稍后重试。",
-    );
-  }
-  if (!response.ok) {
-    throw aiProviderError(response.status, body.error);
-  }
-
-  let decoded: unknown;
-  try {
-    decoded = JSON.parse(extractText(body));
-  } catch (error) {
-    if (error instanceof ApiError) {
-      throw error;
-    }
-    throw new ApiError(
-      502,
-      "ai_review_invalid_response",
-      "AI 批改返回了无法识别的结果，请稍后重试。",
-    );
-  }
-
   return {
     schema_version: "ai-review.v1",
     evaluator: config.name,
-    model: config.model,
-    result: validateResult(decoded),
-    ...(body.usage === undefined ? {} : { usage: body.usage }),
+    model: generated.model,
+    result: validateResult(generated.data),
+    ...(generated.usage === undefined ? {} : { usage: generated.usage }),
   };
 }

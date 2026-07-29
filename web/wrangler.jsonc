@@ -20,8 +20,8 @@
   "secrets": {
     "required": [
       "AUTH_ACCESS_VERIFIER",
+      "GEMINI_API_KEY",
       "IELTS_CLOUD_READ_TOKEN_HASH",
-      "OPENAI_API_KEY"
     ]
   },
   "vars": {

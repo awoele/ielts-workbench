@@ -55,7 +55,7 @@ describe("VocabularyPage", () => {
     const extractor = vi.fn(async () => ({
       schema_version: "vocabulary-extraction.v1" as const,
       extractor: "IELTS Vocabulary Extractor",
-      model: "gpt-4o-mini",
+      model: "gemini-3.6-flash",
       baseline_band: 6,
       items: [
         {

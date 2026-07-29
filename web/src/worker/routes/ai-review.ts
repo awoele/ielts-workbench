@@ -5,7 +5,7 @@ import { AuthenticatedRateLimiter } from "../auth/authenticated-rate-limit";
 import { readSession } from "../auth/session";
 import { SessionRepository } from "../db/session-repository";
 import type { Env } from "../env";
-import { evaluateOpenIelts } from "../ai-review/openielts";
+import { evaluateAiReview } from "../ai-review/review";
 import { ApiError, apiErrorResponse } from "../http/errors";
 import { assertMutationOrigin } from "../http/origin";
 import { readBoundedJson } from "../http/read-json";
@@ -68,6 +68,6 @@ aiReviewRoutes.post("/", async (context) => {
     );
   }
 
-  const body = await evaluateOpenIelts(parsed.data, context.env);
+  const body = await evaluateAiReview(parsed.data, context.env);
   return context.json(body, 200, { "Cache-Control": "no-store" });
 });

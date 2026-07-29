@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -37,6 +37,39 @@ afterEach(async () => {
 });
 
 describe("public artifact privacy audit", () => {
+  it("declares Gemini as the only server-side AI credential", async () => {
+    const [envSource, wrangler, devVarsExample, workerConfig, readme, settings] =
+      await Promise.all([
+        readFile(resolve(process.cwd(), "src/worker/env.ts"), "utf8"),
+        readFile(resolve(process.cwd(), "wrangler.jsonc"), "utf8"),
+        readFile(resolve(process.cwd(), ".dev.vars.example"), "utf8"),
+        readFile(resolve(process.cwd(), "vitest.worker.config.ts"), "utf8"),
+        readFile(resolve(process.cwd(), "../README.md"), "utf8"),
+        readFile(
+          resolve(process.cwd(), "src/client/pages/FoundationPage.tsx"),
+          "utf8",
+        ),
+      ]);
+    const configuration = [
+      envSource,
+      wrangler,
+      devVarsExample,
+      workerConfig,
+      readme,
+      settings,
+    ].join("\n");
+
+    expect(envSource).toContain("GEMINI_API_KEY?: string");
+    expect(wrangler).toMatch(/"required"\s*:\s*\[[\s\S]*"GEMINI_API_KEY"/u);
+    expect(devVarsExample).toContain(
+      "GEMINI_API_KEY=replace-with-your-gemini-api-key",
+    );
+    expect(workerConfig).toContain('GEMINI_API_KEY: ""');
+    expect(readme).toContain("Gemini");
+    expect(settings).toContain("Gemini");
+    expect(configuration).not.toMatch(/\bOPENAI_(?:API_KEY|BASE_URL)\b/u);
+  });
+
   it("accepts an opaque WOFF2 font under the public font directory", async () => {
     const artifactRoot = await temporaryArtifactRoot();
     const fontDirectory = join(artifactRoot, "client", "fonts");
@@ -62,6 +95,9 @@ describe("public artifact privacy audit", () => {
       join(artifactRoot, "NOTICE"),
       [
         "Synthetic public shell.",
+        "GEMINI_API_KEY is the name of a server-only binding, not its value.",
+        "Gemini API key placeholders such as AQ.short-test-value are not credentials.",
+        "Authorization: Bearer test-token is illustrative prose.",
         "https://ielts.org/cdn/ielts-sample-tests/ielts-listening-sample-tasks-2023.pdf",
       ].join("\n"),
     );
@@ -85,6 +121,10 @@ describe("public artifact privacy audit", () => {
           "data/history/attempts.v1.jsonl",
           String.raw`C:\Users\learner\private.pdf`,
           "OPENAI_API_KEY=not-a-real-key",
+          "GEMINI_API_KEY=replace-with-a-real-secret",
+          `x-goog-api-key: AQ.${"a".repeat(48)}`,
+          `Authorization: Bearer ${"b".repeat(48)}`,
+          `AIza${"c".repeat(35)}`,
           "AUTH_ACCESS_VERIFIER=not-a-real-verifier",
           "https://ielts.org/cdn/not-reviewed.pdf",
           String.raw`https:\/\/ielts.org\/cdn\/also-not-reviewed.mp3`,
@@ -113,6 +153,9 @@ describe("public artifact privacy audit", () => {
     expect(result.stderr).toContain("local variable file");
     expect(result.stderr).toContain("Windows drive path");
     expect(result.stderr).toContain("OPENAI_API_KEY");
+    expect(result.stderr).toContain("GEMINI_API_KEY assignment");
+    expect(result.stderr).toContain("Gemini-style secret value");
+    expect(result.stderr).toContain("authorization credential value");
     expect(result.stderr).toContain("AUTH_ACCESS_VERIFIER");
     expect(result.stderr).toContain("PDF magic");
     expect(result.stderr).toContain("MP3 magic");

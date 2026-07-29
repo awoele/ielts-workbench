@@ -91,7 +91,7 @@ describe("POST /api/v1/ai-review", () => {
       error: {
         code: "ai_review_not_configured",
         message:
-          "AI review is not configured. Set OPENAI_API_KEY on the Worker.",
+          "AI review is not configured. Set GEMINI_API_KEY on the Worker.",
       },
     });
   });

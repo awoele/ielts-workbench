@@ -40,6 +40,13 @@ await rm(sitesServer, { recursive: true, force: true });
 const generatedConfig = JSON.parse(await readFile(generatedWrangler, "utf8"));
 delete generatedConfig.configPath;
 delete generatedConfig.userConfigPath;
+// Secrets belong to Worker bindings, never plaintext `vars`. Remove accidental
+// plaintext configuration before the audited artifact can be packaged.
+if (generatedConfig.vars && typeof generatedConfig.vars === "object") {
+  delete generatedConfig.vars.GEMINI_API_KEY;
+  delete generatedConfig.vars.OPENAI_API_KEY;
+  delete generatedConfig.vars.OPENAI_BASE_URL;
+}
 await writeFile(
   generatedWrangler,
   `${JSON.stringify(generatedConfig)}\n`,

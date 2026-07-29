@@ -31,8 +31,8 @@ Selected Writing review structures in IELTS All-in-One Skills retain Aaron Liang
 - Source: https://github.com/Shpaldik/OpenIELTS-AI
 - Fixed revision inspected: `4d876f34407bd5ecfae5ae55114ced53c38c30b4`
 - License: MIT; retained at `licenses/openielts-ai-MIT.txt`
-- Adapted ideas/code: structured evaluator contract, Writing Task 2 / Speaking transcript / Reading mistake-review rubric configuration, evidence-first prompts, JSON-schema response shape, and OpenAI Responses API adapter pattern.
-- Destination: `web/src/worker/ai-review/openielts.ts`, `web/src/worker/routes/ai-review.ts`, and the Practice page AI Review panel.
+- Adapted ideas/code: structured evaluator contract, Writing Task 2 / Speaking transcript / Reading mistake-review rubric configuration, evidence-first prompts, JSON-schema response shape, and a stateless provider-adapter pattern now implemented with Gemini Interactions.
+- Destination: `web/src/worker/ai/gemini.ts`, `web/src/worker/ai-review/review.ts`, `web/src/worker/routes/ai-review.ts`, and the Practice page AI Review panel.
 - Modifications: integrated as an authenticated Worker API, removed CLI/YAML runtime dependency, kept API keys server-side, added rate limiting and no-store responses.
 
 ## Indirect workflow sources

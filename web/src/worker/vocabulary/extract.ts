@@ -3,21 +3,17 @@ import {
   type VocabularyExtractionRequest,
   type VocabularyExtractionResponse,
 } from "../../shared/vocabulary";
+import {
+  GEMINI_MODEL,
+  GEMINI_REQUEST_TIMEOUT_MS,
+  GeminiProviderError,
+  generateGeminiStructured,
+} from "../ai/gemini";
 import { ApiError } from "../http/errors";
 
 type JsonSchema = Record<string, unknown>;
 
-interface OpenAIResponseBody {
-  output_text?: string;
-  output?: Array<{
-    content?: Array<{ text?: string; refusal?: string }>;
-  }>;
-  usage?: VocabularyExtractionResponse["usage"];
-  error?: { code?: string; message?: string; type?: string };
-}
-
-const MODEL = "gpt-4o-mini";
-export const OPENAI_REQUEST_TIMEOUT_MS = 55_000;
+export const VOCABULARY_REQUEST_TIMEOUT_MS = GEMINI_REQUEST_TIMEOUT_MS;
 
 function extractionSchema(): JsonSchema {
   return {
@@ -92,14 +88,6 @@ function userPrompt(input: VocabularyExtractionRequest): string {
   return `MATERIAL TITLE:\n${title}\n\nMATERIAL:\n${input.text}`;
 }
 
-function isTimeoutError(error: unknown): boolean {
-  if (error === null || typeof error !== "object") {
-    return false;
-  }
-  const name = Reflect.get(error, "name");
-  return name === "TimeoutError" || name === "AbortError";
-}
-
 function normalizeTarget(target: string): string {
   return target.trim().replace(/\s+/gu, " ").toLocaleLowerCase("en");
 }
@@ -131,158 +119,76 @@ function verifiedUniqueItems(
   return verified;
 }
 
-function extractText(body: OpenAIResponseBody): string {
-  if (typeof body.output_text === "string" && body.output_text.length > 0) {
-    return body.output_text;
-  }
-
-  for (const output of body.output ?? []) {
-    for (const content of output.content ?? []) {
-      if (typeof content.refusal === "string") {
-        throw new ApiError(
-          502,
-          "vocabulary_extraction_refused",
-          "AI 未能处理这段材料，请更换文本后重试。",
-        );
-      }
-      if (typeof content.text === "string" && content.text.length > 0) {
-        return content.text;
-      }
-    }
-  }
-
-  throw new ApiError(
-    502,
-    "vocabulary_extraction_invalid_response",
-    "AI 摘录返回了空结果，请重试。",
-  );
-}
-
-function providerError(
-  status: number,
-  error?: OpenAIResponseBody["error"],
-): ApiError {
-  const message = error?.message ?? "";
-  const quotaExhausted =
-    error?.code === "insufficient_quota" ||
-    error?.type === "insufficient_quota" ||
-    /exceeded your current quota/iu.test(message);
-
-  if (quotaExhausted) {
-    return new ApiError(
-      503,
-      "vocabulary_extraction_quota_exhausted",
-      "AI 摘录额度已用完，请更新可用密钥后重试。",
-    );
-  }
-
-  if (status === 401 || error?.code === "invalid_api_key") {
-    return new ApiError(
-      503,
-      "vocabulary_extraction_invalid_key",
-      "AI 摘录密钥无效，请更新密钥后重试。",
-    );
-  }
-
-  return new ApiError(
-    502,
-    "vocabulary_extraction_provider_error",
-    "AI 摘录暂时不可用，请稍后再试。",
-  );
-}
-
-export async function extractVocabulary(
-  input: VocabularyExtractionRequest,
-  env: { OPENAI_API_KEY?: string; OPENAI_BASE_URL?: string },
-): Promise<VocabularyExtractionResponse> {
-  const apiKey = env.OPENAI_API_KEY;
-  if (apiKey === undefined || apiKey.trim().length === 0) {
-    throw new ApiError(
-      503,
-      "vocabulary_extraction_not_configured",
-      "AI 摘录尚未配置，请先配置服务端密钥。",
-    );
-  }
-
-  const endpoint = `${(env.OPENAI_BASE_URL ?? "https://api.openai.com/v1").replace(/\/$/u, "")}/responses`;
-  let response: Response;
-  try {
-    response = await fetch(endpoint, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-      },
-      signal: AbortSignal.timeout(OPENAI_REQUEST_TIMEOUT_MS),
-      body: JSON.stringify({
-        model: MODEL,
-        store: false,
-        input: [
-          {
-            role: "system",
-            content: [{ type: "input_text", text: systemPrompt(input) }],
-          },
-          {
-            role: "user",
-            content: [{ type: "input_text", text: userPrompt(input) }],
-          },
-        ],
-        text: {
-          format: {
-            type: "json_schema",
-            name: "ielts_vocabulary_cards",
-            strict: true,
-            schema: extractionSchema(),
-          },
-        },
-        max_output_tokens: 2_600,
-      }),
-    });
-  } catch (error) {
-    if (isTimeoutError(error)) {
-      throw new ApiError(
+function vocabularyProviderError(error: GeminiProviderError): ApiError {
+  switch (error.kind) {
+    case "not_configured":
+      return new ApiError(
+        503,
+        "vocabulary_extraction_not_configured",
+        "AI 摘录尚未配置，请先配置服务端密钥。",
+      );
+    case "timeout":
+      return new ApiError(
         504,
         "vocabulary_extraction_timeout",
         "AI 摘录响应超时，请稍后重试。",
       );
-    }
-    throw new ApiError(
-      502,
-      "vocabulary_extraction_provider_error",
-      "AI 摘录暂时不可用，请稍后再试。",
-    );
+    case "refused":
+      return new ApiError(
+        502,
+        "vocabulary_extraction_refused",
+        "AI 未能处理这段材料，请更换文本后重试。",
+      );
+    case "invalid_key":
+      return new ApiError(
+        503,
+        "vocabulary_extraction_invalid_key",
+        "AI 摘录密钥无效，请更新密钥后重试。",
+      );
+    case "quota_exhausted":
+      return new ApiError(
+        503,
+        "vocabulary_extraction_quota_exhausted",
+        "AI 摘录额度已用完，请更新可用密钥后重试。",
+      );
+    case "provider_error":
+      return new ApiError(
+        502,
+        "vocabulary_extraction_provider_error",
+        "AI 摘录暂时不可用，请稍后再试。",
+      );
+    case "invalid_response":
+      return new ApiError(
+        502,
+        "vocabulary_extraction_invalid_response",
+        "AI 摘录返回了无法识别的结果，请重试。",
+      );
   }
+}
 
-  let body: OpenAIResponseBody;
+export async function extractVocabulary(
+  input: VocabularyExtractionRequest,
+  env: { GEMINI_API_KEY?: string },
+): Promise<VocabularyExtractionResponse> {
+  let generated;
   try {
-    body = (await response.json()) as OpenAIResponseBody;
-  } catch {
-    throw new ApiError(
-      502,
-      "vocabulary_extraction_invalid_response",
-      "AI 摘录返回了无法识别的结果，请重试。",
+    generated = await generateGeminiStructured<unknown>(
+      {
+        systemInstruction: systemPrompt(input),
+        input: userPrompt(input),
+        schema: extractionSchema(),
+        maxOutputTokens: 2_600,
+      },
+      env,
     );
-  }
-
-  if (!response.ok) {
-    throw providerError(response.status, body.error);
-  }
-
-  let decoded: unknown;
-  try {
-    decoded = JSON.parse(extractText(body));
   } catch (error) {
-    if (error instanceof ApiError) {
-      throw error;
+    if (error instanceof GeminiProviderError) {
+      throw vocabularyProviderError(error);
     }
-    throw new ApiError(
-      502,
-      "vocabulary_extraction_invalid_response",
-      "AI 摘录返回了无法识别的结果，请重试。",
-    );
+    throw error;
   }
 
-  const parsed = VocabularyExtractionResultSchema.safeParse(decoded);
+  const parsed = VocabularyExtractionResultSchema.safeParse(generated.data);
   if (!parsed.success) {
     throw new ApiError(
       502,
@@ -303,9 +209,9 @@ export async function extractVocabulary(
   return {
     schema_version: "vocabulary-extraction.v1",
     extractor: "IELTS Vocabulary Extractor",
-    model: MODEL,
+    model: generated.model || GEMINI_MODEL,
     baseline_band: input.baseline_band,
     items,
-    ...(body.usage === undefined ? {} : { usage: body.usage }),
+    ...(generated.usage === undefined ? {} : { usage: generated.usage }),
   };
 }

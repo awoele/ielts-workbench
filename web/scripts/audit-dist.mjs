@@ -44,6 +44,14 @@ const localVariableFilePattern = /^(?:\.dev\.vars|\.env)(?:[._-].*)?$/iu;
 const windowsDrivePathPattern = /\b[A-Za-z]:[\\/][^"'`\r\n<>]*/u;
 const urlCandidatePattern = /(?:https?:)?\/\/[^\s"'`\\<>;,]+/giu;
 const authVerifierName = "AUTH_ACCESS_VERIFIER";
+const geminiApiKeyAssignmentPattern =
+  /(?:^|[\s,;{}])["']?GEMINI_API_KEY["']?\s*(?:=|:)/gmu;
+const geminiStyleSecretPatterns = [
+  /\bAQ\.[A-Za-z0-9_-]{32,}\b/gu,
+  /\bAIza[A-Za-z0-9_-]{30,}\b/gu,
+];
+const literalAuthorizationCredentialPattern =
+  /\b(?:Authorization|Proxy-Authorization|x-goog-api-key)\b\s*[:=]\s*["']?(?:Bearer\s+)?[A-Za-z0-9._~+/=-]{32,}["']?/giu;
 
 function isClientArtifact(artifactPath) {
   return artifactPath === "client" || artifactPath.startsWith("client/");
@@ -212,6 +220,29 @@ function authVerifierFailures(text, artifactPath) {
     }
     index = text.indexOf(authVerifierName, index + authVerifierName.length);
   }
+  return failures;
+}
+
+function aiCredentialFailures(text, artifactPath) {
+  const failures = [];
+  if (geminiApiKeyAssignmentPattern.test(text)) {
+    failures.push(`${artifactPath}: GEMINI_API_KEY assignment in public build`);
+  }
+  geminiApiKeyAssignmentPattern.lastIndex = 0;
+
+  if (geminiStyleSecretPatterns.some((pattern) => pattern.test(text))) {
+    failures.push(`${artifactPath}: Gemini-style secret value in public build`);
+  }
+  for (const pattern of geminiStyleSecretPatterns) {
+    pattern.lastIndex = 0;
+  }
+
+  if (literalAuthorizationCredentialPattern.test(text)) {
+    failures.push(
+      `${artifactPath}: literal authorization credential value in public build`,
+    );
+  }
+  literalAuthorizationCredentialPattern.lastIndex = 0;
   return failures;
 }
 
@@ -435,6 +466,7 @@ export async function auditPublicArtifacts({ artifactRoot = distRoot } = {}) {
     if (/\bsk-[A-Za-z0-9_-]{20,}\b/u.test(text)) {
       failures.push(`${artifactPath}: OpenAI-style secret value in public build`);
     }
+    failures.push(...aiCredentialFailures(text, artifactPath));
     failures.push(...authVerifierFailures(text, artifactPath));
     for (const secretValue of localSecretValues) {
       if (text.includes(secretValue)) {

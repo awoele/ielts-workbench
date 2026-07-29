@@ -7,6 +7,6 @@ AUTH_ACCESS_VERIFIER=replace-with-64-character-sha256-hex-digest
 # The browser never receives this value; configure only the SHA-256 digest here.
 IELTS_CLOUD_READ_TOKEN_HASH=replace-with-64-character-sha256-hex-digest
 
-# Optional: enables /api/v1/ai-review. Keep this server-side only.
-OPENAI_API_KEY=sk-your-openai-api-key
-# OPENAI_BASE_URL=https://api.openai.com/v1
+# Enables Gemini-only AI review and vocabulary extraction.
+# Keep this value server-side; never place it in client code or commit it.
+GEMINI_API_KEY=replace-with-your-gemini-api-key

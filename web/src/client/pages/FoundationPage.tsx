@@ -47,8 +47,8 @@ export function FoundationPage({
           <dd>仅同步分数与逐题正误；答案原文、收藏和词汇留在当前浏览器。</dd>
         </div>
         <div>
-          <dt>AI 摘录</dt>
-          <dd>材料经服务端临时处理，API 密钥不会进入浏览器或 GitHub。</dd>
+          <dt>AI 服务</dt>
+          <dd>批改与词汇摘录只使用 Gemini；材料临时处理，密钥仅保存在服务端。</dd>
         </div>
         <div>
           <dt>账户</dt>

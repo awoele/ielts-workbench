@@ -4,7 +4,6 @@ export interface Env {
   AUTH_ACCESS_VERIFIER: string;
   DB: D1Database;
   ENVIRONMENT: "local" | "preview" | "production";
+  GEMINI_API_KEY?: string;
   IELTS_CLOUD_READ_TOKEN_HASH?: string;
-  OPENAI_API_KEY?: string;
-  OPENAI_BASE_URL?: string;
 }
