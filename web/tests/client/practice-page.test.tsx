@@ -229,16 +229,6 @@ function installPracticeServer(
   return fetchMock;
 }
 
-async function openPracticeSet(user: ReturnType<typeof userEvent.setup>) {
-  await screen.findByRole("heading", {
-    name: "练习题库",
-  });
-  await user.click(
-    screen.getByRole("button", { name: `打开练习：${setSummary.title}` }),
-  );
-  await screen.findByRole("heading", { name: setSummary.title });
-}
-
 beforeEach(() => {
   window.localStorage.clear();
   window.history.replaceState(null, "", "/practice");
@@ -259,105 +249,97 @@ afterEach(() => {
 });
 
 describe("PracticePage", () => {
-  it("keeps personal tools in one clean tabbed workspace", async () => {
-    installPracticeServer();
-    const user = userEvent.setup();
-    render(<PracticePage />);
+  it("renders a focused landing that delegates discovery to Library", () => {
+    render(<PracticePage contentId={null} />);
 
-    await screen.findByRole("heading", { name: "练习题库" });
-    await user.click(screen.getByText("个人工具"));
-
-    expect(
-      screen.getByRole("heading", { name: "外部题源答题器" }),
-    ).toBeVisible();
-    expect(screen.getByRole("tab", { name: "外部答题" })).toHaveAttribute(
-      "aria-selected",
-      "true",
+    expect(screen.getByRole("heading", { name: "练习" })).toBeVisible();
+    for (const [label, skill] of [
+      ["Listening", "listening"],
+      ["Reading", "reading"],
+      ["Writing", "writing"],
+      ["Speaking", "speaking"],
+    ] as const) {
+      expect(screen.getByRole("link", { name: label })).toHaveAttribute(
+        "href",
+        `/library/practice?skill=${skill}`,
+      );
+    }
+    expect(screen.getByRole("link", { name: "使用我的材料" })).toHaveAttribute(
+      "href",
+      "/practice/user-material",
     );
-
-    await user.click(screen.getByRole("tab", { name: "自有材料" }));
-
-    expect(
-      screen.getByRole("heading", { name: "自有材料答题纸" }),
-    ).toBeVisible();
-    expect(
-      screen.getByText("外部题源答题器"),
-    ).not.toBeVisible();
+    expect(screen.queryByText("个人工具")).not.toBeInTheDocument();
+    expect(screen.queryByText("学习工具")).not.toBeInTheDocument();
   });
 
-  it("uses a focused source workspace and restores the index tools on return", async () => {
+  it("puts answer checking, drafts, and feedback inside the material context", async () => {
     installPracticeServer();
     const user = userEvent.setup();
-    window.history.replaceState(
-      null,
-      "",
-      "/practice?item=website%3Amentor-roman-tunnels",
+    render(<PracticePage contentId="user-material" />);
+
+    expect(screen.getByRole("heading", { name: "使用我的材料" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "答题核对" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
     );
-    render(<PracticePage />);
+    expect(screen.getByRole("heading", { name: "自有材料答题纸" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "外部题源答题器" })).toBeVisible();
+
+    await user.click(screen.getByRole("button", { name: "写作与口语稿" }));
+    expect(screen.getByRole("heading", { name: "本机练习稿纸" })).toBeVisible();
+    expect(screen.queryByRole("heading", { name: "自有材料答题纸" })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "练习反馈" }));
+    expect(screen.getByRole("heading", { name: "AI 练习批改" })).toBeVisible();
+    expect(screen.queryByText("个人工具")).not.toBeInTheDocument();
+  });
+
+  it("opens an exact website source without rendering the catalog", async () => {
+    installPracticeServer();
+    render(<PracticePage contentId="website:mentor-roman-tunnels" />);
 
     expect(
       await screen.findByRole("heading", { name: "Roman Tunnels" }),
     ).toBeInTheDocument();
     expect(screen.queryByLabelText("搜索题目")).not.toBeInTheDocument();
     expect(screen.queryByText("个人工具")).not.toBeInTheDocument();
-
-    await user.click(screen.getByRole("button", { name: "返回题库" }));
-
-    expect(
-      await screen.findByRole("heading", { name: "练习题库" }),
-    ).toBeInTheDocument();
-    expect(screen.getByLabelText("搜索题目")).toBeInTheDocument();
-    expect(screen.getByText("个人工具")).toBeInTheDocument();
-    expect(screen.getByLabelText("搜索题目")).toHaveFocus();
+    expect(screen.getByRole("link", { name: "返回练习库" })).toHaveAttribute(
+      "href",
+      "/library/practice",
+    );
   });
 
-  it("keeps index tools visible when a source deep link is invalid", async () => {
+  it("shows an actionable unavailable state for an unknown exact id", async () => {
     installPracticeServer();
-    window.history.replaceState(
-      null,
-      "",
-      "/practice?item=website%3Aremoved-source",
-    );
-    render(<PracticePage />);
+    render(<PracticePage contentId="website:removed-source" />);
 
     expect(
-      await screen.findByRole("heading", { name: "练习题库" }),
+      await screen.findByRole("heading", { name: "练习不可用" }),
     ).toBeInTheDocument();
-    expect(screen.getByLabelText("搜索题目")).toBeInTheDocument();
-    expect(screen.getByText("个人工具")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "返回练习库" })).toHaveAttribute(
+      "href",
+      "/library/practice",
+    );
   });
 
-  it("keeps a direct-practice deep link current and clears it on return", async () => {
+  it("loads a direct practice only from its exact route id", async () => {
     installPracticeServer();
-    const user = userEvent.setup();
-    render(<PracticePage />);
+    render(<PracticePage contentId={`direct:${SET_ID}`} />);
 
-    await openPracticeSet(user);
-    expect(new URL(window.location.href).searchParams.get("item")).toBe(
-      `direct:${SET_ID}`,
-    );
-
-    await user.click(
-      screen.getByRole("button", { name: /返回练习列表/u }),
-    );
     expect(
-      await screen.findByRole("heading", { name: "练习题库" }),
+      await screen.findByRole("heading", { name: setSummary.title }),
     ).toBeInTheDocument();
-    expect(new URL(window.location.href).searchParams.has("item")).toBe(false);
+    expect(screen.getByRole("link", { name: "返回练习库" })).toHaveAttribute(
+      "href",
+      "/library/practice",
+    );
   });
 
   it("runs list → detail → mixed answers → review, saves the record, and restarts cleanly", async () => {
     const fetchMock = installPracticeServer();
     const user = userEvent.setup();
-    render(<PracticePage />);
-
-    expect(
-      await screen.findByRole("button", {
-        name: `打开练习：${setSummary.title}`,
-      }),
-    ).toBeInTheDocument();
-
-    await openPracticeSet(user);
+    render(<PracticePage contentId={`direct:${SET_ID}`} />);
+    await screen.findByRole("heading", { name: setSummary.title });
 
     expect(screen.getByRole("heading", { name: "Pocket wetlands" })).toBeInTheDocument();
     expect(
@@ -435,9 +417,8 @@ describe("PracticePage", () => {
   it("allows a completely unanswered set to be submitted and records an empty answer map", async () => {
     const fetchMock = installPracticeServer();
     const user = userEvent.setup();
-    render(<PracticePage />);
-
-    await openPracticeSet(user);
+    render(<PracticePage contentId={`direct:${SET_ID}`} />);
+    await screen.findByRole("heading", { name: setSummary.title });
     expect(screen.getByText("还有 12 题未答；仍可提交。")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "提交并核对答案" }));
 
@@ -472,9 +453,8 @@ describe("PracticePage", () => {
       return new Response(null, { status: 418 });
     });
     const user = userEvent.setup();
-    render(<PracticePage />);
-
-    await openPracticeSet(user);
+    render(<PracticePage contentId={`direct:${SET_ID}`} />);
+    await screen.findByRole("heading", { name: setSummary.title });
     await user.click(screen.getByRole("button", { name: "提交并核对答案" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "暂时无法保存，请重试。",
@@ -489,10 +469,10 @@ describe("PracticePage", () => {
     expect(submissions[0]?.attempt_id).toBe(submissions[1]?.attempt_id);
   });
 
-  it("shows the API error and retries the list without exposing untrusted details", async () => {
-    let failList = true;
+  it("shows the API error and retries an exact direct set without exposing answers", async () => {
+    let failDetail = true;
     installPracticeServer(async (input) => {
-      if (String(input) === "/api/v1/practice/sets" && failList) {
+      if (String(input) === `/api/v1/practice/sets/${SET_ID}` && failDetail) {
         return jsonResponse(
           {
             error: {
@@ -506,18 +486,18 @@ describe("PracticePage", () => {
       return new Response(null, { status: 418 });
     });
     const user = userEvent.setup();
-    render(<PracticePage />);
+    render(<PracticePage contentId={`direct:${SET_ID}`} />);
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "练习服务正在维护，请稍后再试。",
     );
     expect(screen.queryByText("正确答案")).not.toBeInTheDocument();
 
-    failList = false;
+    failDetail = false;
     await user.click(screen.getByRole("button", { name: "重新加载" }));
 
     await waitFor(() => {
-      expect(screen.getByText(setSummary.title)).toBeInTheDocument();
+      expect(screen.getByRole("heading", { name: setSummary.title })).toBeInTheDocument();
     });
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
