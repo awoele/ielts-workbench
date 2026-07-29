@@ -1,16 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-const oauth = vi.hoisted(() => ({
-  getGoogleAccessToken: vi.fn<() => Promise<string>>(),
-}));
-
-vi.mock("../../src/worker/google/oauth", async (importOriginal) => {
-  const original = await importOriginal<
-    typeof import("../../src/worker/google/oauth")
-  >();
-  return { ...original, getGoogleAccessToken: oauth.getGoogleAccessToken };
-});
-
 import {
   deletePrivateObject,
   editorialObjectKey,
@@ -23,10 +12,13 @@ const env = {
   GOOGLE_SERVICE_ACCOUNT_JSON_B64: "test-only-credential",
   GCS_BUCKET_NAME: "ielts-workbench-private-test",
 };
+const dependencies = {
+  getAccessToken: vi.fn<() => Promise<string>>(),
+};
 
 afterEach(() => {
   vi.unstubAllGlobals();
-  oauth.getGoogleAccessToken.mockReset();
+  dependencies.getAccessToken.mockReset();
 });
 
 describe("private GCS editorial storage", () => {
@@ -46,7 +38,7 @@ describe("private GCS editorial storage", () => {
   });
 
   it("uploads private JSON with OAuth and an encoded object name", async () => {
-    oauth.getGoogleAccessToken.mockResolvedValue("oauth-token");
+    dependencies.getAccessToken.mockResolvedValue("oauth-token");
     const fetchMock = vi.fn().mockResolvedValue(
       new Response("{}", {
         status: 200,
@@ -56,11 +48,15 @@ describe("private GCS editorial storage", () => {
     vi.stubGlobal("fetch", fetchMock);
     const objectKey = editorialObjectKey("primary", "quiet-cities");
 
-    const stored = await putPrivateObject(env, {
-      objectKey,
-      contentType: "application/json",
-      body: '{"schema_version":"editorial-reader.v1"}',
-    });
+    const stored = await putPrivateObject(
+      env,
+      {
+        objectKey,
+        contentType: "application/json",
+        body: '{"schema_version":"editorial-reader.v1"}',
+      },
+      dependencies,
+    );
 
     expect(stored).toMatchObject({
       objectKey,
@@ -80,7 +76,7 @@ describe("private GCS editorial storage", () => {
   });
 
   it("downloads owned content without exposing credentials", async () => {
-    oauth.getGoogleAccessToken.mockResolvedValue("private-token");
+    dependencies.getAccessToken.mockResolvedValue("private-token");
     const fetchMock = vi.fn().mockResolvedValue(
       new Response('{"ok":true}', {
         status: 200,
@@ -93,7 +89,7 @@ describe("private GCS editorial storage", () => {
     vi.stubGlobal("fetch", fetchMock);
     const objectKey = editorialObjectKey("primary", "quiet-cities");
 
-    const stored = await getPrivateObject(env, objectKey);
+    const stored = await getPrivateObject(env, objectKey, dependencies);
 
     expect(new TextDecoder().decode(stored.body)).toBe('{"ok":true}');
     expect(stored).toMatchObject({
@@ -108,7 +104,7 @@ describe("private GCS editorial storage", () => {
   });
 
   it("treats deletion as idempotent and maps not-found reads safely", async () => {
-    oauth.getGoogleAccessToken.mockResolvedValue("private-token");
+    dependencies.getAccessToken.mockResolvedValue("private-token");
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce(new Response(null, { status: 404 }))
@@ -116,8 +112,12 @@ describe("private GCS editorial storage", () => {
     vi.stubGlobal("fetch", fetchMock);
     const objectKey = editorialObjectKey("primary", "quiet-cities");
 
-    await expect(deletePrivateObject(env, objectKey)).resolves.toBeUndefined();
-    await expect(getPrivateObject(env, objectKey)).rejects.toMatchObject({
+    await expect(
+      deletePrivateObject(env, objectKey, dependencies),
+    ).resolves.toBeUndefined();
+    await expect(
+      getPrivateObject(env, objectKey, dependencies),
+    ).rejects.toMatchObject({
       kind: "not_found",
       status: 404,
       message: "Editorial content was not found.",

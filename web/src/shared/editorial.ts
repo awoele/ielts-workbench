@@ -80,7 +80,7 @@ export const EditorialBaselineBandSchema = z
   });
 
 export const EditorialSearchRequestSchema = z.strictObject({
-  query: z.string().trim().min(2).max(300),
+  query: z.string().trim().min(2).max(120),
   page_size: z.number().int().min(1).max(20).default(10),
 });
 
@@ -95,7 +95,7 @@ export const EditorialSearchResultSchema = z.strictObject({
 
 export const EditorialSearchResponseSchema = z.strictObject({
   schema_version: z.literal("editorial-search.v1"),
-  query: z.string().trim().min(2).max(300),
+  query: z.string().trim().min(2).max(120),
   results: z.array(EditorialSearchResultSchema).max(20),
 });
 

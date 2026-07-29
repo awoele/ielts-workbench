@@ -34,6 +34,10 @@ export interface GcsStorageEnv {
   readonly GCS_BUCKET_NAME?: string;
 }
 
+export interface GcsStorageDependencies {
+  readonly getAccessToken?: (env: GcsStorageEnv) => Promise<string>;
+}
+
 export interface GcsObjectWrite {
   readonly objectKey: string;
   readonly contentType: string;
@@ -185,9 +189,12 @@ function mapOAuthError(error: GoogleOAuthError): GcsStorageError {
   );
 }
 
-async function accessToken(env: GcsStorageEnv): Promise<string> {
+async function accessToken(
+  env: GcsStorageEnv,
+  dependencies: GcsStorageDependencies,
+): Promise<string> {
   try {
-    return await getGoogleAccessToken(env);
+    return await (dependencies.getAccessToken ?? getGoogleAccessToken)(env);
   } catch (error) {
     if (error instanceof GoogleOAuthError) throw mapOAuthError(error);
     throw new GcsStorageError(
@@ -249,6 +256,7 @@ function providerFailure(status: number): never {
 export async function putPrivateObject(
   env: GcsStorageEnv,
   input: GcsObjectWrite,
+  dependencies: GcsStorageDependencies = {},
 ): Promise<GcsObjectMetadata> {
   const bucket = configuredBucket(env);
   const objectKey = normalizedObjectKey(input.objectKey);
@@ -265,7 +273,7 @@ export async function putPrivateObject(
   const response = await request(uploadEndpoint(bucket, objectKey), {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${await accessToken(env)}`,
+      Authorization: `Bearer ${await accessToken(env, dependencies)}`,
       "Content-Type": contentType,
       "Cache-Control": "no-store",
     },
@@ -284,6 +292,7 @@ export async function putPrivateObject(
 export async function getPrivateObject(
   env: GcsStorageEnv,
   rawObjectKey: string,
+  dependencies: GcsStorageDependencies = {},
 ): Promise<GcsObjectRead> {
   const bucket = configuredBucket(env);
   const objectKey = normalizedObjectKey(rawObjectKey);
@@ -291,7 +300,9 @@ export async function getPrivateObject(
     `${objectEndpoint(bucket, objectKey)}?alt=media`,
     {
       method: "GET",
-      headers: { Authorization: `Bearer ${await accessToken(env)}` },
+      headers: {
+        Authorization: `Bearer ${await accessToken(env, dependencies)}`,
+      },
     },
   );
   if (!response.ok) providerFailure(response.status);
@@ -335,12 +346,15 @@ export async function getPrivateObject(
 export async function deletePrivateObject(
   env: GcsStorageEnv,
   rawObjectKey: string,
+  dependencies: GcsStorageDependencies = {},
 ): Promise<void> {
   const bucket = configuredBucket(env);
   const objectKey = normalizedObjectKey(rawObjectKey);
   const response = await request(objectEndpoint(bucket, objectKey), {
     method: "DELETE",
-    headers: { Authorization: `Bearer ${await accessToken(env)}` },
+    headers: {
+      Authorization: `Bearer ${await accessToken(env, dependencies)}`,
+    },
   });
   if (response.ok || response.status === 404) return;
   providerFailure(response.status);
