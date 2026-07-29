@@ -13,7 +13,10 @@ import {
   VocabularyPage,
   readVocabularyFile,
 } from "../../src/client/pages/VocabularyPage";
-import { createVocabularyWorkspaceStore } from "../../src/client/vocabulary/workspace";
+import {
+  createVocabularyWorkspaceStore,
+  type VocabularyCardInput,
+} from "../../src/client/vocabulary/workspace";
 
 class MemoryStorage implements Storage {
   private readonly values = new Map<string, string>();
@@ -125,10 +128,18 @@ describe("VocabularyPage", () => {
     ).toBeVisible();
     await user.click(screen.getByRole("button", { name: "记住了" }));
 
-    expect(createVocabularyWorkspaceStore(storage).load().cards[0]).toMatchObject({
+    const reviewed = createVocabularyWorkspaceStore(storage).load();
+    expect(reviewed.cards[0]).toMatchObject({
       state: "known",
       review_count: 1,
+      successful_reviews: 1,
     });
+    expect(reviewed.review_events).toHaveLength(1);
+    expect(reviewed.review_events[0]).toMatchObject({
+      outcome: "remembered",
+      card_id: reviewed.cards[0]?.id,
+    });
+    expect(screen.getByText("本次到期已完成")).toBeInTheDocument();
   });
 
   it("lets the learner add a missed item manually", async () => {
@@ -195,6 +206,87 @@ describe("VocabularyPage", () => {
     );
     await waitFor(() => expect(extractor).toHaveBeenCalledTimes(2));
     expect(createVocabularyWorkspaceStore(storage).load().materials).toHaveLength(1);
+  });
+
+  it("shows only due cards and schedules again from the review buttons", async () => {
+    const user = userEvent.setup();
+    const storage = new MemoryStorage();
+    const store = createVocabularyWorkspaceStore(storage);
+    const cards: VocabularyCardInput[] = [
+      {
+        kind: "word",
+        target: "due now",
+        origin: "manual",
+      },
+      {
+        kind: "word",
+        target: "future card",
+        origin: "manual",
+      },
+    ];
+    const seeded = store.addCards(cards);
+    store.save({
+      ...seeded,
+      cards: seeded.cards.map((card) => ({
+        ...card,
+        due_at:
+          card.target === "due now"
+            ? "2026-07-28T00:00:00.000Z"
+            : "2099-01-01T00:00:00.000Z",
+      })),
+    });
+
+    render(
+      <VocabularyPage
+        storage={storage}
+        extractor={vi.fn(async () => {
+          throw new Error("not used");
+        })}
+      />,
+    );
+
+    expect(
+      screen.getByRole("button", { name: "查看卡片释义：due now" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "查看卡片释义：future card" }),
+    ).not.toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole("button", { name: "查看卡片释义：due now" }),
+    );
+    await user.click(screen.getByRole("button", { name: "还没记住" }));
+
+    const reviewed = store.load();
+    expect(reviewed.cards.find((card) => card.target === "due now")).toMatchObject({
+      state: "learning",
+      successful_reviews: 0,
+    });
+    expect(reviewed.review_events).toHaveLength(1);
+    expect(reviewed.review_events[0]).toMatchObject({ outcome: "again" });
+    expect(
+      Date.parse(reviewed.review_events[0]!.next_due_at) -
+        Date.parse(reviewed.review_events[0]!.reviewed_at),
+    ).toBe(10 * 60 * 1_000);
+    expect(screen.getByText("本次到期已完成")).toBeInTheDocument();
+  });
+
+  it("keeps paste, import, and manual card controls in one secondary details", () => {
+    const storage = new MemoryStorage();
+    render(
+      <VocabularyPage
+        storage={storage}
+        extractor={vi.fn(async () => {
+          throw new Error("not used");
+        })}
+      />,
+    );
+
+    const summary = screen.getByText("管理材料与卡片");
+    const details = summary.closest("details");
+    expect(details).toBeInTheDocument();
+    expect(details).toContainElement(screen.getByLabelText("正文"));
+    expect(details).toContainElement(screen.getByText("手动添加漏网内容"));
   });
 });
 

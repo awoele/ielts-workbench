@@ -1,12 +1,20 @@
 import { z } from "zod";
 
+import type { ReviewSource } from "../study-loop/model";
+
 export const VOCABULARY_WORKSPACE_STORAGE_KEY =
+  "ielts-workbench.vocabulary-workspace.v2";
+export const LEGACY_VOCABULARY_WORKSPACE_STORAGE_KEY =
   "ielts-workbench.vocabulary-workspace.v1";
 export const VOCABULARY_WORKSPACE_SCHEMA_VERSION =
+  "vocabulary-workspace.v2";
+export const LEGACY_VOCABULARY_WORKSPACE_SCHEMA_VERSION =
   "vocabulary-workspace.v1";
 export const VOCABULARY_MATERIAL_LIMIT = 10;
 export const VOCABULARY_MATERIAL_TEXT_LIMIT = 32_000;
 export const VOCABULARY_CARD_LIMIT = 500;
+export const VOCABULARY_REVIEW_EVENT_LIMIT = 5_000;
+export const VOCABULARY_RECALL_INTERVAL_DAYS = [1, 3, 7, 14, 30] as const;
 
 export type VocabularyWorkspaceStorage = Pick<
   Storage,
@@ -15,6 +23,7 @@ export type VocabularyWorkspaceStorage = Pick<
 
 const TimestampSchema = z.iso.datetime({ offset: true });
 const IdentifierSchema = z.string().trim().min(1).max(180);
+const ReviewPointerIdentifierSchema = z.string().trim().min(1).max(256);
 const HalfBandSchema = z
   .number()
   .min(3)
@@ -136,6 +145,31 @@ export const VocabularyCardKindSchema = z.enum([
 ]);
 export const VocabularyCardOriginSchema = z.enum(["ai", "manual"]);
 export const VocabularyCardStateSchema = z.enum(["new", "learning", "known"]);
+export const VocabularyReviewOutcomeSchema = z.enum(["again", "remembered"]);
+
+const ReviewSourceSchema: z.ZodType<ReviewSource> = z.discriminatedUnion(
+  "kind",
+  [
+    z.strictObject({
+      kind: z.literal("attempt-question"),
+      attemptId: ReviewPointerIdentifierSchema,
+      contentId: ReviewPointerIdentifierSchema,
+      questionId: ReviewPointerIdentifierSchema,
+      questionNumber: z.number().int().positive(),
+      taskType: z.string().trim().min(1).max(180).nullable(),
+    }),
+    z.strictObject({
+      kind: z.literal("material"),
+      materialId: IdentifierSchema,
+    }),
+    z.strictObject({ kind: z.literal("manual") }),
+    z.strictObject({
+      kind: z.literal("editorial-paragraph"),
+      articleSlug: ReviewPointerIdentifierSchema,
+      paragraphId: ReviewPointerIdentifierSchema,
+    }),
+  ],
+);
 
 const CardContentFields = {
   kind: VocabularyCardKindSchema,
@@ -153,7 +187,7 @@ const CardContentFields = {
   origin: VocabularyCardOriginSchema,
 } as const;
 
-export const VocabularyCardSchema = z.strictObject({
+const LegacyVocabularyCardSchema = z.strictObject({
   id: IdentifierSchema,
   material_id: IdentifierSchema.nullable(),
   ...CardContentFields,
@@ -164,56 +198,98 @@ export const VocabularyCardSchema = z.strictObject({
   updated_at: TimestampSchema,
 });
 
+export const VocabularyCardSchema = z.strictObject({
+  id: IdentifierSchema,
+  material_id: IdentifierSchema.nullable(),
+  ...CardContentFields,
+  source: ReviewSourceSchema,
+  state: VocabularyCardStateSchema,
+  review_count: z.number().int().nonnegative(),
+  successful_reviews: z.number().int().nonnegative(),
+  due_at: TimestampSchema,
+  last_reviewed_at: TimestampSchema.optional(),
+  created_at: TimestampSchema,
+  updated_at: TimestampSchema,
+});
+
+export const VocabularyReviewEventSchema = z.strictObject({
+  id: IdentifierSchema,
+  card_id: IdentifierSchema,
+  outcome: VocabularyReviewOutcomeSchema,
+  reviewed_at: TimestampSchema,
+  source: ReviewSourceSchema,
+  successful_reviews_before: z.number().int().nonnegative(),
+  successful_reviews_after: z.number().int().nonnegative(),
+  next_due_at: TimestampSchema,
+});
+
+const LegacyVocabularyWorkspaceSchema = z
+  .strictObject({
+    schema_version: z.literal(LEGACY_VOCABULARY_WORKSPACE_SCHEMA_VERSION),
+    baseline: VocabularyBaselineSchema,
+    materials: z.array(VocabularyMaterialSchema).max(VOCABULARY_MATERIAL_LIMIT),
+    cards: z.array(LegacyVocabularyCardSchema).max(VOCABULARY_CARD_LIMIT),
+    updated_at: TimestampSchema,
+  })
+  .superRefine((workspace, context) => {
+    validateWorkspaceRelations(workspace, (path, message) => {
+      context.addIssue({ code: "custom", path, message });
+    });
+  });
+
 export const VocabularyWorkspaceSchema = z
   .strictObject({
     schema_version: z.literal(VOCABULARY_WORKSPACE_SCHEMA_VERSION),
     baseline: VocabularyBaselineSchema,
     materials: z.array(VocabularyMaterialSchema).max(VOCABULARY_MATERIAL_LIMIT),
     cards: z.array(VocabularyCardSchema).max(VOCABULARY_CARD_LIMIT),
+    review_events: z
+      .array(VocabularyReviewEventSchema)
+      .max(VOCABULARY_REVIEW_EVENT_LIMIT),
     updated_at: TimestampSchema,
   })
   .superRefine((workspace, context) => {
-    const materialIds = new Set<string>();
-    for (const [index, material] of workspace.materials.entries()) {
-      if (materialIds.has(material.id)) {
+    const materialIds = validateWorkspaceRelations(
+      workspace,
+      (path, message) => {
+        context.addIssue({ code: "custom", path, message });
+      },
+    );
+    for (const [index, card] of workspace.cards.entries()) {
+      if (
+        card.material_id !== null &&
+        (card.source.kind !== "material" ||
+          card.source.materialId !== card.material_id)
+      ) {
         context.addIssue({
           code: "custom",
-          path: ["materials", index, "id"],
-          message: "Material ids must be unique.",
+          path: ["cards", index, "source"],
+          message: "A material-linked card requires the same material source.",
         });
       }
-      materialIds.add(material.id);
+      if (
+        card.source.kind === "material" &&
+        (card.material_id !== card.source.materialId ||
+          !materialIds.has(card.source.materialId))
+      ) {
+        context.addIssue({
+          code: "custom",
+          path: ["cards", index, "source"],
+          message: "A material source must reference the linked stored material.",
+        });
+      }
     }
 
-    const cardIds = new Set<string>();
-    const cardIdentities = new Set<string>();
-    for (const [index, card] of workspace.cards.entries()) {
-      if (cardIds.has(card.id)) {
+    const eventIds = new Set<string>();
+    for (const [index, event] of workspace.review_events.entries()) {
+      if (eventIds.has(event.id)) {
         context.addIssue({
           code: "custom",
-          path: ["cards", index, "id"],
-          message: "Card ids must be unique.",
+          path: ["review_events", index, "id"],
+          message: "Review event ids must be unique.",
         });
       }
-      cardIds.add(card.id);
-
-      const identity = cardIdentity(card.kind, card.target);
-      if (cardIdentities.has(identity)) {
-        context.addIssue({
-          code: "custom",
-          path: ["cards", index, "target"],
-          message: "Card kind and target must be unique.",
-        });
-      }
-      cardIdentities.add(identity);
-
-      if (card.material_id !== null && !materialIds.has(card.material_id)) {
-        context.addIssue({
-          code: "custom",
-          path: ["cards", index, "material_id"],
-          message: "A card can only reference a stored material.",
-        });
-      }
+      eventIds.add(event.id);
     }
   });
 
@@ -225,8 +301,17 @@ export type VocabularyMaterialSource = z.infer<
 export type VocabularyCardKind = z.infer<typeof VocabularyCardKindSchema>;
 export type VocabularyCardOrigin = z.infer<typeof VocabularyCardOriginSchema>;
 export type VocabularyCardState = z.infer<typeof VocabularyCardStateSchema>;
+export type VocabularyReviewOutcome = z.infer<
+  typeof VocabularyReviewOutcomeSchema
+>;
 export type VocabularyCard = z.infer<typeof VocabularyCardSchema>;
+export type VocabularyReviewEvent = z.infer<
+  typeof VocabularyReviewEventSchema
+>;
 export type VocabularyWorkspace = z.infer<typeof VocabularyWorkspaceSchema>;
+type LegacyVocabularyWorkspace = z.infer<
+  typeof LegacyVocabularyWorkspaceSchema
+>;
 export type LearnerBaseline = VocabularyBaseline;
 export type TextMaterial = VocabularyMaterial;
 export type VocabularyStorage = VocabularyWorkspaceStorage;
@@ -240,6 +325,7 @@ export interface VocabularyMaterialInput {
 
 export interface VocabularyCardInput {
   material_id?: string | null;
+  source?: ReviewSource;
   kind: VocabularyCardKind;
   target: string;
   meaning_en?: string;
@@ -264,9 +350,17 @@ export interface VocabularyWorkspaceStore {
   deleteCard(cardId: string): VocabularyWorkspace;
   reviewCard(
     cardId: string,
-    nextState: VocabularyCardState,
+    outcome: VocabularyReviewOutcome,
+    reviewedAt?: string,
   ): VocabularyWorkspace;
   clear(): VocabularyWorkspace;
+}
+
+export class VocabularyWorkspaceReadError extends Error {
+  constructor(message: string, options?: ErrorOptions) {
+    super(message, options);
+    this.name = "VocabularyWorkspaceReadError";
+  }
 }
 
 function floorToHalf(value: number): number {
@@ -322,6 +416,52 @@ export function estimateStudyBase(input: StudyLevelInput): number {
   }
 }
 
+export function nextVocabularyDueAt(
+  outcome: VocabularyReviewOutcome,
+  successfulReviews: number,
+  reviewedAt: string,
+): string {
+  const parsedOutcome = VocabularyReviewOutcomeSchema.parse(outcome);
+  const parsedSuccessfulReviews = z
+    .number()
+    .int()
+    .nonnegative()
+    .parse(successfulReviews);
+  const parsedReviewedAt = TimestampSchema.parse(reviewedAt);
+  const milliseconds =
+    parsedOutcome === "again"
+      ? 10 * 60 * 1_000
+      : VOCABULARY_RECALL_INTERVAL_DAYS[
+          Math.min(
+            parsedSuccessfulReviews,
+            VOCABULARY_RECALL_INTERVAL_DAYS.length - 1,
+          )
+        ] *
+        24 *
+        60 *
+        60 *
+        1_000;
+  const dueAt = new Date(Date.parse(parsedReviewedAt) + milliseconds);
+  if (Number.isNaN(dueAt.getTime())) {
+    throw new RangeError("Vocabulary review due time is outside the supported range.");
+  }
+  return dueAt.toISOString();
+}
+
+export function listDueVocabularyCards(
+  workspace: VocabularyWorkspace,
+  now: string,
+): VocabularyCard[] {
+  const parsedNow = TimestampSchema.parse(now);
+  const nowMilliseconds = Date.parse(parsedNow);
+  return workspace.cards
+    .filter((card) => Date.parse(card.due_at) <= nowMilliseconds)
+    .sort((left, right) => {
+      const dueDifference = Date.parse(left.due_at) - Date.parse(right.due_at);
+      return dueDifference !== 0 ? dueDifference : left.id.localeCompare(right.id);
+    });
+}
+
 function defaultStorage(): Storage {
   if (typeof window === "undefined") {
     throw new Error("Vocabulary workspace requires browser storage.");
@@ -335,7 +475,7 @@ function timestamp(): string {
 
 let fallbackIdCounter = 0;
 
-function createId(prefix: "card" | "material"): string {
+function createId(prefix: "card" | "material" | "review-event"): string {
   const uuid = globalThis.crypto?.randomUUID?.();
   if (uuid !== undefined) {
     return `${prefix}-${uuid}`;
@@ -357,6 +497,57 @@ function cardIdentity(kind: VocabularyCardKind, target: string): string {
   return `${kind}\u0000${normalizeTarget(target)}`;
 }
 
+function validateWorkspaceRelations(
+  workspace: {
+    readonly materials: readonly { readonly id: string }[];
+    readonly cards: readonly {
+      readonly id: string;
+      readonly material_id: string | null;
+      readonly kind: VocabularyCardKind;
+      readonly target: string;
+    }[];
+  },
+  addIssue: (
+    path: Array<string | number>,
+    message: string,
+  ) => void,
+): Set<string> {
+  const materialIds = new Set<string>();
+  for (const [index, material] of workspace.materials.entries()) {
+    if (materialIds.has(material.id)) {
+      addIssue(["materials", index, "id"], "Material ids must be unique.");
+    }
+    materialIds.add(material.id);
+  }
+
+  const cardIds = new Set<string>();
+  const cardIdentities = new Set<string>();
+  for (const [index, card] of workspace.cards.entries()) {
+    if (cardIds.has(card.id)) {
+      addIssue(["cards", index, "id"], "Card ids must be unique.");
+    }
+    cardIds.add(card.id);
+
+    const identity = cardIdentity(card.kind, card.target);
+    if (cardIdentities.has(identity)) {
+      addIssue(
+        ["cards", index, "target"],
+        "Card kind and target must be unique.",
+      );
+    }
+    cardIdentities.add(identity);
+
+    if (card.material_id !== null && !materialIds.has(card.material_id)) {
+      addIssue(
+        ["cards", index, "material_id"],
+        "A card can only reference a stored material.",
+      );
+    }
+  }
+
+  return materialIds;
+}
+
 function emptyWorkspace(now = timestamp()): VocabularyWorkspace {
   return {
     schema_version: VOCABULARY_WORKSPACE_SCHEMA_VERSION,
@@ -367,8 +558,33 @@ function emptyWorkspace(now = timestamp()): VocabularyWorkspace {
     },
     materials: [],
     cards: [],
+    review_events: [],
     updated_at: now,
   };
+}
+
+function migrateLegacyWorkspace(
+  legacy: LegacyVocabularyWorkspace,
+): VocabularyWorkspace {
+  return VocabularyWorkspaceSchema.parse({
+    schema_version: VOCABULARY_WORKSPACE_SCHEMA_VERSION,
+    baseline: legacy.baseline,
+    materials: legacy.materials,
+    cards: legacy.cards.map((card) => ({
+      ...card,
+      source:
+        card.material_id === null
+          ? { kind: "manual" as const }
+          : {
+              kind: "material" as const,
+              materialId: card.material_id,
+            },
+      successful_reviews: 0,
+      due_at: card.last_reviewed_at ?? card.created_at,
+    })),
+    review_events: [],
+    updated_at: legacy.updated_at,
+  });
 }
 
 function readWorkspace(storage: VocabularyWorkspaceStorage): VocabularyWorkspace {
@@ -379,13 +595,42 @@ function readWorkspace(storage: VocabularyWorkspaceStorage): VocabularyWorkspace
     return emptyWorkspace();
   }
 
-  if (serialized === null) {
-    return emptyWorkspace();
+  if (serialized !== null) {
+    try {
+      const parsed = VocabularyWorkspaceSchema.safeParse(JSON.parse(serialized));
+      return parsed.success ? parsed.data : emptyWorkspace();
+    } catch {
+      return emptyWorkspace();
+    }
   }
 
+  let legacySerialized: string | null;
   try {
-    const parsed = VocabularyWorkspaceSchema.safeParse(JSON.parse(serialized));
-    return parsed.success ? parsed.data : emptyWorkspace();
+    legacySerialized = storage.getItem(
+      LEGACY_VOCABULARY_WORKSPACE_STORAGE_KEY,
+    );
+  } catch {
+    return emptyWorkspace();
+  }
+  if (legacySerialized === null) return emptyWorkspace();
+
+  try {
+    const parsed = LegacyVocabularyWorkspaceSchema.safeParse(
+      JSON.parse(legacySerialized),
+    );
+    if (!parsed.success) return emptyWorkspace();
+
+    const migrated = migrateLegacyWorkspace(parsed.data);
+    try {
+      storage.setItem(
+        VOCABULARY_WORKSPACE_STORAGE_KEY,
+        JSON.stringify(migrated),
+      );
+    } catch {
+      // The valid in-memory migration remains usable. The legacy bytes are
+      // deliberately left untouched and can be retried on the next load.
+    }
+    return migrated;
   } catch {
     return emptyWorkspace();
   }
@@ -429,6 +674,34 @@ export function createVocabularyWorkspaceStore(
 ): VocabularyWorkspaceStore {
   function save(workspace: VocabularyWorkspace): VocabularyWorkspace {
     const parsed = VocabularyWorkspaceSchema.parse(workspace);
+    let currentSerialized: string | null;
+    try {
+      currentSerialized = storage.getItem(VOCABULARY_WORKSPACE_STORAGE_KEY);
+    } catch (error) {
+      throw new VocabularyWorkspaceReadError(
+        "Vocabulary workspace is not readable and was not overwritten.",
+        { cause: error },
+      );
+    }
+    if (currentSerialized !== null) {
+      try {
+        const current = VocabularyWorkspaceSchema.safeParse(
+          JSON.parse(currentSerialized),
+        );
+        if (!current.success) {
+          throw new VocabularyWorkspaceReadError(
+            "Stored vocabulary workspace does not match the current schema and was not overwritten.",
+            { cause: current.error },
+          );
+        }
+      } catch (error) {
+        if (error instanceof VocabularyWorkspaceReadError) throw error;
+        throw new VocabularyWorkspaceReadError(
+          "Stored vocabulary workspace is not valid JSON and was not overwritten.",
+          { cause: error },
+        );
+      }
+    }
     storage.setItem(VOCABULARY_WORKSPACE_STORAGE_KEY, JSON.stringify(parsed));
     return parsed;
   }
@@ -436,7 +709,10 @@ export function createVocabularyWorkspaceStore(
   function nextWorkspace(
     current: VocabularyWorkspace,
     changes: Partial<
-      Pick<VocabularyWorkspace, "baseline" | "cards" | "materials">
+      Pick<
+        VocabularyWorkspace,
+        "baseline" | "cards" | "materials" | "review_events"
+      >
     >,
     now = timestamp(),
   ): VocabularyWorkspace {
@@ -519,6 +795,7 @@ export function createVocabularyWorkspaceStore(
         const cardInput = z
           .strictObject({
             material_id: IdentifierSchema.nullable().optional(),
+            source: ReviewSourceSchema.optional(),
             ...CardContentFields,
           })
           .parse(rawCard);
@@ -536,9 +813,16 @@ export function createVocabularyWorkspaceStore(
           VocabularyCardSchema.parse({
             ...cardInput,
             material_id: materialId,
+            source:
+              cardInput.source ??
+              (materialId === null
+                ? { kind: "manual" as const }
+                : { kind: "material" as const, materialId }),
             id: createId("card"),
             state: "new",
             review_count: 0,
+            successful_reviews: 0,
+            due_at: now,
             created_at: now,
             updated_at: now,
           }),
@@ -569,15 +853,45 @@ export function createVocabularyWorkspaceStore(
       );
     },
 
-    reviewCard(cardId, nextState) {
+    reviewCard(cardId, outcome, reviewedAt) {
       const current = readWorkspace(storage);
       const normalizedId = cardId.trim();
-      const parsedState = VocabularyCardStateSchema.parse(nextState);
-      if (!current.cards.some((card) => card.id === normalizedId)) {
+      const parsedOutcome = VocabularyReviewOutcomeSchema.parse(outcome);
+      const card = current.cards.find((item) => item.id === normalizedId);
+      if (card === undefined) {
         throw new Error(`Vocabulary card not found: ${normalizedId}`);
       }
 
-      const now = timestamp();
+      const now = TimestampSchema.parse(reviewedAt ?? timestamp());
+      const successfulReviewsAfter =
+        parsedOutcome === "remembered"
+          ? card.successful_reviews + 1
+          : 0;
+      const dueAt = nextVocabularyDueAt(
+        parsedOutcome,
+        card.successful_reviews,
+        now,
+      );
+      const event = VocabularyReviewEventSchema.parse({
+        id: createId("review-event"),
+        card_id: card.id,
+        outcome: parsedOutcome,
+        reviewed_at: now,
+        source: card.source,
+        successful_reviews_before: card.successful_reviews,
+        successful_reviews_after: successfulReviewsAfter,
+        next_due_at: dueAt,
+      });
+      const reviewEvents = [...current.review_events, event]
+        .sort((left, right) => {
+          const timeDifference =
+            Date.parse(left.reviewed_at) - Date.parse(right.reviewed_at);
+          return timeDifference !== 0
+            ? timeDifference
+            : left.id.localeCompare(right.id);
+        })
+        .slice(-VOCABULARY_REVIEW_EVENT_LIMIT);
+
       return save(
         nextWorkspace(
           current,
@@ -586,13 +900,19 @@ export function createVocabularyWorkspaceStore(
               card.id === normalizedId
                 ? {
                     ...card,
-                    state: parsedState,
+                    state:
+                      parsedOutcome === "remembered"
+                        ? ("known" as const)
+                        : ("learning" as const),
                     review_count: card.review_count + 1,
+                    successful_reviews: successfulReviewsAfter,
+                    due_at: dueAt,
                     last_reviewed_at: now,
                     updated_at: now,
                   }
                 : card,
             ),
+            review_events: reviewEvents,
           },
           now,
         ),
@@ -601,6 +921,7 @@ export function createVocabularyWorkspaceStore(
 
     clear() {
       storage.removeItem(VOCABULARY_WORKSPACE_STORAGE_KEY);
+      storage.removeItem(LEGACY_VOCABULARY_WORKSPACE_STORAGE_KEY);
       return emptyWorkspace();
     },
   };

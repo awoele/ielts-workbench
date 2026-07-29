@@ -12,6 +12,7 @@ import { ApiError, vocabularyApi } from "../api/client";
 import {
   createVocabularyWorkspaceStore,
   estimateStudyBase,
+  listDueVocabularyCards,
   VOCABULARY_MATERIAL_LIMIT,
   type StudyLevelInput,
   type VocabularyBaseline,
@@ -19,6 +20,7 @@ import {
   type VocabularyCardInput,
   type VocabularyCardKind,
   type VocabularyMaterialSource,
+  type VocabularyReviewOutcome,
   type VocabularyStorage,
   type VocabularyWorkspace,
 } from "../vocabulary/workspace";
@@ -223,17 +225,6 @@ function emptyManualCard(): Omit<VocabularyCardInput, "origin"> {
   };
 }
 
-function orderReviewCards(cards: readonly VocabularyCard[]): VocabularyCard[] {
-  const stateOrder = { learning: 0, new: 1, known: 2 } as const;
-  return [...cards].sort((left, right) => {
-    const stateDifference = stateOrder[left.state] - stateOrder[right.state];
-    if (stateDifference !== 0) {
-      return stateDifference;
-    }
-    return left.created_at.localeCompare(right.created_at);
-  });
-}
-
 export function VocabularyPage({
   storage,
   extractor = defaultExtractor,
@@ -269,6 +260,9 @@ export function VocabularyPage({
   const [reviewIndex, setReviewIndex] = useState(0);
   const [revealed, setRevealed] = useState(false);
   const [reviewStatus, setReviewStatus] = useState<string | null>(null);
+  const [managementOpen, setManagementOpen] = useState(
+    () => workspace.cards.length === 0,
+  );
 
   useEffect(() => {
     const next = store.load();
@@ -288,8 +282,8 @@ export function VocabularyPage({
   }, [levelChoice, score]);
 
   const reviewCards = useMemo(
-    () => orderReviewCards(workspace.cards),
-    [workspace.cards],
+    () => listDueVocabularyCards(workspace, new Date().toISOString()),
+    [workspace],
   );
   const reviewCard = reviewCards[reviewIndex] ?? null;
 
@@ -526,26 +520,26 @@ export function VocabularyPage({
     }
   }
 
-  function rateReview(nextState: "learning" | "known"): void {
+  function rateReview(outcome: VocabularyReviewOutcome): void {
     if (reviewCard === null) {
       return;
     }
     try {
-      const nextCardId =
-        reviewCards.length > 1
-          ? reviewCards[(reviewIndex + 1) % reviewCards.length]?.id
-          : reviewCard.id;
-      const next = store.reviewCard(reviewCard.id, nextState);
+      const next = store.reviewCard(reviewCard.id, outcome);
       setWorkspace(next);
       setReviewStatus(
-        nextState === "known" ? "已标记为记住了。" : "已加入继续复习。",
+        outcome === "remembered"
+          ? "已记住，已安排下次复习。"
+          : "10 分钟后再次复习。",
       );
       setRevealed(false);
-      const nextCards = orderReviewCards(next.cards);
-      const nextIndex = nextCards.findIndex((card) => card.id === nextCardId);
-      if (nextIndex >= 0) {
-        setReviewIndex(nextIndex);
-      }
+      const nextCards = listDueVocabularyCards(
+        next,
+        new Date().toISOString(),
+      );
+      setReviewIndex((current) =>
+        Math.max(0, Math.min(current, nextCards.length - 1)),
+      );
     } catch (error) {
       setReviewStatus(messageFrom(error, "复习状态未能保存。"));
     }
@@ -669,6 +663,13 @@ export function VocabularyPage({
           ) : null}
         </section>
 
+        <details
+          className="vocabulary-manual vocabulary-management"
+          open={managementOpen}
+          onToggle={(event) => setManagementOpen(event.currentTarget.open)}
+        >
+          <summary>管理材料与卡片</summary>
+          <div className="vocabulary-management__body">
         <section className="vocabulary-step" aria-labelledby="vocabulary-material-title">
           <div className="vocabulary-step__heading">
             <h2 id="vocabulary-material-title">摘录</h2>
@@ -974,6 +975,8 @@ export function VocabularyPage({
             </details>
           </div>
         </section>
+          </div>
+        </details>
 
         {workspace.cards.length > 0 ? (
           <section className="vocabulary-step" aria-labelledby="vocabulary-review-title">
@@ -986,7 +989,7 @@ export function VocabularyPage({
             <div className="vocabulary-step__body">
 
             {reviewCard === null ? (
-              <p className="vocabulary-empty">卡组建立后，可以从这里开始复习。</p>
+              <p className="vocabulary-empty">本次到期已完成</p>
             ) : (
               <>
                 <article
@@ -1059,7 +1062,7 @@ export function VocabularyPage({
                     <button
                       className="button button--quiet"
                       type="button"
-                      onClick={() => rateReview("learning")}
+                      onClick={() => rateReview("again")}
                       disabled={!revealed}
                     >
                       还没记住
@@ -1067,7 +1070,7 @@ export function VocabularyPage({
                     <button
                       className="button button--primary"
                       type="button"
-                      onClick={() => rateReview("known")}
+                      onClick={() => rateReview("remembered")}
                       disabled={!revealed}
                     >
                       记住了
