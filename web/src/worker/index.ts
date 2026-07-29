@@ -12,6 +12,7 @@ import { aiReviewRoutes } from "./routes/ai-review";
 import { attemptRoutes } from "./routes/attempts";
 import { authRoutes } from "./routes/auth";
 import { catalogRoutes } from "./routes/catalog";
+import { editorialRoutes } from "./routes/editorial";
 import { practiceRoutes } from "./routes/practice";
 import { progressRoutes } from "./routes/progress";
 import { vocabularyRoutes } from "./routes/vocabulary";
@@ -37,6 +38,7 @@ app.get("/api/v1/health", (context) => {
 
 app.route("/api/v1/catalog", catalogRoutes);
 app.route("/api/v1/auth", authRoutes);
+app.route("/api/v1/editorial", editorialRoutes);
 app.route("/api/v1/practice", practiceRoutes);
 app.route("/api/v1/ai-review", aiReviewRoutes);
 app.route("/api/v1/attempts", attemptRoutes);
