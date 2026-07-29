@@ -10,3 +10,13 @@ IELTS_CLOUD_READ_TOKEN_HASH=replace-with-64-character-sha256-hex-digest
 # Enables Gemini-only AI review and vocabulary extraction.
 # Keep this value server-side; never place it in client code or commit it.
 GEMINI_API_KEY=replace-with-your-gemini-api-key
+
+# Enables server-only private GCS storage. Base64-encode the complete service
+# account JSON; never expose it through a VITE_ variable or browser setting.
+GOOGLE_SERVICE_ACCOUNT_JSON_B64=replace-with-base64-service-account-json
+
+# Optional Agent Search discovery. When omitted, article discovery uses Gemini
+# Grounding with Google Search through the server-only key above.
+GOOGLE_CLOUD_PROJECT=replace-with-google-cloud-project-id
+AGENT_SEARCH_LOCATION=global
+AGENT_SEARCH_DATA_STORE_ID=replace-with-agent-search-data-store-id

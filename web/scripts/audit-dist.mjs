@@ -46,6 +46,16 @@ const urlCandidatePattern = /(?:https?:)?\/\/[^\s"'`\\<>;,]+/giu;
 const authVerifierName = "AUTH_ACCESS_VERIFIER";
 const geminiApiKeyAssignmentPattern =
   /(?:^|[\s,;{}])["']?GEMINI_API_KEY["']?\s*(?:=|:)/gmu;
+const googleCredentialAssignmentPattern =
+  /(?:^|[\s,;{}])["']?GOOGLE_SERVICE_ACCOUNT_JSON_B64["']?\s*(?:=|:)/gmu;
+const googlePrivateKeyPattern =
+  /-----BEGIN PRIVATE KEY-----[\s\S]{32,}-----END PRIVATE KEY-----/gu;
+const serviceAccountPrivateKeyFieldPattern =
+  /["']private_key["']\s*:\s*["'][^"']{24,}/giu;
+const googleOAuthTokenPatterns = [
+  /\bya29\.[A-Za-z0-9._-]{20,}\b/gu,
+  /\b1\/\/[A-Za-z0-9._-]{20,}\b/gu,
+];
 const geminiStyleSecretPatterns = [
   /\bAQ\.[A-Za-z0-9_-]{32,}\b/gu,
   /\bAIza[A-Za-z0-9_-]{30,}\b/gu,
@@ -229,6 +239,27 @@ function aiCredentialFailures(text, artifactPath) {
     failures.push(`${artifactPath}: GEMINI_API_KEY assignment in public build`);
   }
   geminiApiKeyAssignmentPattern.lastIndex = 0;
+
+  if (googleCredentialAssignmentPattern.test(text)) {
+    failures.push(
+      `${artifactPath}: GOOGLE_SERVICE_ACCOUNT_JSON_B64 assignment in public build`,
+    );
+  }
+  googleCredentialAssignmentPattern.lastIndex = 0;
+
+  if (
+    googlePrivateKeyPattern.test(text) ||
+    serviceAccountPrivateKeyFieldPattern.test(text)
+  ) {
+    failures.push(`${artifactPath}: Google service-account private key in public build`);
+  }
+  googlePrivateKeyPattern.lastIndex = 0;
+  serviceAccountPrivateKeyFieldPattern.lastIndex = 0;
+
+  if (googleOAuthTokenPatterns.some((pattern) => pattern.test(text))) {
+    failures.push(`${artifactPath}: Google OAuth token in public build`);
+  }
+  for (const pattern of googleOAuthTokenPatterns) pattern.lastIndex = 0;
 
   if (geminiStyleSecretPatterns.some((pattern) => pattern.test(text))) {
     failures.push(`${artifactPath}: Gemini-style secret value in public build`);

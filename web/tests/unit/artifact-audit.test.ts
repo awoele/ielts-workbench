@@ -122,6 +122,9 @@ describe("public artifact privacy audit", () => {
           String.raw`C:\Users\learner\private.pdf`,
           "OPENAI_API_KEY=not-a-real-key",
           "GEMINI_API_KEY=replace-with-a-real-secret",
+          "GOOGLE_SERVICE_ACCOUNT_JSON_B64=eyJwcml2YXRlX2tleSI6ImZpeHR1cmUifQ==",
+          `"private_key":"-----BEGIN PRIVATE KEY-----${"p".repeat(64)}-----END PRIVATE KEY-----"`,
+          `ya29.${"d".repeat(48)}`,
           `x-goog-api-key: AQ.${"a".repeat(48)}`,
           `Authorization: Bearer ${"b".repeat(48)}`,
           `AIza${"c".repeat(35)}`,
@@ -154,6 +157,9 @@ describe("public artifact privacy audit", () => {
     expect(result.stderr).toContain("Windows drive path");
     expect(result.stderr).toContain("OPENAI_API_KEY");
     expect(result.stderr).toContain("GEMINI_API_KEY assignment");
+    expect(result.stderr).toContain("GOOGLE_SERVICE_ACCOUNT_JSON_B64 assignment");
+    expect(result.stderr).toContain("Google service-account private key");
+    expect(result.stderr).toContain("Google OAuth token");
     expect(result.stderr).toContain("Gemini-style secret value");
     expect(result.stderr).toContain("authorization credential value");
     expect(result.stderr).toContain("AUTH_ACCESS_VERIFIER");
