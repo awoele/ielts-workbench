@@ -1,0 +1,276 @@
+import {
+  type ChangeEvent,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
+
+import { practicePath } from "../app/router";
+import { skillLabels } from "../catalog/format";
+import { usePracticeFavorites } from "../practice/favorites";
+import {
+  filterPracticeIndex,
+  paginatePracticeIndex,
+  type PracticeIndexItem,
+  type PracticeIndexKindFilter,
+  type PracticeIndexSkillFilter,
+} from "../practice/question-index";
+import type { PracticeInventoryStatus } from "../practice/usePracticeInventory";
+
+const PAGE_SIZE = 24;
+
+const kindLabels: Record<Exclude<PracticeIndexKindFilter, "all">, string> = {
+  direct: "站内作答",
+  official: "IELTS 官方",
+  website: "原站练习",
+};
+
+const skillOptions: ReadonlyArray<{
+  readonly value: PracticeIndexSkillFilter;
+  readonly label: string;
+}> = [
+  { value: "all", label: "全部科目" },
+  ...(["listening", "reading", "writing", "speaking"] as const).map(
+    (skill) => ({ value: skill, label: skillLabels[skill] }),
+  ),
+];
+
+const kindOptions: ReadonlyArray<{
+  readonly value: PracticeIndexKindFilter;
+  readonly label: string;
+}> = [
+  { value: "all", label: "全部来源" },
+  { value: "direct", label: "站内作答" },
+  { value: "official", label: "IELTS 官方" },
+  { value: "website", label: "原站练习" },
+];
+
+export interface LibraryPracticeBrowserProps {
+  readonly items: readonly PracticeIndexItem[];
+  readonly status: PracticeInventoryStatus;
+  readonly initialSkill: PracticeIndexSkillFilter;
+  readonly onRetry: () => void;
+}
+
+export function LibraryPracticeBrowser({
+  items,
+  status,
+  initialSkill,
+  onRetry,
+}: LibraryPracticeBrowserProps) {
+  const [query, setQuery] = useState("");
+  const [skill, setSkill] =
+    useState<PracticeIndexSkillFilter>(initialSkill);
+  const [kind, setKind] = useState<PracticeIndexKindFilter>("all");
+  const [page, setPage] = useState(1);
+  const favorites = usePracticeFavorites();
+
+  useEffect(() => {
+    setSkill(initialSkill);
+    setPage(1);
+  }, [initialSkill]);
+
+  const filtered = useMemo(
+    () => filterPracticeIndex(items, { query, skill, kind }),
+    [items, kind, query, skill],
+  );
+  const paginated = useMemo(
+    () => paginatePracticeIndex(filtered, page, PAGE_SIZE),
+    [filtered, page],
+  );
+
+  const resetPage = () => setPage(1);
+  const updateQuery = (event: ChangeEvent<HTMLInputElement>) => {
+    setQuery(event.currentTarget.value);
+    resetPage();
+  };
+  const updateSkill = (event: ChangeEvent<HTMLSelectElement>) => {
+    setSkill(event.currentTarget.value as PracticeIndexSkillFilter);
+    resetPage();
+  };
+  const updateKind = (event: ChangeEvent<HTMLSelectElement>) => {
+    setKind(event.currentTarget.value as PracticeIndexKindFilter);
+    resetPage();
+  };
+
+  return (
+    <section
+      className="practice-question-browser library-practice-browser"
+      aria-label="练习目录"
+    >
+      <header className="practice-question-browser__header">
+        <p className="practice-question-browser__total">
+          {items.length} 项练习
+        </p>
+      </header>
+
+      <div className="practice-question-browser__toolbar">
+        <label className="field">
+          <span>搜索题目</span>
+          <input
+            type="search"
+            value={query}
+            onChange={updateQuery}
+            placeholder="题型、题目或来源"
+          />
+        </label>
+        <label className="field">
+          <span>科目</span>
+          <select value={skill} onChange={updateSkill}>
+            {skillOptions.map((option) => (
+              <option value={option.value} key={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="field">
+          <span>来源</span>
+          <select value={kind} onChange={updateKind}>
+            {kindOptions.map((option) => (
+              <option value={option.value} key={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+
+      {status === "loading" ? (
+        <p className="practice-question-browser__catalog-state" role="status">
+          正在载入完整目录，已到达的内容可以先使用。
+        </p>
+      ) : null}
+      {status === "partial" ? (
+        <p className="practice-question-browser__catalog-state" role="status">
+          部分来源暂未载入，当前结果仍可使用。
+        </p>
+      ) : null}
+
+      <p
+        className="practice-question-browser__result-status visually-hidden"
+        aria-live="polite"
+      >
+        筛选后共 {paginated.totalItems} 项
+      </p>
+
+      {status === "error" && items.length === 0 ? (
+        <div className="practice-question-browser__empty" role="status">
+          <strong>练习目录暂时无法加载</strong>
+          <button type="button" onClick={onRetry}>
+            重新加载
+          </button>
+        </div>
+      ) : (
+        <div className="practice-question-browser__workspace">
+          <div className="practice-question-browser__results">
+            {paginated.items.length === 0 ? (
+              <div className="practice-question-browser__empty" role="status">
+                <strong>没有匹配题目</strong>
+                <p>清空搜索或更换科目、来源。</p>
+              </div>
+            ) : (
+              <ol
+                className="practice-question-browser__list"
+                aria-label="练习列表"
+              >
+                {paginated.items.map((item) => (
+                  <PracticeItem
+                    item={item}
+                    saved={favorites.isFavorite(item.id)}
+                    onToggleSaved={() => favorites.toggleFavorite(item.id)}
+                    key={item.id}
+                  />
+                ))}
+              </ol>
+            )}
+
+            {paginated.pageCount > 1 ? (
+              <nav
+                className="practice-question-browser__pagination"
+                aria-label="题目分页"
+              >
+                <button
+                  type="button"
+                  disabled={paginated.page <= 1}
+                  onClick={() =>
+                    setPage((current) => Math.max(1, current - 1))
+                  }
+                >
+                  上一页
+                </button>
+                <span>
+                  第 {paginated.page} 页，共 {paginated.pageCount} 页
+                </span>
+                <button
+                  type="button"
+                  disabled={paginated.page >= paginated.pageCount}
+                  onClick={() =>
+                    setPage((current) =>
+                      Math.min(paginated.pageCount, current + 1),
+                    )
+                  }
+                >
+                  下一页
+                </button>
+              </nav>
+            ) : null}
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function PracticeItem({
+  item,
+  saved,
+  onToggleSaved,
+}: {
+  item: PracticeIndexItem;
+  saved: boolean;
+  onToggleSaved: () => void;
+}) {
+  return (
+    <li data-kind={item.kind}>
+      <article className="practice-question-browser__card">
+        <a
+          className="practice-question-browser__open"
+          href={practicePath(item.id)}
+          aria-label={`开始学习：${item.title}`}
+        >
+          <span className="practice-question-browser__rubric">
+            <strong>{kindLabels[item.kind]}</strong>
+            <span>{item.sourceLabel}</span>
+          </span>
+          <span className="practice-question-browser__title">
+            {item.title}
+          </span>
+          <span className="practice-question-browser__meta">
+            {item.skills.map((itemSkill) => skillLabels[itemSkill]).join(" / ")}
+            {" · "}
+            {item.questionCount === null
+              ? formatTaskType(item.taskType)
+              : `${item.questionCount} 题`}
+          </span>
+          <span className="practice-question-browser__action">
+            开始学习
+          </span>
+        </a>
+        <button
+          className="practice-question-browser__favorite"
+          type="button"
+          aria-label={`${saved ? "取消保存" : "保存"}：${item.title}`}
+          aria-pressed={saved}
+          onClick={onToggleSaved}
+        >
+          {saved ? "已保存" : "保存"}
+        </button>
+      </article>
+    </li>
+  );
+}
+
+function formatTaskType(taskType: string): string {
+  return taskType.replaceAll("_", " ").replaceAll("-", " ");
+}

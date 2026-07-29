@@ -18,6 +18,8 @@ import { ProgressPage } from "./pages/ProgressPage";
 import { ReviewIndexPage } from "./pages/review/ReviewIndexPage";
 import { TodayPage } from "./pages/TodayPage";
 import { VocabularyPage } from "./pages/VocabularyPage";
+import { LibraryPracticePage } from "./pages/library/LibraryPracticePage";
+import { LibrarySourcesPage } from "./pages/library/LibrarySourcesPage";
 
 function useCurrentRoute(): AppRoute {
   const [route, setRoute] = useState<AppRoute>(() => getCurrentRoute());
@@ -54,9 +56,13 @@ function CurrentPage({
     case "review-history":
       return <ProgressPage />;
     case "library-saved":
-    case "library-practice":
-    case "library-sources":
       return <LibraryPage />;
+    case "library-practice":
+      return (
+        <LibraryPracticePage initialSkill={route.searchParams.get("skill")} />
+      );
+    case "library-sources":
+      return <LibrarySourcesPage />;
     case "settings":
       return (
         <FoundationPage

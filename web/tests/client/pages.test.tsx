@@ -2,19 +2,20 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 import "@testing-library/jest-dom/vitest";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { CatalogResponse } from "../../src/shared/catalog";
 import type { PracticeSetListResponse } from "../../src/shared/practice";
 import { LibraryPage } from "../../src/client/pages/LibraryPage";
-import { TodayPage } from "../../src/client/pages/TodayPage";
+import { LibraryPracticePage } from "../../src/client/pages/library/LibraryPracticePage";
+import { LibrarySourcesPage } from "../../src/client/pages/library/LibrarySourcesPage";
+import { practicePath } from "../../src/client/app/router";
 import {
   FAVORITE_STORAGE_KEY,
   loadFavoriteIds,
 } from "../../src/client/practice/favorites";
-import { LEARNING_TOOLS } from "../../src/client/practice/learning-tools";
 import { STUDY_RESOURCES } from "../../src/client/practice/resource-directory";
 
 const catalog = JSON.parse(
@@ -86,26 +87,24 @@ afterEach(() => {
 });
 
 describe("catalog pages", () => {
-  it("opens as a source library and keeps empty favorites clearly separated", async () => {
-    const user = userEvent.setup();
+  it("opens as a saved-only library and keeps discovery in its own section", () => {
     render(<LibraryPage />);
 
-    expect(screen.getByRole("heading", { name: "资料库" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "题源网站" })).toBeInTheDocument();
-    expect(screen.getByText(`${STUDY_RESOURCES.length} 个结果`)).toBeInTheDocument();
-
-    await user.click(screen.getByRole("tab", { name: /我的收藏/u }));
-
-    expect(screen.getByRole("heading", { name: "我的收藏" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "还没有收藏" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "已保存" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "已保存" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    expect(screen.queryByText("学习工具")).not.toBeInTheDocument();
+    expect(screen.queryByText("我的收藏")).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "还没有保存" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "浏览全部练习" })).toHaveAttribute(
       "href",
-      "/practice",
+      "/library/practice",
     );
   });
 
   it("shows saved direct, official, and original-site practice", async () => {
-    const user = userEvent.setup();
     window.localStorage.setItem(
       FAVORITE_STORAGE_KEY,
       JSON.stringify([
@@ -116,22 +115,21 @@ describe("catalog pages", () => {
     );
     const { container } = render(<LibraryPage />);
 
-    await user.click(screen.getByRole("tab", { name: /我的收藏/u }));
-    expect(await screen.findByText("已收藏 3 项")).toBeInTheDocument();
+    expect(await screen.findByText("已保存 3 项")).toBeInTheDocument();
     expect(container.querySelectorAll(".library-item")).toHaveLength(3);
     expect(screen.getByText("Reading drill one")).toBeInTheDocument();
     expect(screen.getByText(officialItem.title)).toBeInTheDocument();
     expect(screen.getByText("Roman Tunnels")).toBeInTheDocument();
 
-    const links = screen.getAllByRole("link", { name: "进入练习" });
+    const links = screen.getAllByRole("link", { name: "开始学习" });
     expect(links.map((link) => link.getAttribute("href"))).toEqual([
-      "/practice?item=direct%3Areading-drill-one",
-      `/practice?item=official%3A${encodeURIComponent(officialItem.exercise_id)}`,
-      "/practice?item=website%3Amentor-roman-tunnels",
+      practicePath("direct:reading-drill-one"),
+      practicePath(`official:${officialItem.exercise_id}`),
+      practicePath("website:mentor-roman-tunnels"),
     ]);
   });
 
-  it("cancels a favorite and immediately shows the empty state", async () => {
+  it("removes a saved item and immediately shows the empty state", async () => {
     const user = userEvent.setup();
     window.localStorage.setItem(
       FAVORITE_STORAGE_KEY,
@@ -139,14 +137,13 @@ describe("catalog pages", () => {
     );
     render(<LibraryPage />);
 
-    await user.click(screen.getByRole("tab", { name: /我的收藏/u }));
     await screen.findByText("Roman Tunnels");
     await user.click(
-      screen.getByRole("button", { name: "取消收藏：Roman Tunnels" }),
+      screen.getByRole("button", { name: "取消保存：Roman Tunnels" }),
     );
 
     expect(
-      await screen.findByRole("heading", { name: "还没有收藏" }),
+      await screen.findByRole("heading", { name: "还没有保存" }),
     ).toBeInTheDocument();
     expect(loadFavoriteIds()).toEqual([]);
   });
@@ -162,25 +159,26 @@ describe("catalog pages", () => {
     );
     const { container } = render(<LibraryPage />);
 
-    await user.click(screen.getByRole("tab", { name: /我的收藏/u }));
     await screen.findByText("Roman Tunnels");
     expect(
-      container.querySelector(
-        "#library-panel-favorites .library-panel__header p",
-      ),
+      container.querySelector(".library-panel__header p"),
     ).toHaveTextContent("1 项");
     expect(
-      screen.getByRole("heading", { name: "1 项收藏已失效" }),
+      screen.getByRole("heading", { name: "1 项保存内容已失效" }),
     ).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "移除失效收藏" }));
+    await user.click(screen.getByRole("button", { name: "移除失效内容" }));
     expect(loadFavoriteIds()).toEqual(["website:mentor-roman-tunnels"]);
   });
 
-  it("keeps imported websites and open-source tools visible in Library", async () => {
-    const user = userEvent.setup();
-    const { container } = render(<LibraryPage />);
+  it("keeps imported websites on the dedicated sources page", () => {
+    const { container } = render(<LibrarySourcesPage />);
 
+    expect(screen.getByRole("heading", { name: "来源" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "来源" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
     expect(container.querySelectorAll(".library-source-list > li")).toHaveLength(
       18,
     );
@@ -190,20 +188,12 @@ describe("catalog pages", () => {
       "href",
       "https://ielts.org/take-a-test/preparation-resources/sample-test-questions/academic-test",
     );
-
-    await user.click(screen.getByRole("tab", { name: /学习工具/u }));
-
-    expect(container.querySelectorAll(".library-tool-list > li")).toHaveLength(
-      LEARNING_TOOLS.length,
-    );
-    expect(screen.getByText("OpenIELTS-AI")).toBeInTheDocument();
-    expect(screen.getByText("English Exam Coach")).toBeInTheDocument();
-    expect(screen.getByText("my-ielts")).toBeInTheDocument();
+    expect(screen.queryByText("学习工具")).not.toBeInTheDocument();
   });
 
   it("offers a clear recovery action when source search has no matches", async () => {
     const user = userEvent.setup();
-    const { container } = render(<LibraryPage />);
+    const { container } = render(<LibrarySourcesPage />);
 
     const search = screen.getByRole("searchbox", { name: "搜索题源网站" });
     await user.type(search, "no-such-source");
@@ -217,19 +207,14 @@ describe("catalog pages", () => {
     expect(container.querySelectorAll(".library-source-list > li")).toHaveLength(18);
   });
 
-  it("uses a real synthetic diagnostic for Today without duplicate inventory", async () => {
-    const openPractice = vi.fn();
-    render(<TodayPage onOpenPractice={openPractice} />);
+  it("opens the practice catalog with a URL-provided skill filter", async () => {
+    render(<LibraryPracticePage initialSkill="reading" />);
 
-    expect(
-      await screen.findByRole("heading", {
-        name: "Shared gardens above the street",
-      }),
-    ).toBeInTheDocument();
-    expect(screen.queryByText("33")).not.toBeInTheDocument();
-    expect(screen.queryByText("29")).not.toBeInTheDocument();
-
-    await userEvent.click(screen.getByRole("button", { name: "开始今日练习" }));
-    await waitFor(() => expect(openPractice).toHaveBeenCalledOnce());
+    expect(screen.getByRole("heading", { name: "练习" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "练习" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    expect(await screen.findByLabelText("科目")).toHaveValue("reading");
   });
 });

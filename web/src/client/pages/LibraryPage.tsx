@@ -1,332 +1,60 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo } from "react";
 
-import type { PracticeSetSummary } from "../../shared/practice";
-import { practiceApi } from "../api/client";
+import { practicePath } from "../app/router";
 import { skillLabels } from "../catalog/format";
-import { useCatalog } from "../catalog/useCatalog";
-import {
-  removeFavoriteId,
-  usePracticeFavorites,
-} from "../practice/favorites";
-import {
-  LEARNING_TOOLS,
-  LEARNING_TOOL_STATUS_LABELS,
-} from "../practice/learning-tools";
-import { LIVE_PRACTICE_ITEMS } from "../practice/live-practice-items";
-import {
-  buildPracticeIndex,
-  type PracticeIndexItem,
-} from "../practice/question-index";
-import {
-  RESOURCE_CATEGORY_LABELS,
-  STUDY_RESOURCES,
-  type ResourceCategory,
-  type StudyResource,
-} from "../practice/resource-directory";
-
-type LibraryView = "sources" | "tools" | "favorites";
-type ResourceFilter = "all" | ResourceCategory;
-
-type PracticeSetsState =
-  | { status: "loading"; sets: PracticeSetSummary[] }
-  | { status: "ready"; sets: PracticeSetSummary[] }
-  | { status: "error"; sets: PracticeSetSummary[] };
-
-const libraryViews: Array<{ id: LibraryView; label: string }> = [
-  { id: "sources", label: "题源网站" },
-  { id: "tools", label: "学习工具" },
-  { id: "favorites", label: "我的收藏" },
-];
-
-const resourceFilters: Array<{ value: ResourceFilter; label: string }> = [
-  { value: "all", label: "全部" },
-  ...Object.entries(RESOURCE_CATEGORY_LABELS).map(([value, label]) => ({
-    value: value as ResourceCategory,
-    label,
-  })),
-];
-
-const SOURCE_PAGE_SIZE = 18;
+import { usePracticeFavorites } from "../practice/favorites";
+import type { PracticeIndexItem } from "../practice/question-index";
+import { usePracticeInventory } from "../practice/usePracticeInventory";
+import { LibrarySectionNav } from "./library/LibrarySectionNav";
 
 export function LibraryPage() {
-  const catalogState = useCatalog();
+  const inventory = usePracticeInventory();
   const { favoriteIds, removeFavorite } = usePracticeFavorites();
-  const [activeView, setActiveView] = useState<LibraryView>("sources");
-  const [resourceFilter, setResourceFilter] =
-    useState<ResourceFilter>("all");
-  const [resourceQuery, setResourceQuery] = useState("");
-  const [resourcePage, setResourcePage] = useState(1);
-  const [requestVersion, setRequestVersion] = useState(0);
-  const [setsState, setSetsState] = useState<PracticeSetsState>({
-    status: "loading",
-    sets: [],
-  });
 
-  useEffect(() => {
-    const controller = new AbortController();
-    setSetsState({ status: "loading", sets: [] });
-
-    void practiceApi
-      .list({ signal: controller.signal })
-      .then((response) => {
-        setSetsState({ status: "ready", sets: response.sets });
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) {
-          setSetsState({ status: "error", sets: [] });
-        }
-      });
-
-    return () => controller.abort();
-  }, [requestVersion]);
-
-  const allItems = useMemo(
-    () =>
-      buildPracticeIndex(
-        setsState.sets,
-        catalogState.status === "ready" ? catalogState.catalog.items : [],
-        LIVE_PRACTICE_ITEMS,
-      ),
-    [catalogState, setsState.sets],
-  );
   const favoriteItems = useMemo(() => {
-    const itemsById = new Map(allItems.map((item) => [item.id, item] as const));
+    const itemsById = new Map(
+      inventory.items.map((item) => [item.id, item] as const),
+    );
     return favoriteIds
       .map((id) => itemsById.get(id))
       .filter((item): item is PracticeIndexItem => item !== undefined);
-  }, [allItems, favoriteIds]);
+  }, [favoriteIds, inventory.items]);
+
   const unavailableFavoriteIds = useMemo(() => {
-    const availableIds = new Set(allItems.map((item) => item.id));
+    const availableIds = new Set(inventory.items.map((item) => item.id));
     return favoriteIds.filter((id) => !availableIds.has(id));
-  }, [allItems, favoriteIds]);
-  const visibleResources = useMemo(() => {
-    const query = resourceQuery.trim().toLocaleLowerCase();
-    return STUDY_RESOURCES.filter((resource) => {
-      const matchesCategory =
-        resourceFilter === "all" || resource.category === resourceFilter;
-      const matchesQuery =
-        query.length === 0 ||
-        [resource.title, resource.owner, resource.useFor]
-          .join(" ")
-          .toLocaleLowerCase()
-          .includes(query);
-      return matchesCategory && matchesQuery;
-    });
-  }, [resourceFilter, resourceQuery]);
-  const resourcePageCount = Math.max(
-    1,
-    Math.ceil(visibleResources.length / SOURCE_PAGE_SIZE),
-  );
-  const pagedResources = visibleResources.slice(
-    (resourcePage - 1) * SOURCE_PAGE_SIZE,
-    resourcePage * SOURCE_PAGE_SIZE,
-  );
-
-  useEffect(() => {
-    setResourcePage(1);
-  }, [resourceFilter, resourceQuery]);
-
-  useEffect(() => {
-    if (resourcePage > resourcePageCount) {
-      setResourcePage(resourcePageCount);
-    }
-  }, [resourcePage, resourcePageCount]);
+  }, [favoriteIds, inventory.items]);
 
   const loading =
-    favoriteIds.length > 0 &&
-    (catalogState.status === "loading" || setsState.status === "loading");
+    favoriteIds.length > 0 && inventory.status === "loading";
   const failed =
-    catalogState.status === "error" || setsState.status === "error";
-  const retry = useCallback(() => {
-    if (catalogState.status === "error") {
-      catalogState.retry();
-    }
-    setRequestVersion((version) => version + 1);
-  }, [catalogState]);
-  const clearUnavailable = useCallback(() => {
-    for (const id of unavailableFavoriteIds) {
-      removeFavoriteId(id);
-    }
-  }, [unavailableFavoriteIds]);
+    inventory.status === "partial" || inventory.status === "error";
   const visibleFavoriteCount = loading
     ? favoriteIds.length
     : favoriteItems.length;
 
-  const countForView = (view: LibraryView): number => {
-    if (view === "sources") {
-      return STUDY_RESOURCES.length;
+  const clearUnavailable = useCallback(() => {
+    for (const id of unavailableFavoriteIds) {
+      removeFavorite(id);
     }
-    if (view === "tools") {
-      return LEARNING_TOOLS.length;
-    }
-    return visibleFavoriteCount;
-  };
+  }, [removeFavorite, unavailableFavoriteIds]);
 
   return (
     <div className="page page--library">
-      <header className="saved-page-header">
-        <h1>资料库</h1>
+      <header className="saved-page-header library-panel__header">
+        <h1 id="saved-library-title">已保存</h1>
+        <p>{visibleFavoriteCount} 项</p>
       </header>
-
-      <div className="library-view-tabs" role="tablist" aria-label="资料库内容">
-        {libraryViews.map((view) => (
-          <button
-            key={view.id}
-            id={`library-tab-${view.id}`}
-            type="button"
-            role="tab"
-            aria-controls={`library-panel-${view.id}`}
-            aria-selected={activeView === view.id}
-            tabIndex={activeView === view.id ? 0 : -1}
-            onClick={() => setActiveView(view.id)}
-          >
-            <span>{view.label}</span>
-            <small>{countForView(view.id)}</small>
-          </button>
-        ))}
-      </div>
+      <LibrarySectionNav current="saved" />
 
       <section
-        id="library-panel-sources"
-        className="library-panel library-panel--sources"
-        role="tabpanel"
-        aria-labelledby="library-tab-sources"
-        hidden={activeView !== "sources"}
+        className="library-panel library-panel--saved"
+        aria-labelledby="saved-library-title"
       >
-        <header className="library-panel__header visually-hidden">
-          <h2>题源网站</h2>
-          <p>{STUDY_RESOURCES.length} 个</p>
-        </header>
-
-        <div className="library-source-controls">
-          <label>
-            <span className="visually-hidden">搜索题源网站</span>
-            <input
-              type="search"
-              value={resourceQuery}
-              aria-label="搜索题源网站"
-              placeholder="搜索"
-              onChange={(event) => setResourceQuery(event.currentTarget.value)}
-            />
-          </label>
-          <div className="library-source-filters" aria-label="网站分类">
-            {resourceFilters.map((option) => (
-              <button
-                key={option.value}
-                type="button"
-                aria-pressed={resourceFilter === option.value}
-                onClick={() => setResourceFilter(option.value)}
-              >
-                {option.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <p className="library-panel__count visually-hidden" role="status">
-          {visibleResources.length} 个结果
-        </p>
-        {visibleResources.length === 0 ? (
-          <div className="library-filter-empty" role="status">
-            <strong>没有匹配网站</strong>
-            <button
-              type="button"
-              onClick={() => {
-                setResourceQuery("");
-                setResourceFilter("all");
-                setResourcePage(1);
-              }}
-            >
-              清除筛选
-            </button>
-          </div>
-        ) : (
-          <ol className="library-source-list">
-            {pagedResources.map((resource) => (
-              <SourceItem
-                key={resource.url}
-                resource={resource}
-              />
-            ))}
-          </ol>
-        )}
-        {resourcePageCount > 1 ? (
-          <nav className="library-pagination" aria-label="题源网站分页">
-            <button
-              type="button"
-              disabled={resourcePage === 1}
-              onClick={() => setResourcePage((page) => Math.max(1, page - 1))}
-            >
-              上一页
-            </button>
-            <span>
-              {resourcePage} / {resourcePageCount}
-            </span>
-            <button
-              type="button"
-              disabled={resourcePage === resourcePageCount}
-              onClick={() =>
-                setResourcePage((page) =>
-                  Math.min(resourcePageCount, page + 1),
-                )
-              }
-            >
-              下一页
-            </button>
-          </nav>
-        ) : null}
-      </section>
-
-      <section
-        id="library-panel-tools"
-        className="library-panel library-panel--tools"
-        role="tabpanel"
-        aria-labelledby="library-tab-tools"
-        hidden={activeView !== "tools"}
-      >
-        <header className="library-panel__header visually-hidden">
-          <h2>学习工具</h2>
-          <p>{LEARNING_TOOLS.length} 个</p>
-        </header>
-        <ol className="library-tool-list">
-          {LEARNING_TOOLS.map((tool) => (
-            <li key={tool.url}>
-              <article>
-                <div className="library-resource-meta">
-                  <span>{LEARNING_TOOL_STATUS_LABELS[tool.status]}</span>
-                  <span>{tool.owner}</span>
-                </div>
-                <h3>{tool.title}</h3>
-                <p>{tool.useFor}</p>
-              </article>
-              <a
-                href={tool.url}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                打开项目
-              </a>
-            </li>
-          ))}
-        </ol>
-      </section>
-
-      <section
-        id="library-panel-favorites"
-        className="library-panel library-panel--favorites"
-        role="tabpanel"
-        aria-labelledby="library-tab-favorites"
-        hidden={activeView !== "favorites"}
-      >
-        <header className="library-panel__header visually-hidden">
-          <h2>我的收藏</h2>
-          <p>{visibleFavoriteCount} 项</p>
-        </header>
-
-        {favoriteIds.length === 0 ? <EmptyFavorites /> : null}
+        {favoriteIds.length === 0 ? <EmptySaved /> : null}
 
         {loading ? (
-          <div className="library-loading" aria-label="正在加载收藏">
+          <div className="library-loading" aria-label="正在加载已保存内容">
             {Array.from({ length: 3 }, (_, index) => (
               <div className="skeleton skeleton--library" key={index} />
             ))}
@@ -336,11 +64,11 @@ export function LibraryPage() {
         {!loading && favoriteItems.length > 0 ? (
           <div className="library-results" aria-live="polite">
             <p className="library-panel__count visually-hidden">
-              已收藏 {favoriteItems.length} 项
+              已保存 {favoriteItems.length} 项
             </p>
             <ol className="library-list">
               {favoriteItems.map((item) => (
-                <FavoriteItem
+                <SavedItem
                   item={item}
                   onRemove={() => removeFavorite(item.id)}
                   key={item.id}
@@ -351,7 +79,11 @@ export function LibraryPage() {
         ) : null}
 
         {!loading && favoriteItems.length > 0 && failed ? (
-          <LibraryNotice title="部分收藏暂未载入" action="重新加载" onAction={retry} />
+          <LibraryNotice
+            title="部分保存内容暂未载入"
+            action="重新加载"
+            onAction={inventory.retry}
+          />
         ) : null}
 
         {!loading &&
@@ -359,8 +91,8 @@ export function LibraryPage() {
         unavailableFavoriteIds.length > 0 &&
         !failed ? (
           <LibraryNotice
-            title={`${unavailableFavoriteIds.length} 项收藏已失效`}
-            action="移除失效收藏"
+            title={`${unavailableFavoriteIds.length} 项保存内容已失效`}
+            action="移除失效内容"
             onAction={clearUnavailable}
           />
         ) : null}
@@ -369,7 +101,11 @@ export function LibraryPage() {
         favoriteIds.length > 0 &&
         favoriteItems.length === 0 &&
         failed ? (
-          <LibraryNotice title="收藏暂时无法加载" action="重新加载" onAction={retry} />
+          <LibraryNotice
+            title="已保存内容暂时无法加载"
+            action="重新加载"
+            onAction={inventory.retry}
+          />
         ) : null}
 
         {!loading &&
@@ -377,8 +113,8 @@ export function LibraryPage() {
         favoriteItems.length === 0 &&
         !failed ? (
           <LibraryNotice
-            title="收藏的题目已不可用"
-            action="清空失效收藏"
+            title="保存的内容已不可用"
+            action="清空失效内容"
             onAction={clearUnavailable}
           />
         ) : null}
@@ -387,38 +123,12 @@ export function LibraryPage() {
   );
 }
 
-function SourceItem({
-  resource,
-}: {
-  resource: StudyResource;
-}) {
-  return (
-    <li>
-      <article>
-        <div className="library-resource-meta">
-          <span>{RESOURCE_CATEGORY_LABELS[resource.category]}</span>
-          <span>{resource.owner}</span>
-        </div>
-        <h3>{resource.title}</h3>
-        <p>{resource.useFor}</p>
-      </article>
-      <a
-        href={resource.url}
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        打开网站
-      </a>
-    </li>
-  );
-}
-
-function EmptyFavorites() {
+function EmptySaved() {
   return (
     <div className="library-empty" role="status">
-      <h3>还没有收藏</h3>
-      <p>去练习页挑一套题，点“收藏”。</p>
-      <a href="/practice">浏览全部练习</a>
+      <h2>还没有保存</h2>
+      <p>在练习目录里保存想稍后使用的内容。</p>
+      <a href="/library/practice">浏览全部练习</a>
     </div>
   );
 }
@@ -434,7 +144,7 @@ function LibraryNotice({
 }) {
   return (
     <div className="library-notice" role="status">
-      <h3>{title}</h3>
+      <h2>{title}</h2>
       <button type="button" onClick={onAction}>
         {action}
       </button>
@@ -442,7 +152,7 @@ function LibraryNotice({
   );
 }
 
-function FavoriteItem({
+function SavedItem({
   item,
   onRemove,
 }: {
@@ -455,7 +165,6 @@ function FavoriteItem({
   ]
     .filter((value): value is string => value !== null)
     .join(" · ");
-  const practiceUrl = `/practice?item=${encodeURIComponent(item.id)}`;
 
   return (
     <li className="library-item" data-kind={item.kind}>
@@ -467,18 +176,18 @@ function FavoriteItem({
           </div>
         </header>
         <div className="library-item__main">
-          <h3>{item.title}</h3>
+          <h2>{item.title}</h2>
         </div>
         <footer className="library-item__footer">
           <div className="resource-links">
-            <a href={practiceUrl}>进入练习</a>
+            <a href={practicePath(item.id)}>开始学习</a>
             <button
               className="text-action"
               type="button"
-              aria-label={`取消收藏：${item.title}`}
+              aria-label={`取消保存：${item.title}`}
               onClick={onRemove}
             >
-              取消收藏
+              取消保存
             </button>
           </div>
         </footer>

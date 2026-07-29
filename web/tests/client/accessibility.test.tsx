@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 import "@testing-library/jest-dom/vitest";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -101,11 +101,15 @@ describe("application structure", () => {
 
     expect(
       await screen.findByRole("heading", {
-        name: "资料库",
+        name: "已保存",
       }),
     ).toBeInTheDocument();
     expect(container.querySelectorAll("main")).toHaveLength(1);
-    expect(container.querySelectorAll('[aria-current="page"]')).toHaveLength(1);
+    expect(
+      within(screen.getByRole("navigation", { name: "主导航" }))
+        .getAllByRole("link")
+        .filter((link) => link.getAttribute("aria-current") === "page"),
+    ).toHaveLength(1);
 
     const ids = Array.from(container.querySelectorAll<HTMLElement>("[id]"))
       .map((element) => element.id)
@@ -151,7 +155,7 @@ describe("application structure", () => {
 
     await user.click(screen.getAllByRole("link", { name: "资料库" })[0]!);
     await screen.findByRole("heading", {
-      name: "资料库",
+      name: "已保存",
     });
 
     await waitFor(() => {
