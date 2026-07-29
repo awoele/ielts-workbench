@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import {
   getCurrentRoute,
   navigate,
+  practicePath,
   subscribeToNavigation,
   type AppRoute,
 } from "./app/router";
@@ -37,10 +38,15 @@ function CurrentPage({
 }) {
   switch (route.id) {
     case "today":
-      return <TodayPage onOpenPractice={() => navigate("/practice")} />;
+      return (
+        <TodayPage
+          onOpenPractice={(contentId) => navigate(practicePath(contentId))}
+        />
+      );
     case "practice-landing":
+      return <PracticePage contentId={null} />;
     case "practice-content":
-      return <PracticePage />;
+      return <PracticePage contentId={route.params.contentId ?? null} />;
     case "review-index":
       return <ReviewIndexPage />;
     case "review-vocabulary":

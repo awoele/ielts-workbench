@@ -1,54 +1,65 @@
-import type { CatalogItem } from "../../shared/catalog";
 import { SourceBadge } from "../components/SourceBadge";
+import { formatDuration, skillLabels } from "../catalog/format";
 import {
-  formatDuration,
-  formatPart,
-  markingLabels,
-  skillLabels,
-} from "../catalog/format";
-import { useCatalog } from "../catalog/useCatalog";
+  type DirectPracticeIndexItem,
+  type PracticeIndexItem,
+} from "../practice/question-index";
+import { usePracticeInventory } from "../practice/usePracticeInventory";
 
-interface TodayPageProps {
-  onOpenPractice: () => void;
+export interface TodayPageProps {
+  readonly onOpenPractice: (contentId: string) => void;
 }
 
-function recommendation(catalog: CatalogItem[]): CatalogItem | undefined {
+export const PREFERRED_TODAY_SET_ID =
+  "original-reading-pocket-wetlands-v1";
+
+export function chooseTodayPractice(
+  items: readonly PracticeIndexItem[],
+): DirectPracticeIndexItem | null {
+  const directItems = items.filter(
+    (item): item is DirectPracticeIndexItem => item.kind === "direct",
+  );
+
   return (
-    catalog.find(
-      (item) => item.exercise_id === "synthetic.academic.reading.short.v1",
-    ) ?? catalog.find((item) => item.source_class === "synthetic")
+    directItems.find(
+      (item) => item.set.set_id === PREFERRED_TODAY_SET_ID,
+    ) ??
+    directItems[0] ??
+    null
   );
 }
 
 export function TodayPage({ onOpenPractice }: TodayPageProps) {
-  const catalogState = useCatalog();
+  const inventory = usePracticeInventory();
+  const recommendation = chooseTodayPractice(inventory.items);
 
   return (
     <div className="page page--today">
-      {catalogState.status === "loading" ? (
+      {inventory.status === "loading" ? (
         <section className="today-state" aria-label="正在加载今日练习">
           <div className="skeleton skeleton--title" />
           <div className="skeleton skeleton--line" />
         </section>
       ) : null}
 
-      {catalogState.status === "error" ? (
+      {inventory.status === "error" ? (
         <section className="async-state" role="status">
           <p className="status-signal">今日练习暂时无法加载</p>
           <button
             className="button button--quiet"
             type="button"
-            onClick={catalogState.retry}
+            onClick={inventory.retry}
           >
             重新加载
           </button>
         </section>
       ) : null}
 
-      {catalogState.status === "ready" ? (
+      {inventory.status !== "loading" && inventory.status !== "error" ? (
         <TodayRecommendation
-          item={recommendation(catalogState.catalog.items)}
+          item={recommendation}
           onOpenPractice={onOpenPractice}
+          onRetry={inventory.retry}
         />
       ) : null}
     </div>
@@ -58,17 +69,24 @@ export function TodayPage({ onOpenPractice }: TodayPageProps) {
 function TodayRecommendation({
   item,
   onOpenPractice,
+  onRetry,
 }: {
-  item: CatalogItem | undefined;
-  onOpenPractice: () => void;
+  item: DirectPracticeIndexItem | null;
+  onOpenPractice: (contentId: string) => void;
+  onRetry: () => void;
 }) {
-  if (!item) {
+  if (item === null) {
     return (
       <section className="async-state" role="status">
         <p className="status-signal">今天没有可用练习</p>
+        <button className="button button--quiet" type="button" onClick={onRetry}>
+          重新加载
+        </button>
       </section>
     );
   }
+
+  const { set } = item;
 
   return (
     <section
@@ -76,27 +94,26 @@ function TodayRecommendation({
       aria-labelledby="today-recommendation-title"
     >
       <p className="today-recommendation__label">今日练习</p>
-      <h1 id="today-recommendation-title">{item.title}</h1>
+      <h1 id="today-recommendation-title">{set.title}</h1>
 
       <div className="today-recommendation__meta" aria-label="练习信息">
-        <SourceBadge sourceClass={item.source_class} />
-        <span>{skillLabels[item.skill]}</span>
-        <span>{formatPart(item.part)}</span>
-        <span>{formatDuration(item.duration_seconds)}</span>
-        <span>{item.question_count} 题</span>
-        <span>{markingLabels[item.marking_mode]}</span>
+        <SourceBadge sourceClass={set.source_class} />
+        <span>{skillLabels[set.skill]}</span>
+        <span>{formatDuration(set.duration_seconds)}</span>
+        <span>{set.question_count} 题</span>
+        <span>自动核对</span>
       </div>
 
       <p className="today-recommendation__note">
-        提交后核对答案，结果自动同步；答题原文只保存在当前设备。
+        提交后核对答案并留下错题记录。
       </p>
 
       <button
         className="button button--primary today-recommendation__action"
         type="button"
-        onClick={onOpenPractice}
+        onClick={() => onOpenPractice(item.id)}
       >
-        开始今日练习
+        开始
       </button>
     </section>
   );

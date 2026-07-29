@@ -298,7 +298,7 @@ describe("ProgressPage", () => {
       screen.getByRole("link", { name: "Pocket wetlands above the city" }),
     ).toHaveAttribute(
       "href",
-      "/practice?item=direct%3Aoriginal-reading-pocket-wetlands-v1",
+      "/practice/direct%3Aoriginal-reading-pocket-wetlands-v1",
     );
     expect(store.list().map((record) => record.attempt_id)).toEqual([
       "attempt-remote",

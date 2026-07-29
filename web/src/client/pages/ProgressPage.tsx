@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import type { AttemptRecord, ProgressResponse } from "../../shared/attempts";
 import { ApiError, attemptApi, practiceApi } from "../api/client";
+import { practicePath } from "../app/router";
 import {
   syncAttemptRecords,
   type AttemptSyncResult,
@@ -529,7 +530,9 @@ export function ProgressPage({
                 <>
                   <a
                     className="progress-coach__next-title"
-                    href={`/practice?item=direct%3A${encodeURIComponent(cloudProgress.coach.next_session.practice_id)}`}
+                    href={practicePath(
+                      `direct:${cloudProgress.coach.next_session.practice_id}`,
+                    )}
                   >
                     {cloudProgress.coach.next_session.title}
                   </a>

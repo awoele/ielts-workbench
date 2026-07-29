@@ -14,7 +14,22 @@ const catalogBody = readFileSync(
 );
 const practiceListBody = JSON.stringify({
   schema_version: "practice-set-list.v1",
-  sets: [],
+  sets: [
+    {
+      set_id: "original-reading-pocket-wetlands-v1",
+      revision: 1,
+      slug: "original-reading-pocket-wetlands-v1",
+      title: "Pocket wetlands above the city",
+      description: "A focused reading diagnostic.",
+      exam_variant: "academic",
+      skill: "reading",
+      source_class: "synthetic",
+      public_label: "ORIGINAL PRACTICE",
+      duration_seconds: 1200,
+      question_count: 12,
+      task_types: ["true_false_not_given"],
+    },
+  ],
 });
 
 function jsonResponse(body: string, status = 200): Response {
@@ -125,7 +140,7 @@ describe("application structure", () => {
     const { container } = render(<App />);
 
     await screen.findByRole("heading", {
-      name: "Shared gardens above the street",
+      name: "Pocket wetlands above the city",
     });
     const main = container.querySelector<HTMLElement>("#main-content");
     expect(main).not.toBeNull();
