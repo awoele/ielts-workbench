@@ -427,6 +427,7 @@ class CloudContextClient:
             headers={
                 "Accept": "application/json",
                 "Authorization": f"Bearer {self._read_token}",
+                "User-Agent": "IELTS-Workbench/1.0",
             },
         )
         try:

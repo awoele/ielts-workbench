@@ -140,6 +140,7 @@ class _Server:
                         "path": handler_self.path,
                         "authorization": handler_self.headers.get("Authorization", ""),
                         "accept": handler_self.headers.get("Accept", ""),
+                        "user_agent": handler_self.headers.get("User-Agent", ""),
                     }
                 )
                 if delay_seconds:
@@ -229,6 +230,7 @@ class CloudContextTests(unittest.TestCase):
                     "path": f"/api/v1/attempts?after=0&limit={CLOUD_PAGE_LIMIT}",
                     "authorization": f"Bearer {token}",
                     "accept": "application/json",
+                    "user_agent": "IELTS-Workbench/1.0",
                 }
             ],
             server.requests,
