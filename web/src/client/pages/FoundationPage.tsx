@@ -3,7 +3,7 @@ import { useState } from "react";
 const pageCopy = {
   settings: {
     title: "设置",
-    summary: "学习数据留在当前设备，模型密钥只保存在服务端。",
+    summary: "分数与逐题正误同步到私有云；答题原文和个人资料留在本机。",
   },
 } as const;
 
@@ -43,8 +43,8 @@ export function FoundationPage({
 
       <dl className="settings-list">
         <div>
-          <dt>本机数据</dt>
-          <dd>练习、收藏和词汇保存在当前浏览器，不会自动同步到其他设备。</dd>
+          <dt>数据边界</dt>
+          <dd>仅同步分数与逐题正误；答案原文、收藏和词汇留在当前浏览器。</dd>
         </div>
         <div>
           <dt>AI 摘录</dt>

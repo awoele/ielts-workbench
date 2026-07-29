@@ -88,7 +88,7 @@ function TodayRecommendation({
       </div>
 
       <p className="today-recommendation__note">
-        提交后核对答案，练习记录保存在当前设备。
+        提交后核对答案，结果自动同步；答题原文只保存在当前设备。
       </p>
 
       <button
