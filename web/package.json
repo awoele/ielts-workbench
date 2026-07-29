@@ -14,6 +14,7 @@
     "test:worker": "vitest run --config vitest.worker.config.ts",
     "test:e2e": "playwright test",
     "auth:setup": "node scripts/create-access-verifier.mjs",
+    "cloud-read:setup": "node scripts/create-cloud-read-token.mjs",
     "official:sync-local-assets": "node scripts/sync-private-official-assets.mjs",
     "official:sync-gcs": "powershell -ExecutionPolicy Bypass -File scripts/sync-private-official-to-gcs.ps1",
     "db:migrate:local": "wrangler d1 migrations apply DB --local",

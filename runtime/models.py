@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from types import MappingProxyType
 from typing import Any, Mapping
@@ -128,6 +128,12 @@ class ObjectiveScore:
     correct_items: int
     accuracy: float
     item_results: Mapping[str, bool]
+    # Cloud attempts may contain several IELTS task types in one exercise.
+    # This stays runtime-only so the stable attempt-record.v1 JSON contract is
+    # unchanged for existing local history files.
+    item_task_types: Mapping[str, str] = field(
+        default_factory=lambda: MappingProxyType({})
+    )
 
 
 @dataclass(frozen=True)

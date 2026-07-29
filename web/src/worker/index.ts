@@ -9,9 +9,11 @@ import {
 } from "./http/errors";
 import { applyApiSecurityHeaders } from "./http/security-headers";
 import { aiReviewRoutes } from "./routes/ai-review";
+import { attemptRoutes } from "./routes/attempts";
 import { authRoutes } from "./routes/auth";
 import { catalogRoutes } from "./routes/catalog";
 import { practiceRoutes } from "./routes/practice";
+import { progressRoutes } from "./routes/progress";
 import { vocabularyRoutes } from "./routes/vocabulary";
 
 const app = new Hono<{ Bindings: Env }>();
@@ -37,6 +39,8 @@ app.route("/api/v1/catalog", catalogRoutes);
 app.route("/api/v1/auth", authRoutes);
 app.route("/api/v1/practice", practiceRoutes);
 app.route("/api/v1/ai-review", aiReviewRoutes);
+app.route("/api/v1/attempts", attemptRoutes);
+app.route("/api/v1/progress", progressRoutes);
 app.route("/api/v1/vocabulary", vocabularyRoutes);
 
 app.notFound(async (context) => {

@@ -11,7 +11,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from types import MappingProxyType
 from typing import Any
-from uuid import UUID, uuid4
+from uuid import NAMESPACE_URL, UUID, uuid4, uuid5
 
 from .errors import NotFoundError, ValidationError
 from .models import (
@@ -79,6 +79,88 @@ def attempt_record_to_dict(record: AttemptRecord) -> dict[str, object]:
         "objective_score": objective_score_to_dict(record.objective_score),
         "ai_review_status": record.ai_review_status,
     }
+
+
+def attempt_record_from_cloud(value: Mapping[str, Any]) -> AttemptRecord:
+    """Map one validated compact cloud record to ``attempt-record.v1``.
+
+    The cloud ledger intentionally does not contain learner answers,
+    learner-authored notes, start time, or duration. Those fields therefore use
+    neutral values; ``learner_notes`` carries only the original cloud ID for
+    traceability. Only Worker-marked records become objective evidence; legacy
+    and self-marked imports remain visible without becoming trusted scores.
+    """
+
+    cloud_attempt_id = str(value["attempt_id"])
+    attempt_id = str(
+        uuid5(NAMESPACE_URL, f"ielts-cloud-attempt:{cloud_attempt_id}")
+    )
+    submitted_at = str(value["submitted_at"])
+    marking_mode = str(value["marking_mode"])
+    skill_value = value.get("skill")
+    skill = skill_value if isinstance(skill_value, str) else "unknown"
+    question_results = value["question_results"]
+    if not isinstance(question_results, list):
+        raise ValueError("question_results must be a list")
+
+    task_types = {
+        result.get("task_type")
+        for result in question_results
+        if isinstance(result, Mapping)
+        and isinstance(result.get("task_type"), str)
+        and result.get("task_type")
+    }
+    if len(task_types) == 1:
+        task_type = next(iter(task_types))
+    elif task_types:
+        task_type = "mixed"
+    else:
+        task_type = "unclassified"
+
+    objective_score: ObjectiveScore | None = None
+    total = value["total"]
+    correct = value["correct"]
+    if marking_mode == "server_marked" and isinstance(total, int) and total > 0:
+        answered_results = [
+            result
+            for result in question_results
+            if isinstance(result, Mapping)
+            and isinstance(result.get("task_type"), str)
+        ]
+        item_results = {
+            str(result["question_id"]): bool(result["correct"])
+            for result in answered_results
+        }
+        item_task_types = {
+            str(result["question_id"]): str(result["task_type"])
+            for result in answered_results
+        }
+        answered_items = len(answered_results)
+        objective_score = ObjectiveScore(
+            answered_items=answered_items,
+            correct_items=int(correct),
+            accuracy=(int(correct) / answered_items if answered_items else 0.0),
+            item_results=MappingProxyType(item_results),
+            item_task_types=MappingProxyType(item_task_types),
+        )
+
+    return AttemptRecord(
+        schema_version="attempt-record.v1",
+        attempt_id=attempt_id,
+        client_submission_id=attempt_id,
+        exercise_id=str(value["practice_id"]),
+        skill=skill,
+        task_type=task_type,
+        started_at=submitted_at,
+        submitted_at=submitted_at,
+        duration_seconds=0,
+        answers=MappingProxyType({}),
+        learner_notes=f"cloud_attempt_id={cloud_attempt_id}",
+        objective_score=objective_score,
+        ai_review_status=(
+            "not_required" if marking_mode == "server_marked" else "self_review_required"
+        ),
+    )
 
 
 def _required_string(raw: Mapping[str, Any], key: str) -> str:

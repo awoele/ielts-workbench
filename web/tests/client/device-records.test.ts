@@ -123,6 +123,64 @@ describe("device practice records", () => {
     });
   });
 
+  it("replaces the complete cache with validated, deduplicated, sorted records", () => {
+    const storage = new MemoryStorage();
+    const records = createDevicePracticeRecordStore(storage);
+    records.save(
+      practiceRecord({
+        attempt_id: "discarded",
+        submitted_at: "2026-07-20T08:00:00.000Z",
+      }),
+    );
+
+    const replacement = records.replaceAll([
+      practiceRecord({
+        attempt_id: "shared",
+        submitted_at: "2026-07-29T08:00:00.000Z",
+        correct: 1,
+      }),
+      practiceRecord({
+        attempt_id: "newest",
+        submitted_at: "2026-07-30T08:00:00.000Z",
+      }),
+      practiceRecord({
+        attempt_id: "shared",
+        submitted_at: "2026-07-01T08:00:00.000Z",
+        answers: { q1: "B", q2: "C" },
+        question_results: [
+          { question_id: "q1", correct: true },
+          { question_id: "q2", correct: true },
+        ],
+        correct: 2,
+      }),
+    ]);
+
+    expect(replacement.map((record) => record.attempt_id)).toEqual([
+      "newest",
+      "shared",
+    ]);
+    expect(records.list()).toEqual(replacement);
+    expect(records.get("shared")).toMatchObject({
+      submitted_at: "2026-07-01T08:00:00.000Z",
+      correct: 2,
+    });
+    expect(records.get("discarded")).toBeNull();
+  });
+
+  it("does not overwrite the existing cache when replacement validation fails", () => {
+    const storage = new MemoryStorage();
+    const records = createDevicePracticeRecordStore(storage);
+    records.save(practiceRecord());
+
+    expect(() =>
+      records.replaceAll([
+        practiceRecord({ attempt_id: "valid" }),
+        practiceRecord({ attempt_id: "invalid", total: 3 }),
+      ]),
+    ).toThrow();
+    expect(records.list()).toEqual([practiceRecord()]);
+  });
+
   it("retains only the 200 most recent attempts", () => {
     const records = createDevicePracticeRecordStore(new MemoryStorage());
 
@@ -140,6 +198,36 @@ describe("device practice records", () => {
     expect(retained[0]?.attempt_id).toBe("attempt-204");
     expect(retained.at(-1)?.attempt_id).toBe("attempt-005");
     expect(records.get("attempt-004")).toBeNull();
+  });
+
+  it("keeps a fresh local-only attempt ahead of compact cloud cache rows", () => {
+    const records = createDevicePracticeRecordStore(new MemoryStorage());
+    for (let index = 1; index <= DEVICE_PRACTICE_RECORD_LIMIT; index += 1) {
+      records.save(
+        practiceRecord({
+          attempt_id: `cloud-${index}`,
+          submitted_at: new Date(Date.UTC(2026, 0, 1, 0, index)).toISOString(),
+          answers: {},
+          marking_mode: "server_marked",
+          received_at: new Date(
+            Date.UTC(2026, 0, 1, 0, index, 1),
+          ).toISOString(),
+          server_sequence: index,
+        }),
+      );
+    }
+
+    records.save(
+      practiceRecord({
+        attempt_id: "fresh-local",
+        submitted_at: "2026-07-29T12:00:00.000Z",
+        marking_mode: "self_marked",
+      }),
+    );
+
+    expect(records.list()).toHaveLength(DEVICE_PRACTICE_RECORD_LIMIT);
+    expect(records.get("fresh-local")).not.toBeNull();
+    expect(records.get("cloud-1")).toBeNull();
   });
 
   it.each([
@@ -163,13 +251,19 @@ describe("device practice records", () => {
         records: [practiceRecord({ correct: 2 })],
       }),
     ],
-  ])("falls back to an empty list for %s", (_label, serialized) => {
+  ])("preserves unreadable storage for %s", (_label, serialized) => {
     const storage = new MemoryStorage();
     storage.setItem(DEVICE_PRACTICE_RECORDS_STORAGE_KEY, serialized);
     const records = createDevicePracticeRecordStore(storage);
 
-    expect(records.list()).toEqual([]);
-    expect(records.get("attempt-01")).toBeNull();
+    expect(() => records.list()).toThrow();
+    expect(() => records.get("attempt-01")).toThrow();
+    expect(() =>
+      records.save(practiceRecord({ attempt_id: "new-attempt" })),
+    ).toThrow();
+    expect(storage.getItem(DEVICE_PRACTICE_RECORDS_STORAGE_KEY)).toBe(
+      serialized,
+    );
   });
 
   it("rejects unknown or inconsistent fields before writing", () => {
@@ -222,7 +316,7 @@ describe("device practice records", () => {
     expect(secondDevice.list()).toEqual([]);
   });
 
-  it("treats an unavailable storage read as an empty device history", () => {
+  it("reports an unavailable storage read without treating it as empty", () => {
     const unavailableStorage = {
       getItem(): string | null {
         throw new DOMException("Storage unavailable", "SecurityError");
@@ -232,6 +326,6 @@ describe("device practice records", () => {
     };
     const records = createDevicePracticeRecordStore(unavailableStorage);
 
-    expect(records.list()).toEqual([]);
+    expect(() => records.list()).toThrow();
   });
 });

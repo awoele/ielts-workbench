@@ -4,6 +4,7 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -28,6 +29,15 @@ class RuntimeWrapperTests(unittest.TestCase):
         self.workspace = Path(self.temp.name) / "portable-workspace"
         shutil.copytree(FIXTURE, self.workspace / "data" / "fixtures" / FIXTURE.name)
 
+    def runtime_environment(self) -> dict[str, str]:
+        environment = {
+            **os.environ,
+            "IELTS_WORKBENCH_ROOT": str(self.workspace),
+        }
+        environment.pop("IELTS_CLOUD_URL", None)
+        environment.pop("IELTS_CLOUD_READ_TOKEN", None)
+        return environment
+
     def run_wrapper(self, *arguments: str) -> subprocess.CompletedProcess[str]:
         return subprocess.run(
             [
@@ -44,7 +54,7 @@ class RuntimeWrapperTests(unittest.TestCase):
             capture_output=True,
             text=True,
             encoding="utf-8",
-            env={**os.environ, "IELTS_WORKBENCH_ROOT": str(self.workspace)},
+            env=self.runtime_environment(),
             timeout=30,
         )
 
@@ -58,6 +68,35 @@ class RuntimeWrapperTests(unittest.TestCase):
         result = self.run_wrapper("report", "-Json")
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertEqual("progress.v1", json.loads(result.stdout)["schema_version"])
+
+    def test_no_cloud_configuration_preserves_exact_local_cli_output(self) -> None:
+        cases = (
+            (("report", "-Json"), ("report", "--json")),
+            (
+                ("attempts", "list", "-Json", "-Limit", "7"),
+                ("attempts", "list", "--json", "--limit", "7"),
+            ),
+        )
+        for wrapper_arguments, python_arguments in cases:
+            with self.subTest(command=wrapper_arguments[0]):
+                direct = subprocess.run(
+                    [sys.executable, "-m", "runtime", *python_arguments],
+                    cwd=ROOT,
+                    check=False,
+                    capture_output=True,
+                    text=True,
+                    encoding="utf-8",
+                    env=self.runtime_environment(),
+                    timeout=30,
+                )
+                wrapped = self.run_wrapper(
+                    *wrapper_arguments,
+                    "-PythonExe",
+                    sys.executable,
+                )
+                self.assertEqual(direct.returncode, wrapped.returncode)
+                self.assertEqual(direct.stdout, wrapped.stdout)
+                self.assertEqual(direct.stderr, wrapped.stderr)
 
     def test_attempts_preserve_utf8_learner_text(self) -> None:
         service = WorkbenchService.from_paths(WorkspacePaths.from_project_root(self.workspace))

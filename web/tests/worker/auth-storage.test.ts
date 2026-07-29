@@ -31,6 +31,7 @@ interface AuthStorageTestEnv {
 }
 
 interface StoredSessionRow {
+  account_id: string;
   token_hash: string;
   created_at: string;
   expires_at: string;
@@ -51,7 +52,8 @@ function decodeBase64Url(value: string): Uint8Array {
 
 async function readStoredSessions(): Promise<StoredSessionRow[]> {
   const result = await testEnv.DB.prepare(
-    `SELECT token_hash, created_at, expires_at, revoked_at, last_used_at
+    `SELECT account_id, token_hash, created_at, expires_at, revoked_at,
+            last_used_at
      FROM sessions
      ORDER BY created_at`,
   ).all<StoredSessionRow>();
@@ -77,6 +79,7 @@ describe("SessionRepository", () => {
     const rows = await readStoredSessions();
 
     expect(session).toEqual({
+      accountId: "primary",
       tokenHash,
       createdAt: BASE_TIME.toISOString(),
       expiresAt: new Date(BASE_TIME.getTime() + SESSION_TTL_MS).toISOString(),
@@ -85,6 +88,7 @@ describe("SessionRepository", () => {
     });
     expect(rows).toEqual([
       {
+        account_id: "primary",
         token_hash: tokenHash,
         created_at: BASE_TIME.toISOString(),
         expires_at: new Date(

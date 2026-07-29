@@ -16,6 +16,13 @@ import {
   type VocabularyExtractionRequest,
   type VocabularyExtractionResponse,
 } from "../../shared/vocabulary";
+import {
+  AttemptImportRequestSchema,
+  type AttemptImportRecord,
+  type AttemptImportResponse,
+  type AttemptListResponse,
+  type ProgressResponse,
+} from "../../shared/attempts";
 
 const REQUEST_TIMEOUT_MS = 15_000;
 
@@ -277,6 +284,78 @@ export const practiceApi = {
         body: parsedSubmission.data,
       },
     );
+  },
+} as const;
+
+export interface AttemptListOptions extends PracticeRequestOptions {
+  after?: number;
+  limit?: number;
+}
+
+function boundedInteger(
+  value: number | undefined,
+  field: "after" | "limit",
+): number | undefined {
+  if (value === undefined) {
+    return undefined;
+  }
+  if (
+    !Number.isSafeInteger(value) ||
+    value < (field === "after" ? 0 : 1) ||
+    (field === "limit" && value > 100)
+  ) {
+    throw new ApiError(
+      0,
+      "invalid_attempt_query",
+      "练习记录同步参数无效，请刷新后重试。",
+    );
+  }
+  return value;
+}
+
+export const attemptApi = {
+  import(
+    records: readonly AttemptImportRecord[],
+    options: PracticeRequestOptions = {},
+  ): Promise<AttemptImportResponse> {
+    const parsed = AttemptImportRequestSchema.safeParse({ records });
+    if (!parsed.success) {
+      throw new ApiError(
+        0,
+        "invalid_attempt_import",
+        "待同步的练习记录格式无效。",
+      );
+    }
+
+    return request<AttemptImportResponse>("/api/v1/attempts/import", {
+      ...options,
+      method: "POST",
+      body: parsed.data,
+    });
+  },
+
+  list(options: AttemptListOptions = {}): Promise<AttemptListResponse> {
+    const after = boundedInteger(options.after, "after");
+    const limit = boundedInteger(options.limit, "limit");
+    const search = new URLSearchParams();
+    if (after !== undefined) {
+      search.set("after", String(after));
+    }
+    if (limit !== undefined) {
+      search.set("limit", String(limit));
+    }
+    const query = search.toString();
+
+    return request<AttemptListResponse>(
+      `/api/v1/attempts${query.length === 0 ? "" : `?${query}`}`,
+      options,
+    );
+  },
+
+  progress(
+    options: PracticeRequestOptions = {},
+  ): Promise<ProgressResponse> {
+    return request<ProgressResponse>("/api/v1/progress", options);
   },
 } as const;
 

@@ -1,8 +1,10 @@
 export const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+export const PRIMARY_ACCOUNT_ID = "primary";
 const LAST_USED_REFRESH_INTERVAL_MS = 60 * 60 * 1000;
 const SHA256_HEX_PATTERN = /^[a-f0-9]{64}$/;
 
 export interface SessionRecord {
+  accountId: typeof PRIMARY_ACCOUNT_ID;
   tokenHash: string;
   createdAt: string;
   expiresAt: string;
@@ -11,6 +13,7 @@ export interface SessionRecord {
 }
 
 interface SessionRow {
+  account_id: string;
   token_hash: string;
   created_at: string;
   expires_at: string;
@@ -33,7 +36,11 @@ function toIsoString(value: Date): string {
 }
 
 function toSessionRecord(row: SessionRow): SessionRecord {
+  if (row.account_id !== PRIMARY_ACCOUNT_ID) {
+    throw new Error("D1 returned an unsupported session account");
+  }
   return {
+    accountId: PRIMARY_ACCOUNT_ID,
     tokenHash: row.token_hash,
     createdAt: row.created_at,
     expiresAt: row.expires_at,
@@ -57,16 +64,24 @@ export class SessionRepository {
       .prepare(
         `INSERT INTO sessions (
            token_hash,
+           account_id,
            created_at,
            expires_at,
            revoked_at,
            last_used_at
-         ) VALUES (?, ?, ?, NULL, ?)`,
+         ) VALUES (?, ?, ?, ?, NULL, ?)`,
       )
-      .bind(tokenHash, createdAt, expiresAt, createdAt)
+      .bind(
+        tokenHash,
+        PRIMARY_ACCOUNT_ID,
+        createdAt,
+        expiresAt,
+        createdAt,
+      )
       .run();
 
     return {
+      accountId: PRIMARY_ACCOUNT_ID,
       tokenHash,
       createdAt,
       expiresAt,
@@ -99,7 +114,8 @@ export class SessionRepository {
 
     const row = await this.db
       .prepare(
-        `SELECT token_hash, created_at, expires_at, revoked_at, last_used_at
+        `SELECT account_id, token_hash, created_at, expires_at, revoked_at,
+                last_used_at
          FROM sessions
          WHERE token_hash = ?
            AND revoked_at IS NULL

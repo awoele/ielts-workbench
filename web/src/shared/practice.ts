@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { AttemptIdentifierSchema } from "./attempts";
+
 export const PracticeSetIdSchema = z
   .string()
   .min(1)
@@ -27,6 +29,7 @@ const PracticeAnswerInputSchema = z
 
 export const SubmitPracticeRequestSchema = z
   .object({
+    attempt_id: AttemptIdentifierSchema.optional(),
     answers: z.array(PracticeAnswerInputSchema).max(64),
   })
   .strict()
@@ -118,6 +121,7 @@ export interface PracticeQuestionResult {
 
 export interface PracticeSubmissionResponse {
   schema_version: "practice-submission.v1";
+  attempt_id: string;
   set_id: string;
   submitted_at: string;
   answered_count: number;

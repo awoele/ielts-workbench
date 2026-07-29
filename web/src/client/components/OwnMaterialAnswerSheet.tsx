@@ -9,8 +9,12 @@ import {
 
 import {
   createDevicePracticeRecordStore,
+  parseDevicePracticeRecord,
+  type DevicePracticeRecord,
   type DeviceRecordStorage,
 } from "../practice/device-records";
+import { toAttemptImportRecord } from "../practice/attempt-sync";
+import { attemptApi } from "../api/client";
 
 const DEFAULT_QUESTION_COUNT = 10;
 const MIN_QUESTION_COUNT = 1;
@@ -35,6 +39,7 @@ export interface OwnMaterialAnswerSheetProps {
   storage?: DeviceRecordStorage;
   now?: () => Date;
   createAttemptId?: () => string;
+  uploadAttempt?: (record: DevicePracticeRecord) => Promise<unknown>;
 }
 
 interface LocalFilePreview {
@@ -209,6 +214,8 @@ export function OwnMaterialAnswerSheet({
   storage,
   now = () => new Date(),
   createAttemptId = defaultAttemptId,
+  uploadAttempt = (record) =>
+    attemptApi.import([toAttemptImportRecord(record)]),
 }: OwnMaterialAnswerSheetProps) {
   const idPrefix = useId();
   const pdfInputRef = useRef<HTMLInputElement>(null);
@@ -300,9 +307,8 @@ export function OwnMaterialAnswerSheet({
     );
   }
 
-  function saveCompactResult(result: OwnMaterialScore): void {
-    const recordStore = createDevicePracticeRecordStore(storage);
-    recordStore.save({
+  function createCompactResult(result: OwnMaterialScore): DevicePracticeRecord {
+    return parseDevicePracticeRecord({
       practice_id: createOwnMaterialPracticeId(practiceName),
       attempt_id: createAttemptId(),
       submitted_at: now().toISOString(),
@@ -318,6 +324,9 @@ export function OwnMaterialAnswerSheet({
       })),
       correct: result.correct,
       total: result.total,
+      title: practiceName.trim(),
+      skill: null,
+      marking_mode: "self_marked",
     });
   }
 
@@ -346,14 +355,24 @@ export function OwnMaterialAnswerSheet({
       );
       const nextScore = scoreOwnMaterialAnswers(learnerAnswers, answerKey);
       setScore(nextScore);
+      const record = createCompactResult(nextScore);
+      let savedLocally = true;
 
       try {
-        saveCompactResult(nextScore);
+        createDevicePracticeRecordStore(storage).save(record);
       } catch {
+        savedLocally = false;
         setStorageWarning(
           "答案已核对，但本机记录未能保存。文件和答案键仍未上传。",
         );
       }
+      void uploadAttempt(record).catch(() => {
+        setStorageWarning(
+          savedLocally
+            ? "答案已核对并保存在本机；云端暂未同步，稍后会自动重试。"
+            : "答案已核对，但本机与云端记录均未能保存。",
+        );
+      });
     } catch (error) {
       setScore(null);
       setFormError(
@@ -596,7 +615,7 @@ export function OwnMaterialAnswerSheet({
         >
           <header className="own-material__result-header">
             <div>
-              <p>MARKING RECORD / THIS DEVICE</p>
+              <p>MARKING RECORD / PRIVATE STUDY</p>
               <h3 id={`${idPrefix}-result`}>本次结果</h3>
             </div>
             <strong aria-label={`答对 ${score.correct} 题，共 ${score.total} 题`}>

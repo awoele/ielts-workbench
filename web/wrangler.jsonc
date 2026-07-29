@@ -18,7 +18,11 @@
     }
   ],
   "secrets": {
-    "required": ["AUTH_ACCESS_VERIFIER", "OPENAI_API_KEY"]
+    "required": [
+      "AUTH_ACCESS_VERIFIER",
+      "IELTS_CLOUD_READ_TOKEN_HASH",
+      "OPENAI_API_KEY"
+    ]
   },
   "vars": {
     "APP_VERSION": "test",

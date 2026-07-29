@@ -1,6 +1,13 @@
-# Local IELTS Workbench
+# IELTS Workbench
 
-A private, reusable IELTS Academic study system for Windows. It combines a local four-skill practice site, append-only progress history, a hash-locked official-sample synchronizer, and a Codex coaching Skill.
+A private, reusable IELTS Academic study system for desktop and mobile. The
+cloud site combines an original answerable practice bank, compact cross-device
+history, evidence-based next practice, AI review, vocabulary extraction, and a
+Codex coaching Skill. The original Windows runtime remains available for local
+materials and offline study.
+
+Open the private site at
+[ielts.awoelexuan.com](https://ielts.awoelexuan.com/).
 
 ## Content boundary
 
@@ -14,6 +21,14 @@ This project is not affiliated with or endorsed by IELTS, the British Council, I
 - Four original `synthetic` exercises so a clean clone can test every workflow before downloading private material.
 - Local PDF/audio access, four-skill filters, timed answer sheets, deterministic marking where a trusted key exists, append-only attempts, and progress summaries.
 - Repository-scoped `$ielts-workbench` coaching for practice choice, error review, Writing/Speaking evidence, vocabulary, and study planning.
+- One private cloud attempt ledger shared by authenticated computers and phones,
+  with local offline fallback and idempotent recovery of older browser records.
+- A compact study coach on the Progress page: conclusion, exact evidence, at
+  most three corrections, and one next session. It never invents an official
+  score or a weakness from missing evidence.
+- Optional cloud evidence for the local Skill through
+  `IELTS_CLOUD_URL` and `IELTS_CLOUD_READ_TOKEN`; any cloud failure falls back
+  to local append-only history.
 
 ## Run locally
 
@@ -33,12 +48,25 @@ Both PowerShell launchers resolve Python in this order: `-PythonExe`, `IELTS_WOR
 
 From a new Codex task opened in this repository, invoke `$ielts-workbench` or ask naturally in Chinese, for example `复盘我最近一次阅读`.
 
+## Run the cloud app locally
+
+```powershell
+cd web
+npm run dev -- --host 127.0.0.1 --port 4188
+```
+
+Then open `http://127.0.0.1:4188/`. Local secrets and D1 state remain ignored
+by Git.
+
 ## Verify
 
 ```powershell
 .\runtime.ps1 validate -Json
 npm --prefix app run check
 npm --prefix app test
+npm --prefix web run typecheck
+npm --prefix web test
+npm --prefix web run build:sites
 
 # Full Python test suite (using the bundled runtime on this machine).
 & 'C:\Users\Administrator\.cache\codex-runtimes\codex-primary-runtime\dependencies\python\python.exe' -m unittest discover -s tests -t . -p 'test_*.py' -v

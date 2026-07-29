@@ -8,6 +8,10 @@ import {
 import { AuthenticatedRateLimiter } from "../auth/authenticated-rate-limit";
 import { readSession } from "../auth/session";
 import {
+  AttemptConflictError,
+  AttemptRepository,
+} from "../db/attempt-repository";
+import {
   PracticeBankError,
   PracticeBankRepository,
 } from "../db/practice-bank-repository";
@@ -116,12 +120,44 @@ practiceRoutes.post("/sets/:setId/submit", async (context) => {
 
   const setId = readSetId(context.req.param("setId"));
   try {
-    const body = await new PracticeBankRepository(context.env.DB).submit(
+    const marked = await new PracticeBankRepository(context.env.DB).submit(
       setId,
       parsed.data,
     );
+    const attempt = await new AttemptRepository(context.env.DB).saveServerMarked(
+      session.accountId,
+      {
+        attempt_id: parsed.data.attempt_id ?? crypto.randomUUID(),
+        practice_id: setId,
+        title: null,
+        skill: "reading",
+        correct: marked.correct_count,
+        total: marked.question_count,
+        question_results: marked.results.map((result) => ({
+          question_id: result.question_id,
+          // A null task type is the compact ledger's signal that this item was
+          // not answered. Progress coaching must not turn omitted questions
+          // into evidence of a task-type weakness.
+          task_type:
+            result.learner_response === null ? null : result.task_type,
+          correct: result.is_correct,
+        })),
+      },
+    );
+    const body = {
+      ...marked,
+      attempt_id: attempt.attempt_id,
+      submitted_at: attempt.submitted_at,
+    };
     return context.json(body, 200, { "Cache-Control": "no-store" });
   } catch (error) {
+    if (error instanceof AttemptConflictError) {
+      throw new ApiError(
+        409,
+        "attempt_id_conflict",
+        "Attempt id already belongs to different content.",
+      );
+    }
     if (error instanceof PracticeBankError) {
       if (error.code === "set_not_found") {
         throw new ApiError(

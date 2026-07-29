@@ -35,9 +35,20 @@ def build_progress(records: Iterable[AttemptRecord]) -> ProgressSummary:
             score = record.objective_score
             bucket.answered_items += score.answered_items
             bucket.correct_items += score.correct_items
-            totals = evidence.setdefault((record.skill, record.task_type), [0, 0])
-            totals[0] += score.correct_items
-            totals[1] += score.answered_items
+            if score.item_task_types:
+                for question_id, correct in score.item_results.items():
+                    task_type = score.item_task_types.get(
+                        question_id, record.task_type
+                    )
+                    totals = evidence.setdefault((record.skill, task_type), [0, 0])
+                    totals[0] += int(correct)
+                    totals[1] += 1
+            else:
+                # Old local attempt-record.v1 rows have only the exercise-level
+                # task type, so retain their established aggregation behavior.
+                totals = evidence.setdefault((record.skill, record.task_type), [0, 0])
+                totals[0] += score.correct_items
+                totals[1] += score.answered_items
 
     by_skill = tuple(
         SkillProgress(
@@ -83,8 +94,14 @@ def build_progress(records: Iterable[AttemptRecord]) -> ProgressSummary:
     )
 
 
-def progress_to_dict(summary: ProgressSummary) -> dict[str, object]:
-    return {
+def progress_to_dict(
+    summary: ProgressSummary,
+    *,
+    evidence_source: str | None = None,
+    evidence_warning: dict[str, object] | None = None,
+    cloud_sync_sequence: int | None = None,
+) -> dict[str, object]:
+    result: dict[str, object] = {
         "schema_version": summary.schema_version,
         "attempt_count": summary.attempt_count,
         "last_attempt_at": summary.last_attempt_at,
@@ -111,3 +128,13 @@ def progress_to_dict(summary: ProgressSummary) -> dict[str, object]:
             for row in summary.by_skill
         ],
     }
+    # These fields are additive so existing progress.v1 consumers remain
+    # compatible.  The ordinary local CLI omits them; the optional cloud-aware
+    # wrapper includes them to make fallback explicit to the coaching Skill.
+    if evidence_source is not None:
+        result["evidence_source"] = evidence_source
+    if evidence_warning is not None:
+        result["evidence_warning"] = evidence_warning
+    if cloud_sync_sequence is not None:
+        result["cloud_sync_sequence"] = cloud_sync_sequence
+    return result

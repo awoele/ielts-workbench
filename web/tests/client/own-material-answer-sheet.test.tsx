@@ -14,7 +14,10 @@ import {
   parseOwnMaterialAnswerKey,
   scoreOwnMaterialAnswers,
 } from "../../src/client/components/OwnMaterialAnswerSheet";
-import { createDevicePracticeRecordStore } from "../../src/client/practice/device-records";
+import {
+  createDevicePracticeRecordStore,
+  type DevicePracticeRecord,
+} from "../../src/client/practice/device-records";
 
 class MemoryStorage implements Storage {
   private readonly values = new Map<string, string>();
@@ -160,11 +163,17 @@ describe("OwnMaterialAnswerSheet", () => {
   it("previews local files, scores answers, and saves only a compact result", async () => {
     const user = userEvent.setup();
     const storage = new MemoryStorage();
+    const uploadAttempt = vi.fn(async (record: DevicePracticeRecord) => {
+      expect(
+        createDevicePracticeRecordStore(storage).get(record.attempt_id),
+      ).not.toBeNull();
+    });
     render(
       <OwnMaterialAnswerSheet
         storage={storage}
         now={() => new Date("2026-07-22T15:00:00.000Z")}
         createAttemptId={() => "own-attempt-01"}
+        uploadAttempt={uploadAttempt}
       />,
     );
 
@@ -215,8 +224,12 @@ describe("OwnMaterialAnswerSheet", () => {
         ],
         correct: 1,
         total: 2,
+        title: "Owned Reading Set",
+        skill: null,
+        marking_mode: "self_marked",
       },
     ]);
+    await waitFor(() => expect(uploadAttempt).toHaveBeenCalledOnce());
 
     const serialized = Array.from({ length: storage.length }, (_, index) =>
       storage.getItem(storage.key(index) ?? ""),
@@ -307,6 +320,7 @@ describe("OwnMaterialAnswerSheet", () => {
 
   it("keeps the score visible when local result storage is unavailable", async () => {
     const user = userEvent.setup();
+    const uploadAttempt = vi.fn(async () => undefined);
     const unavailableStorage = {
       getItem: () => null,
       removeItem: () => undefined,
@@ -319,6 +333,7 @@ describe("OwnMaterialAnswerSheet", () => {
         storage={unavailableStorage}
         now={() => new Date("2026-07-22T15:00:00.000Z")}
         createAttemptId={() => "own-attempt-storage-error"}
+        uploadAttempt={uploadAttempt}
       />,
     );
 
@@ -341,6 +356,7 @@ describe("OwnMaterialAnswerSheet", () => {
     expect(screen.getByRole("status")).toHaveTextContent(
       "答案已核对，但本机记录未能保存",
     );
+    expect(uploadAttempt).toHaveBeenCalledOnce();
   });
 });
 

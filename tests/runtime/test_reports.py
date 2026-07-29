@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import unittest
+from dataclasses import replace
 from types import MappingProxyType
 
 from runtime.models import AttemptRecord, ObjectiveScore
@@ -81,6 +82,45 @@ class ProgressReportTests(unittest.TestCase):
         self.assertEqual(2, reading["attempt_count"])
         self.assertEqual((8, 6, 0.75, 120), (reading["answered_items"], reading["correct_items"], reading["objective_accuracy"], reading["total_duration_seconds"]))
         self.assertEqual("2026-07-22T03:00:00Z", report["last_attempt_at"])
+
+    def test_mixed_attempt_evidence_is_aggregated_by_question_task_type(self) -> None:
+        mixed = record(
+            attempt_id="mixed",
+            skill="reading",
+            task_type="mixed",
+            submitted_at="2026-07-22T03:00:00Z",
+            correct=2,
+        )
+        mixed = replace(
+            mixed,
+            objective_score=ObjectiveScore(
+                answered_items=4,
+                correct_items=2,
+                accuracy=0.5,
+                item_results=MappingProxyType(
+                    {"q1": True, "q2": True, "q3": False, "q4": False}
+                ),
+                item_task_types=MappingProxyType(
+                    {
+                        "q1": "true_false_not_given",
+                        "q2": "true_false_not_given",
+                        "q3": "multiple_choice",
+                        "q4": "multiple_choice",
+                    }
+                ),
+            ),
+        )
+
+        weakest = progress_to_dict(build_progress([mixed]))["weakest"]
+        self.assertEqual(
+            {
+                "skill": "reading",
+                "task_type": "multiple_choice",
+                "accuracy": 0.0,
+                "evidence_items": 2,
+            },
+            weakest,
+        )
 
 
 if __name__ == "__main__":

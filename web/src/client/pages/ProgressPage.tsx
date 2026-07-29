@@ -1,8 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import { practiceApi } from "../api/client";
+import type { AttemptRecord, ProgressResponse } from "../../shared/attempts";
+import { ApiError, attemptApi, practiceApi } from "../api/client";
+import {
+  syncAttemptRecords,
+  type AttemptSyncResult,
+} from "../practice/attempt-sync";
 import {
   createDevicePracticeRecordStore,
+  parseDevicePracticeRecord,
+  sortDevicePracticeRecords,
   type DevicePracticeRecord,
   type DevicePracticeRecordStore,
   type DeviceRecordStorage,
@@ -31,10 +38,19 @@ export type PracticeTitleMap = Readonly<Record<string, string>>;
 export type PracticeTitleLoader = (
   signal?: AbortSignal,
 ) => Promise<PracticeTitleMap>;
+export type AttemptSyncLoader = (
+  records: readonly DevicePracticeRecord[],
+  signal?: AbortSignal,
+) => Promise<AttemptSyncResult>;
+export type CloudProgressLoader = (
+  signal?: AbortSignal,
+) => Promise<ProgressResponse>;
 
 export interface ProgressPageProps {
   storage?: DeviceRecordStorage;
   loadPracticeTitles?: PracticeTitleLoader;
+  syncAttempts?: AttemptSyncLoader;
+  loadCloudProgress?: CloudProgressLoader;
 }
 
 export function summarizeDevicePracticeRecords(
@@ -84,6 +100,22 @@ async function defaultPracticeTitleLoader(
   );
 }
 
+async function defaultAttemptSyncLoader(
+  records: readonly DevicePracticeRecord[],
+  signal?: AbortSignal,
+): Promise<AttemptSyncResult> {
+  return syncAttemptRecords(records, {
+    import: (imports) => attemptApi.import(imports, { signal }),
+    list: (options) => attemptApi.list({ ...options, signal }),
+  });
+}
+
+function defaultCloudProgressLoader(
+  signal?: AbortSignal,
+): Promise<ProgressResponse> {
+  return attemptApi.progress({ signal });
+}
+
 function safeCreateStore(
   storage: DeviceRecordStorage | undefined,
 ): DevicePracticeRecordStore | null {
@@ -94,17 +126,65 @@ function safeCreateStore(
   }
 }
 
-function safeListRecords(
+interface DeviceCacheRead {
+  records: DevicePracticeRecord[];
+  writable: boolean;
+}
+
+function safeReadRecords(
   store: DevicePracticeRecordStore | null,
-): DevicePracticeRecord[] {
+): DeviceCacheRead {
   if (store === null) {
-    return [];
+    return { records: [], writable: false };
   }
   try {
-    return store.list();
+    return { records: store.list(), writable: true };
   } catch {
-    return [];
+    // An unreadable blob may still contain answer-rich history from a newer
+    // schema. Never overwrite or clear it merely because this version cannot
+    // decode it.
+    return { records: [], writable: false };
   }
+}
+
+function cloudRecordToDeviceRecord(
+  cloud: AttemptRecord,
+  local: DevicePracticeRecord | undefined,
+): DevicePracticeRecord {
+  return parseDevicePracticeRecord({
+    practice_id: cloud.practice_id,
+    attempt_id: cloud.attempt_id,
+    submitted_at: cloud.submitted_at,
+    answers: local?.answers ?? {},
+    question_results: cloud.question_results.map((result) => ({
+      question_id: result.question_id,
+      task_type: result.task_type,
+      correct: result.correct,
+    })),
+    correct: cloud.correct,
+    total: cloud.total,
+    title: cloud.title,
+    skill: cloud.skill,
+    marking_mode: cloud.marking_mode,
+    received_at: cloud.received_at,
+    server_sequence: cloud.server_sequence,
+  });
+}
+
+function mergeCloudProgress(
+  current: readonly DevicePracticeRecord[],
+  progress: ProgressResponse,
+): DevicePracticeRecord[] {
+  const merged = new Map(
+    current.map((record) => [record.attempt_id, record] as const),
+  );
+  for (const cloud of progress.recent_attempts) {
+    merged.set(
+      cloud.attempt_id,
+      cloudRecordToDeviceRecord(cloud, merged.get(cloud.attempt_id)),
+    );
+  }
+  return sortDevicePracticeRecords([...merged.values()]);
 }
 
 function fallbackPracticeTitle(practiceId: string): string {
@@ -113,25 +193,149 @@ function fallbackPracticeTitle(practiceId: string): string {
     : "练习记录";
 }
 
+function mergeCurrentCache(
+  synchronized: readonly DevicePracticeRecord[],
+  current: readonly DevicePracticeRecord[],
+): DevicePracticeRecord[] {
+  const merged = new Map(
+    synchronized.map((record) => [record.attempt_id, record] as const),
+  );
+  for (const local of current) {
+    const cloud = merged.get(local.attempt_id);
+    if (cloud === undefined) {
+      merged.set(local.attempt_id, local);
+      continue;
+    }
+    merged.set(local.attempt_id, {
+      ...cloud,
+      // Compact cloud records deliberately omit learner answers. Preserve the
+      // newest device copy while keeping the server's marking provenance.
+      answers: local.answers,
+    });
+  }
+  return sortDevicePracticeRecords([...merged.values()]);
+}
+
+type SyncState = "loading" | "cloud" | "offline" | "error";
+
 export function ProgressPage({
   storage,
   loadPracticeTitles = defaultPracticeTitleLoader,
+  syncAttempts = defaultAttemptSyncLoader,
+  loadCloudProgress = defaultCloudProgressLoader,
 }: ProgressPageProps) {
   const recordStore = useMemo(() => safeCreateStore(storage), [storage]);
   const [records, setRecords] = useState<DevicePracticeRecord[]>(() =>
-    safeListRecords(recordStore),
+    safeReadRecords(recordStore).records,
   );
   const [titles, setTitles] = useState<PracticeTitleMap>({});
+  const [syncState, setSyncState] = useState<SyncState>("loading");
+  const [cloudProgress, setCloudProgress] = useState<ProgressResponse | null>(
+    null,
+  );
+  const [cacheWritable, setCacheWritable] = useState(
+    () => safeReadRecords(recordStore).writable,
+  );
   const [confirmingClear, setConfirmingClear] = useState(false);
+  const [cacheCleared, setCacheCleared] = useState(false);
   const [clearError, setClearError] = useState<string | null>(null);
+  const [syncNotice, setSyncNotice] = useState<string | null>(null);
+  const [retryRevision, setRetryRevision] = useState(0);
   const clearTriggerRef = useRef<HTMLButtonElement>(null);
   const confirmClearRef = useRef<HTMLButtonElement>(null);
+  const syncRevisionRef = useRef(0);
 
   useEffect(() => {
-    setRecords(safeListRecords(recordStore));
+    const syncRevision = ++syncRevisionRef.current;
+    const localRead = safeReadRecords(recordStore);
+    const localRecords = localRead.records;
+    setCacheWritable(localRead.writable);
+    setRecords(localRecords);
+    setCloudProgress(null);
     setConfirmingClear(false);
+    setCacheCleared(false);
     setClearError(null);
-  }, [recordStore]);
+    setSyncNotice(
+      recordStore !== null && !localRead.writable
+        ? "本机缓存暂时不可读取，已保持原样；仍会读取云端记录。"
+        : null,
+    );
+
+    const controller = new AbortController();
+    setSyncState("loading");
+    void Promise.allSettled([
+      syncAttempts(localRecords, controller.signal),
+      loadCloudProgress(controller.signal),
+    ]).then(([syncResult, progressResult]) => {
+      if (
+        controller.signal.aborted ||
+        syncRevisionRef.current !== syncRevision
+      ) {
+        return;
+      }
+
+      let nextRecords =
+        syncResult.status === "fulfilled"
+          ? mergeCurrentCache(syncResult.value.records, localRecords)
+          : localRecords;
+      if (progressResult.status === "fulfilled") {
+        nextRecords = mergeCloudProgress(nextRecords, progressResult.value);
+        setCloudProgress(progressResult.value);
+      } else {
+        setCloudProgress(null);
+      }
+
+      // A rejected import means some local-only attempts are still not in the
+      // ledger. Show cloud evidence in memory, but never rewrite/truncate the
+      // durable cache until the import and list pipeline has completed.
+      if (
+        syncResult.status === "fulfilled" &&
+        localRead.writable &&
+        recordStore !== null
+      ) {
+        const currentRead = safeReadRecords(recordStore);
+        if (currentRead.writable) {
+          nextRecords = mergeCurrentCache(nextRecords, currentRead.records);
+          try {
+            nextRecords = recordStore.replaceAll(nextRecords);
+          } catch {
+            setCacheWritable(false);
+            setSyncNotice("云端记录已读取，但本机缓存写入被浏览器阻止。");
+          }
+        } else {
+          setCacheWritable(false);
+          setSyncNotice("本机缓存读取状态已变化，原有内容已保持原样。");
+        }
+      }
+      setRecords(nextRecords);
+
+      if (progressResult.status === "fulfilled") {
+        setSyncState("cloud");
+        if (progressResult.value.history_truncated) {
+          setSyncNotice("记录很多，学习教练已使用最近 1000 次练习作为证据。");
+        } else if (syncResult.status === "rejected") {
+          setSyncNotice("云端记录已读取；本机待同步记录会在下次重试。");
+        }
+        return;
+      }
+
+      const failure = progressResult.reason;
+      setSyncState(failure instanceof ApiError ? "error" : "offline");
+      if (syncResult.status === "fulfilled") {
+        setSyncNotice("练习记录已安全合并，但学习教练暂时无法读取云端摘要。");
+      }
+    });
+
+    return () => controller.abort();
+  }, [loadCloudProgress, recordStore, retryRevision, syncAttempts]);
+
+  useEffect(() => {
+    const retryWhenOnline = (): void => {
+      setRetryRevision((current) => current + 1);
+    };
+    window.addEventListener("online", retryWhenOnline);
+    return () => window.removeEventListener("online", retryWhenOnline);
+  }, []);
 
   const practiceIds = useMemo(
     () => [...new Set(records.map((record) => record.practice_id))].sort(),
@@ -167,10 +371,20 @@ export function ProgressPage({
     }
   }, [confirmingClear]);
 
-  const summary = useMemo(
+  const deviceSummary = useMemo(
     () => summarizeDevicePracticeRecords(records),
     [records],
   );
+  const summary: DeviceProgressSummary =
+    cloudProgress === null
+      ? deviceSummary
+      : {
+          attempts: cloudProgress.summary.attempt_count,
+          correct: cloudProgress.summary.correct,
+          total: cloudProgress.summary.total,
+          accuracy: cloudProgress.summary.accuracy_percent,
+          latestSubmittedAt: deviceSummary.latestSubmittedAt,
+        };
   const recentRecords = records.slice(0, RECENT_ATTEMPT_LIMIT);
 
   function cancelClear(): void {
@@ -179,33 +393,63 @@ export function ProgressPage({
   }
 
   function clearRecords(): void {
-    if (recordStore === null) {
+    if (recordStore === null || !cacheWritable) {
       setConfirmingClear(false);
-      setClearError("浏览器未开放本机记录存储，无法完成清除。");
+      setClearError("浏览器未开放本机缓存，无法完成清除。");
       return;
     }
 
     try {
+      // Invalidate an in-flight merge before removing the cache so its stale
+      // completion cannot silently repopulate the browser.
+      syncRevisionRef.current += 1;
       recordStore.clear();
-      setRecords([]);
-      setTitles({});
+      if (cloudProgress === null) {
+        setRecords([]);
+        setTitles({});
+      }
+      setSyncState(cloudProgress === null ? "offline" : "cloud");
       setConfirmingClear(false);
+      setCacheCleared(true);
       setClearError(null);
     } catch {
       setConfirmingClear(false);
-      setClearError("本机记录未能清除，请检查浏览器存储设置后重试。");
+      setClearError("本机缓存未能清除，请检查浏览器存储设置后重试。");
       window.requestAnimationFrame(() => clearTriggerRef.current?.focus());
     }
   }
+
+  const syncCopy =
+    syncState === "cloud"
+      ? "私有云记录已确认，可在已登录设备间合并。"
+      : syncState === "loading"
+        ? "正在合并本机缓存与私有云记录。"
+        : syncState === "offline"
+          ? "网络不可用，当前显示本机缓存；恢复联网后会自动重试。"
+          : "云端同步未完成，当前显示安全保留的本机记录。";
 
   return (
     <div className="page page--progress">
       <header className="progress-header">
         <h1>学习记录</h1>
-        <p>仅显示当前设备上的真实作答。</p>
+        <div className="progress-header__status">
+          <p data-sync-state={syncState} aria-live="polite">
+            {syncCopy}
+          </p>
+          {syncNotice === null ? null : <p>{syncNotice}</p>}
+          {syncState === "offline" || syncState === "error" ? (
+            <button
+              className="progress-retry"
+              type="button"
+              onClick={() => setRetryRevision((current) => current + 1)}
+            >
+              重试
+            </button>
+          ) : null}
+        </div>
       </header>
 
-      <section className="progress-ledger" aria-label="本设备进度摘要">
+      <section className="progress-ledger" aria-label="学习进度摘要">
         <dl>
           <div>
             <dt>练习次数</dt>
@@ -221,8 +465,8 @@ export function ProgressPage({
             </dd>
           </div>
           <div>
-            <dt>客观正确率</dt>
-            <dd aria-label={`客观正确率 ${formatProgressAccuracy(summary.accuracy)}`}>
+            <dt>累计正确率</dt>
+            <dd aria-label={`累计正确率 ${formatProgressAccuracy(summary.accuracy)}`}>
               {formatProgressAccuracy(summary.accuracy)}
             </dd>
           </div>
@@ -241,18 +485,82 @@ export function ProgressPage({
         </dl>
       </section>
 
-      {records.length === 0 ? (
+      <section className="progress-coach" aria-labelledby="study-coach-title">
+        <header className="progress-coach__header">
+          <p>STUDY COACH</p>
+          <h2 id="study-coach-title">学习教练</h2>
+        </header>
+        {cloudProgress === null ? (
+          <div className="progress-coach__offline">
+            <h3>结论</h3>
+            <p>
+              {syncState === "loading"
+                ? "正在读取练习证据。"
+                : "云端证据暂不可用，先保留本机记录，不据此判断薄弱项。"}
+            </p>
+          </div>
+        ) : (
+          <div className="progress-coach__grid">
+            <section>
+              <h3>结论</h3>
+              <p>{cloudProgress.coach.conclusion}</p>
+            </section>
+            <section>
+              <h3>证据</h3>
+              <ul>
+                {cloudProgress.coach.evidence.map((evidence) => (
+                  <li key={evidence}>{evidence}</li>
+                ))}
+              </ul>
+            </section>
+            <section>
+              <h3>怎么改</h3>
+              <ol>
+                {cloudProgress.coach.priorities.slice(0, 3).map((priority) => (
+                  <li key={priority}>{priority}</li>
+                ))}
+              </ol>
+            </section>
+            <section>
+              <h3>下一练</h3>
+              {cloudProgress.coach.next_session === null ? (
+                <p>先完成一次诊断练习。</p>
+              ) : (
+                <>
+                  <a
+                    className="progress-coach__next-title"
+                    href={`/practice?item=direct%3A${encodeURIComponent(cloudProgress.coach.next_session.practice_id)}`}
+                  >
+                    {cloudProgress.coach.next_session.title}
+                  </a>
+                  <p>
+                    {cloudProgress.coach.next_session.duration_minutes} 分钟 · {cloudProgress.coach.next_session.completion_condition}
+                  </p>
+                </>
+              )}
+            </section>
+          </div>
+        )}
+      </section>
+
+      {cacheCleared ? (
+        <p className="progress-cache-cleared" role="status">
+          本机缓存已清除，云端记录未删除。
+        </p>
+      ) : null}
+
+      {records.length === 0 && syncState !== "loading" ? (
         <section className="progress-empty" role="status">
-          <p className="status-signal">本设备还没有作答记录</p>
+          <p className="status-signal">还没有作答记录</p>
           <p>完成一套练习后，结果会显示在这里。</p>
         </section>
-      ) : (
+      ) : records.length > 0 ? (
         <>
           <section className="progress-history" aria-labelledby="recent-attempts-title">
             <header className="progress-history__header">
               <h2 id="recent-attempts-title">最近练习</h2>
               <p>
-                显示 {recentRecords.length} / {records.length}
+                显示 {recentRecords.length} / {summary.attempts}
               </p>
             </header>
 
@@ -262,14 +570,16 @@ export function ProgressPage({
                   record.total === 0
                     ? null
                     : Math.round((record.correct / record.total) * 1_000) / 10;
-                const title = titles[record.practice_id];
+                const title = record.title ?? titles[record.practice_id];
                 return (
                   <li key={record.attempt_id}>
                     <div className="progress-attempts__title">
                       <h3>
                         {title ?? fallbackPracticeTitle(record.practice_id)}
                       </h3>
-                      {title === undefined ? <p>{record.practice_id}</p> : null}
+                      {title === undefined || title === null ? (
+                        <p>{record.practice_id}</p>
+                      ) : null}
                     </div>
                     <div className="progress-attempts__score">
                       <strong>
@@ -286,8 +596,14 @@ export function ProgressPage({
             </ol>
           </section>
 
-          <section className="progress-danger-zone" aria-labelledby="progress-clear-title">
-            <h2 id="progress-clear-title">本机数据</h2>
+          {recordStore === null || !cacheWritable ? null : (
+            <section className="progress-danger-zone" aria-labelledby="progress-clear-title">
+            <div>
+              <h2 id="progress-clear-title">本机缓存</h2>
+              <p>
+                云端只保留分数与逐题正误；答题原文只在本机，清除后无法找回。
+              </p>
+            </div>
 
             {clearError !== null ? (
               <p className="progress-clear-error" role="alert">
@@ -302,9 +618,9 @@ export function ProgressPage({
                 aria-labelledby="progress-clear-confirm-title"
                 aria-describedby="progress-clear-confirm-description"
               >
-                <h3 id="progress-clear-confirm-title">确认清除？</h3>
+                <h3 id="progress-clear-confirm-title">确认清除缓存？</h3>
                 <p id="progress-clear-confirm-description">
-                  将永久删除当前浏览器中的 {records.length} 次练习记录，此操作无法撤销。
+                  当前浏览器缓存的 {records.length} 次练习记录及答题原文将永久删除。私有云记录仍会保留，但无法恢复这些原文。
                 </p>
                 <div>
                   <button
@@ -313,7 +629,7 @@ export function ProgressPage({
                     type="button"
                     onClick={clearRecords}
                   >
-                    确认清除 {records.length} 次记录
+                    确认清除本机缓存
                   </button>
                   <button className="button button--quiet" type="button" onClick={cancelClear}>
                     取消
@@ -330,12 +646,13 @@ export function ProgressPage({
                   setConfirmingClear(true);
                 }}
               >
-                清除本机记录
+                清除本机缓存
               </button>
             )}
-          </section>
+            </section>
+          )}
         </>
-      )}
+      ) : null}
     </div>
   );
 }

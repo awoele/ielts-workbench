@@ -98,6 +98,16 @@ switch ($Command) {
     }
 }
 
+# The cloud-aware reader preserves the same command arguments.  Keep the exact
+# legacy local command path when neither cloud setting exists; partial or
+# failing configuration is handled by the wrapper with a sanitized fallback.
+$hasCloudUrl = -not [string]::IsNullOrWhiteSpace($env:IELTS_CLOUD_URL)
+$hasCloudReadToken = -not [string]::IsNullOrWhiteSpace($env:IELTS_CLOUD_READ_TOKEN)
+$cloudReadRequested = ($Command -in @("report", "attempts")) -and ($hasCloudUrl -or $hasCloudReadToken)
+if ($cloudReadRequested) {
+    $runtimeArgs[1] = "runtime.cloud_context"
+}
+
 $python = Resolve-WorkbenchPython
 Push-Location -LiteralPath $projectRoot
 try {

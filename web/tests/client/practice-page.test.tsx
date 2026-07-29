@@ -165,6 +165,7 @@ function submissionFor(
   return {
     schema_version: "practice-submission.v1",
     set_id: SET_ID,
+    attempt_id: request.attempt_id ?? "server-attempt-01",
     submitted_at: "2026-07-22T09:30:00.000Z",
     answered_count: request.answers.length,
     question_count: questions.length,
@@ -396,6 +397,9 @@ describe("PracticePage", () => {
     );
     expect(submitCall).toBeDefined();
     expect(JSON.parse(String(submitCall?.[1]?.body))).toEqual({
+      attempt_id: expect.stringMatching(
+        /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/u,
+      ),
       answers: [
         { question_id: "wetlands-q01", response: "A" },
         { question_id: "wetlands-q02", response: "NOT_GIVEN" },
@@ -407,6 +411,7 @@ describe("PracticePage", () => {
     expect(records).toHaveLength(1);
     expect(records[0]).toMatchObject({
       practice_id: SET_ID,
+      attempt_id: JSON.parse(String(submitCall?.[1]?.body)).attempt_id,
       submitted_at: "2026-07-22T09:30:00.000Z",
       answers: {
         "wetlands-q01": "A",
@@ -415,6 +420,7 @@ describe("PracticePage", () => {
       },
       correct: 2,
       total: 12,
+      marking_mode: "server_marked",
     });
     expect(records[0]?.question_results).toHaveLength(12);
 
@@ -441,8 +447,46 @@ describe("PracticePage", () => {
     const submitCall = fetchMock.mock.calls.find(
       ([input]) => String(input).endsWith("/submit"),
     );
-    expect(JSON.parse(String(submitCall?.[1]?.body))).toEqual({ answers: [] });
+    expect(JSON.parse(String(submitCall?.[1]?.body))).toEqual({
+      attempt_id: expect.any(String),
+      answers: [],
+    });
     expect(createDevicePracticeRecordStore().list()[0]?.answers).toEqual({});
+  });
+
+  it("reuses the browser attempt UUID when a submission response must be retried", async () => {
+    let failSubmit = true;
+    const fetchMock = installPracticeServer(async (input) => {
+      if (String(input).endsWith("/submit") && failSubmit) {
+        failSubmit = false;
+        return jsonResponse(
+          {
+            error: {
+              code: "temporary_failure",
+              message: "暂时无法保存，请重试。",
+            },
+          },
+          503,
+        );
+      }
+      return new Response(null, { status: 418 });
+    });
+    const user = userEvent.setup();
+    render(<PracticePage />);
+
+    await openPracticeSet(user);
+    await user.click(screen.getByRole("button", { name: "提交并核对答案" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "暂时无法保存，请重试。",
+    );
+    await user.click(screen.getByRole("button", { name: "提交并核对答案" }));
+    expect(await screen.findByRole("heading", { name: "0 / 12" })).toBeVisible();
+
+    const submissions = fetchMock.mock.calls
+      .filter(([input]) => String(input).endsWith("/submit"))
+      .map(([, init]) => JSON.parse(String(init?.body)) as SubmitPracticeRequest);
+    expect(submissions).toHaveLength(2);
+    expect(submissions[0]?.attempt_id).toBe(submissions[1]?.attempt_id);
   });
 
   it("shows the API error and retries the list without exposing untrusted details", async () => {

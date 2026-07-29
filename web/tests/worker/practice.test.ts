@@ -256,6 +256,7 @@ function submissionRequestFor(
 
 beforeEach(async () => {
   await testEnv.DB.batch([
+    testEnv.DB.prepare("DELETE FROM learner_attempts"),
     testEnv.DB.prepare("DELETE FROM authenticated_rate_limits"),
     testEnv.DB.prepare("DELETE FROM sessions"),
     testEnv.DB.prepare("DELETE FROM login_attempts"),
@@ -506,6 +507,60 @@ describe("original practice bank", () => {
 });
 
 describe("POST practice submission", () => {
+  it("persists a trusted attempt idempotently before responding", async () => {
+    const cookie = await login();
+    const attemptId = "server-attempt-pocket-wetlands-001";
+    const submission = { ...correctAnswers, attempt_id: attemptId };
+
+    const first = await SELF.fetch(
+      submissionRequest(JSON.stringify(submission), cookie),
+    );
+    const firstBody = await first.json<PracticeSubmissionResponse>();
+    expect(first.status).toBe(200);
+    expect(firstBody.attempt_id).toBe(attemptId);
+
+    const retry = await SELF.fetch(
+      submissionRequest(JSON.stringify(submission), cookie),
+    );
+    const retryBody = await retry.json<PracticeSubmissionResponse>();
+    expect(retry.status).toBe(200);
+    expect(retryBody.attempt_id).toBe(attemptId);
+    expect(retryBody.submitted_at).toBe(firstBody.submitted_at);
+
+    const rows = await testEnv.DB.prepare(
+      `SELECT account_id, attempt_id, practice_id, marking_mode,
+              correct_count, total_count, question_results_json
+       FROM learner_attempts
+       WHERE account_id = 'primary' AND attempt_id = ?`,
+    )
+      .bind(attemptId)
+      .all<{
+        account_id: string;
+        attempt_id: string;
+        practice_id: string;
+        marking_mode: string;
+        correct_count: number;
+        total_count: number;
+        question_results_json: string;
+      }>();
+    expect(rows.results).toHaveLength(1);
+    expect(rows.results[0]).toMatchObject({
+      account_id: "primary",
+      attempt_id: attemptId,
+      practice_id: SET_ID,
+      marking_mode: "server_marked",
+      correct_count: 12,
+      total_count: 12,
+    });
+    const questionResults = JSON.parse(
+      rows.results[0]?.question_results_json ?? "[]",
+    ) as Array<{ task_type: string | null; correct: boolean }>;
+    expect(questionResults).toHaveLength(12);
+    expect(questionResults.every((result) => result.task_type !== null)).toBe(
+      true,
+    );
+  });
+
   it("requires an authenticated same-origin session", async () => {
     const response = await SELF.fetch(
       submissionRequest(JSON.stringify(correctAnswers)),
@@ -611,6 +666,7 @@ describe("POST practice submission", () => {
     const response = await SELF.fetch(
       submissionRequest(
         JSON.stringify({
+          attempt_id: "partial-attempt-task-evidence-001",
           answers: [{ question_id: `${SET_ID}-q01`, response: "A" }],
         }),
         cookie,
@@ -625,6 +681,21 @@ describe("POST practice submission", () => {
     expect(body.results).toHaveLength(12);
     expect(body.results[1]?.learner_response).toBeNull();
     expect(body.results[0]?.expected_answers).toEqual(["B"]);
+
+    const stored = await testEnv.DB.prepare(
+      `SELECT question_results_json
+       FROM learner_attempts
+       WHERE account_id = 'primary' AND attempt_id = ?`,
+    )
+      .bind("partial-attempt-task-evidence-001")
+      .first<{ question_results_json: string }>();
+    const compactResults = JSON.parse(
+      stored?.question_results_json ?? "[]",
+    ) as Array<{ task_type: string | null }>;
+    expect(compactResults[0]?.task_type).toBe("multiple_choice");
+    expect(compactResults.slice(1).every((result) => result.task_type === null)).toBe(
+      true,
+    );
   });
 
   it.each([

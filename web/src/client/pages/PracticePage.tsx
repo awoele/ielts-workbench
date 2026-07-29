@@ -13,7 +13,7 @@ import type {
   PracticeSubmissionResponse,
 } from "../../shared/practice";
 import type { AiReviewKind, AiReviewResponse } from "../../shared/ai-review";
-import { aiReviewApi, ApiError, practiceApi } from "../api/client";
+import { aiReviewApi, ApiError, attemptApi, practiceApi } from "../api/client";
 import {
   createOwnMaterialPracticeId,
   OwnMaterialAnswerSheet,
@@ -24,8 +24,10 @@ import { PracticeQuestionBrowser } from "../components/PracticeQuestionBrowser";
 import { useCatalog } from "../catalog/useCatalog";
 import {
   createDevicePracticeRecordStore,
+  parseDevicePracticeRecord,
   type DevicePracticeRecord,
 } from "../practice/device-records";
+import { toAttemptImportRecord } from "../practice/attempt-sync";
 import {
   RESOURCE_CATEGORY_LABELS,
   STUDY_RESOURCES,
@@ -303,25 +305,45 @@ function messageFrom(error: unknown): string {
     : "练习暂时无法加载，请稍后重试。";
 }
 
-function attemptId(submission: PracticeSubmissionResponse): string {
-  return `${submission.set_id}-${submission.submitted_at}`;
+function createPracticeAttemptId(): string {
+  const uuid = globalThis.crypto?.randomUUID?.();
+  if (uuid !== undefined) {
+    return uuid;
+  }
+
+  return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/gu, (part) => {
+    const random = Math.floor(Math.random() * 16);
+    const value = part === "x" ? random : (random & 0x3) | 0x8;
+    return value.toString(16);
+  });
 }
 
 function saveDeviceRecord(
   submission: PracticeSubmissionResponse,
   answers: Answers,
+  practiceSet: PracticeSetDetail,
 ): DevicePracticeRecord {
   return createDevicePracticeRecordStore().save({
     practice_id: submission.set_id,
-    attempt_id: attemptId(submission),
+    attempt_id: submission.attempt_id,
     submitted_at: submission.submitted_at,
     answers,
     question_results: submission.results.map((result) => ({
       question_id: result.question_id,
+      task_type: result.task_type,
       correct: result.is_correct,
     })),
     correct: submission.correct_count,
     total: submission.question_count,
+    title: practiceSet.title,
+    skill: practiceSet.skill,
+    marking_mode: "server_marked",
+  });
+}
+
+function uploadSelfMarkedRecord(record: DevicePracticeRecord): void {
+  void attemptApi.import([toAttemptImportRecord(record)]).catch(() => {
+    // The local copy remains the offline retry source for the Progress page.
   });
 }
 
@@ -343,6 +365,7 @@ export function PracticePage() {
   const [sourceViewerOpen, setSourceViewerOpen] = useState(false);
   const [activePersonalTool, setActivePersonalTool] =
     useState<PersonalToolId>("external");
+  const pendingAttemptIdRef = useRef<string | null>(null);
 
   async function loadSets(signal?: AbortSignal) {
     setLoading(true);
@@ -389,6 +412,7 @@ export function PracticePage() {
     setError(null);
     setSubmission(null);
     setAnswers({});
+    pendingAttemptIdRef.current = null;
     setStorageWarning(null);
     try {
       const response = await practiceApi.get(setId);
@@ -415,12 +439,14 @@ export function PracticePage() {
     setActiveSet(null);
     setAnswers({});
     setSubmission(null);
+    pendingAttemptIdRef.current = null;
     setStorageWarning(null);
     setError(null);
     syncPracticeItemUrl(null);
   }
 
   function updateAnswer(questionId: string, response: string) {
+    pendingAttemptIdRef.current = null;
     setAnswers((current) => ({ ...current, [questionId]: response }));
   }
 
@@ -434,7 +460,11 @@ export function PracticePage() {
     setError(null);
     setStorageWarning(null);
     try {
+      const nextAttemptId =
+        pendingAttemptIdRef.current ?? createPracticeAttemptId();
+      pendingAttemptIdRef.current = nextAttemptId;
       const response = await practiceApi.submit(activeSet.set_id, {
+        attempt_id: nextAttemptId,
         answers: activeSet.questions
           .map((question) => ({
             question_id: question.question_id,
@@ -442,9 +472,10 @@ export function PracticePage() {
           }))
           .filter((answer) => answer.response.length > 0),
       });
+      pendingAttemptIdRef.current = null;
       setSubmission(response);
       try {
-        saveDeviceRecord(response, answers);
+        saveDeviceRecord(response, answers, activeSet);
       } catch {
         setStorageWarning("答案已核对，但本机记录保存失败。请检查浏览器存储设置。");
       }
@@ -582,6 +613,7 @@ export function PracticePage() {
           setAnswers({});
           setSubmission(null);
           setStorageWarning(null);
+          pendingAttemptIdRef.current = null;
         }}
         onBack={returnToIndex}
       />
@@ -1248,9 +1280,9 @@ function ExternalAnswerBuilder() {
       const answerKey = parseOwnMaterialAnswerKey(answerKeyInput, questionCount);
       const score = scoreOwnMaterialAnswers(answers, answerKey);
       setResult(score);
-      createDevicePracticeRecordStore().save({
+      const record = parseDevicePracticeRecord({
         practice_id: createOwnMaterialPracticeId(`external ${sourceTitle} ${sourceUrl}`),
-        attempt_id: `external-${Date.now().toString(36)}`,
+        attempt_id: `external-${createPracticeAttemptId()}`,
         submitted_at: new Date().toISOString(),
         answers: Object.fromEntries(
           score.results.map((item) => [`q${item.number}`, item.learnerAnswer]),
@@ -1261,8 +1293,22 @@ function ExternalAnswerBuilder() {
         })),
         correct: score.correct,
         total: score.total,
+        title: sourceTitle.trim(),
+        skill: null,
+        marking_mode: "self_marked",
       });
-      setMessage("已核对并保存。");
+      let savedLocally = true;
+      try {
+        createDevicePracticeRecordStore().save(record);
+      } catch {
+        savedLocally = false;
+      }
+      uploadSelfMarkedRecord(record);
+      setMessage(
+        savedLocally
+          ? "已核对并保存。"
+          : "已核对；本机保存失败，正在尝试云端同步。",
+      );
     } catch (error) {
       setResult(null);
       setMessage(
@@ -1286,6 +1332,7 @@ function ExternalAnswerBuilder() {
             <span>题源名称</span>
             <input
               value={sourceTitle}
+              maxLength={256}
               onChange={(event) => setSourceTitle(event.currentTarget.value)}
               placeholder="例如 British Council Reading Practice 01"
             />

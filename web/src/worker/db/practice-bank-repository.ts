@@ -235,7 +235,7 @@ export class PracticeBankRepository {
     setId: string,
     submission: SubmitPracticeRequest,
     now: Date = new Date(),
-  ): Promise<PracticeSubmissionResponse> {
+  ): Promise<Omit<PracticeSubmissionResponse, "attempt_id">> {
     const set = await this.getPublishedSetRow(setId);
     if (set === null) {
       throw new PracticeBankError("set_not_found");

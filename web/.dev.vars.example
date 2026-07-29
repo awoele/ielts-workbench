@@ -3,6 +3,10 @@
 # Never commit the generated phrase or verifier.
 AUTH_ACCESS_VERIFIER=replace-with-64-character-sha256-hex-digest
 
+# Optional: lets the local coaching Skill read compact cloud evidence.
+# The browser never receives this value; configure only the SHA-256 digest here.
+IELTS_CLOUD_READ_TOKEN_HASH=replace-with-64-character-sha256-hex-digest
+
 # Optional: enables /api/v1/ai-review. Keep this server-side only.
 OPENAI_API_KEY=sk-your-openai-api-key
 # OPENAI_BASE_URL=https://api.openai.com/v1
