@@ -2,6 +2,7 @@ export const GEMINI_INTERACTIONS_ENDPOINT =
   "https://generativelanguage.googleapis.com/v1beta/interactions";
 export const GEMINI_MODEL = "gemini-3.6-flash";
 export const GEMINI_REQUEST_TIMEOUT_MS = 55_000;
+export const GEMINI_API_REVISION = "2026-05-20";
 
 export type GeminiProviderFailureKind =
   | "not_configured"
@@ -49,12 +50,13 @@ export interface GeminiStructuredResult<T> {
   usage?: GeminiStructuredUsage;
 }
 
-interface GeminiErrorBody {
+export interface GeminiErrorBody {
   code?: string;
   message?: string;
 }
 
-interface GeminiInteractionBody {
+export interface GeminiInteractionBody {
+  id?: string;
   model?: string;
   status?: string;
   steps?: Array<{
@@ -87,7 +89,7 @@ const REFUSAL_CODES = new Set([
   "content_blocked",
 ]);
 
-function providerError(
+export function mapGeminiProviderError(
   status: number,
   error: GeminiErrorBody | undefined,
 ): GeminiProviderError {
@@ -129,7 +131,7 @@ function providerError(
   );
 }
 
-function isTimeoutError(error: unknown): boolean {
+export function isGeminiTimeoutError(error: unknown): boolean {
   if (error === null || typeof error !== "object") {
     return false;
   }
@@ -137,7 +139,7 @@ function isTimeoutError(error: unknown): boolean {
   return name === "TimeoutError" || name === "AbortError";
 }
 
-function extractOutputText(body: GeminiInteractionBody): string {
+export function extractGeminiOutputText(body: GeminiInteractionBody): string {
   const steps = body.steps ?? [];
   for (let stepIndex = steps.length - 1; stepIndex >= 0; stepIndex -= 1) {
     const step = steps[stepIndex];
@@ -181,7 +183,7 @@ function normalizeTokenCount(value: unknown): number | undefined {
     : undefined;
 }
 
-function normalizeUsage(
+export function normalizeGeminiUsage(
   usage: GeminiInteractionBody["usage"],
 ): GeminiStructuredUsage | undefined {
   if (usage === undefined) {
@@ -219,6 +221,7 @@ export async function generateGeminiStructured<T>(
       method: "POST",
       headers: {
         "Content-Type": "application/json",
+        "Api-Revision": GEMINI_API_REVISION,
         "x-goog-api-key": apiKey,
       },
       signal: AbortSignal.timeout(GEMINI_REQUEST_TIMEOUT_MS),
@@ -243,7 +246,7 @@ export async function generateGeminiStructured<T>(
       }),
     });
   } catch (error) {
-    if (isTimeoutError(error)) {
+    if (isGeminiTimeoutError(error)) {
       throw new GeminiProviderError(
         "timeout",
         504,
@@ -269,7 +272,7 @@ export async function generateGeminiStructured<T>(
   }
 
   if (!response.ok || body.error !== undefined) {
-    throw providerError(response.status, body.error);
+    throw mapGeminiProviderError(response.status, body.error);
   }
   if (body.status !== undefined && body.status !== "completed") {
     throw new GeminiProviderError(
@@ -281,7 +284,7 @@ export async function generateGeminiStructured<T>(
 
   let data: T;
   try {
-    data = JSON.parse(extractOutputText(body)) as T;
+    data = JSON.parse(extractGeminiOutputText(body)) as T;
   } catch (error) {
     if (error instanceof GeminiProviderError) {
       throw error;
@@ -293,7 +296,7 @@ export async function generateGeminiStructured<T>(
     );
   }
 
-  const usage = normalizeUsage(body.usage);
+  const usage = normalizeGeminiUsage(body.usage);
   return {
     data,
     model: GEMINI_MODEL,
