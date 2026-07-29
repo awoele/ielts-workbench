@@ -107,6 +107,13 @@ export function buildPracticeIndex(
   return [...directItems, ...officialItems, ...externalItems];
 }
 
+export function findPracticeItem(
+  items: readonly PracticeIndexItem[],
+  contentId: string,
+): PracticeIndexItem | null {
+  return items.find((item) => item.id === contentId) ?? null;
+}
+
 export function filterPracticeIndex(
   items: readonly PracticeIndexItem[],
   filters: PracticeIndexFilters,

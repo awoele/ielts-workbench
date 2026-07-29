@@ -8,6 +8,7 @@ import type { PracticeSetSummary } from "../../src/shared/practice";
 import { LIVE_PRACTICE_ITEMS } from "../../src/client/practice/live-practice-items";
 import {
   buildPracticeIndex,
+  findPracticeItem,
   filterPracticeIndex,
   getPracticeIndexTotals,
   paginatePracticeIndex,
@@ -70,6 +71,14 @@ describe("practice question index", () => {
       page_start: 15,
       page_end: 17,
     });
+  });
+
+  it("finds only the exact canonical content id", () => {
+    expect(
+      findPracticeItem(index, "direct:direct-reading-1")?.title,
+    ).toBe("Direct reading set 1");
+    expect(findPracticeItem(index, "direct:direct-reading")).toBeNull();
+    expect(findPracticeItem(index, "direct:missing")).toBeNull();
   });
 
   it("filters by source kind, skill and title/source text", () => {
