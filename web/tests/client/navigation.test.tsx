@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   PRIMARY_NAV_ROUTES,
   attemptReviewPath,
+  editorialArticlePath,
   getCurrentRoute,
   navigate,
   practicePath,
@@ -46,6 +47,14 @@ describe("client router", () => {
       id: "library-editorial",
       primaryPath: "/library",
     });
+    expect(resolveAppRoute("/library/editorial/city-gardens").route).toMatchObject({
+      id: "editorial-reader",
+      primaryPath: "/library",
+      params: { articleSlug: "city-gardens" },
+    });
+    expect(editorialArticlePath("city-gardens")).toBe(
+      "/library/editorial/city-gardens",
+    );
     expect(resolveAppRoute("/review/history").route.primaryPath).toBe(
       "/review",
     );

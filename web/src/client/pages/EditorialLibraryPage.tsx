@@ -5,6 +5,7 @@ import type {
   EditorialGenerationJob,
   EditorialSearchResult,
 } from "../../shared/editorial";
+import { editorialArticlePath } from "../app/router";
 import type { EditorialClient } from "../editorial/api";
 import {
   isEditorialJobActive,
@@ -22,10 +23,6 @@ function currentBaselineBand(): number {
   } catch {
     return DEFAULT_BASELINE_BAND;
   }
-}
-
-function articlePath(slug: string): string {
-  return `/library/editorial/${encodeURIComponent(slug)}`;
 }
 
 function jobStatus(job: EditorialGenerationJob): string {
@@ -171,7 +168,7 @@ function GenerationList({
             <li key={job.id}>
               <span>{job.source_title}</span>
               {job.state === "succeeded" && job.article_slug !== null ? (
-                <a href={articlePath(job.article_slug)}>打开外刊</a>
+                <a href={editorialArticlePath(job.article_slug)}>打开外刊</a>
               ) : (
                 <strong data-state={job.state}>{jobStatus(job)}</strong>
               )}
@@ -309,7 +306,7 @@ function SearchResultRow({
           阅读原文
         </a>
         {completedSlug !== null ? (
-          <a href={articlePath(completedSlug)}>打开外刊</a>
+          <a href={editorialArticlePath(completedSlug)}>打开外刊</a>
         ) : hasActiveJob ? (
           <strong data-state={job.state}>{jobStatus(job)}</strong>
         ) : (
@@ -385,7 +382,7 @@ function RecentIssues({
         <ol className="editorial-issue-list">
           {articles.map((article) => (
             <li key={article.slug}>
-              <a href={articlePath(article.slug)}>
+              <a href={editorialArticlePath(article.slug)}>
                 <span className="editorial-source">{article.source_name}</span>
                 <strong>{article.title_en}</strong>
                 <span>{article.title_zh}</span>

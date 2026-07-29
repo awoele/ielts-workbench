@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { EditorialHttpsUrlSchema } from "../../shared/editorial";
 import type { ReviewSource } from "../study-loop/model";
 
 export const VOCABULARY_WORKSPACE_STORAGE_KEY =
@@ -167,6 +168,7 @@ const ReviewSourceSchema: z.ZodType<ReviewSource> = z.discriminatedUnion(
       kind: z.literal("editorial-paragraph"),
       articleSlug: ReviewPointerIdentifierSchema,
       paragraphId: ReviewPointerIdentifierSchema,
+      sourceUrl: EditorialHttpsUrlSchema.optional(),
     }),
   ],
 );

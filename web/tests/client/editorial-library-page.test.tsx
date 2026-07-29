@@ -108,6 +108,10 @@ function createClient(
     search: vi.fn(async () => searchResponse),
     createGeneration: vi.fn(async () => ({ job: generation("running") })),
     getGeneration: vi.fn(async () => ({ job: generation("succeeded") })),
+    getArticle: vi.fn(async () => {
+      throw new Error("not used");
+    }),
+    deleteArticle: vi.fn(async () => undefined),
     ...overrides,
   };
 }

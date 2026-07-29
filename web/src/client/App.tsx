@@ -23,6 +23,7 @@ import { VocabularyPage } from "./pages/VocabularyPage";
 import { LibraryPracticePage } from "./pages/library/LibraryPracticePage";
 import { LibrarySourcesPage } from "./pages/library/LibrarySourcesPage";
 import { EditorialLibraryPage } from "./pages/EditorialLibraryPage";
+import { EditorialReaderPage } from "./pages/EditorialReaderPage";
 
 function useCurrentRoute(): AppRoute {
   const [route, setRoute] = useState<AppRoute>(() => getCurrentRoute());
@@ -70,6 +71,8 @@ function CurrentPage({
       );
     case "library-editorial":
       return <EditorialLibraryPage />;
+    case "editorial-reader":
+      return <EditorialReaderPage slug={route.params.articleSlug ?? ""} />;
     case "library-sources":
       return <LibrarySourcesPage />;
     case "settings":

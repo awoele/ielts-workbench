@@ -97,6 +97,7 @@ export type ReviewSource =
       readonly kind: "editorial-paragraph";
       readonly articleSlug: string;
       readonly paragraphId: string;
+      readonly sourceUrl?: string;
     };
 
 interface ReviewItemBase {

@@ -12,6 +12,7 @@ export type AppRouteId =
   | "library-saved"
   | "library-practice"
   | "library-editorial"
+  | "editorial-reader"
   | "library-sources"
   | "settings"
   | "not-found";
@@ -20,7 +21,11 @@ export interface AppRoute {
   readonly id: AppRouteId;
   readonly pathname: string;
   readonly primaryPath: PrimaryPath | null;
-  readonly params: Readonly<{ contentId?: string; attemptId?: string }>;
+  readonly params: Readonly<{
+    contentId?: string;
+    attemptId?: string;
+    articleSlug?: string;
+  }>;
   readonly searchParams: URLSearchParams;
 }
 
@@ -44,7 +49,10 @@ export const PRIMARY_NAV_ROUTES: readonly PrimaryNavRoute[] = Object.freeze([
 const routeDefinitions: ReadonlyArray<{
   id: Exclude<
     AppRouteId,
-    "practice-content" | "review-history-attempt" | "not-found"
+    | "practice-content"
+    | "review-history-attempt"
+    | "editorial-reader"
+    | "not-found"
   >;
   pathname: string;
   primaryPath: PrimaryPath | null;
@@ -135,6 +143,10 @@ export function attemptReviewPath(attemptId: string): string {
   return `/review/history/${encodeURIComponent(attemptId)}`;
 }
 
+export function editorialArticlePath(articleSlug: string): string {
+  return `/library/editorial/${encodeURIComponent(articleSlug)}`;
+}
+
 export function resolveAppRoute(input: string): RouteResolution {
   const url = parseInput(input);
   const pathname = normalizePathname(url.pathname);
@@ -201,6 +213,31 @@ export function resolveAppRoute(input: string): RouteResolution {
             pathname: canonicalPath,
             primaryPath: "/practice",
             params: { contentId },
+            searchParams,
+          },
+          redirectTo:
+            canonicalPath === pathname
+              ? null
+              : `${canonicalPath}${suffix(url)}`,
+        };
+      }
+    } catch {
+      // Invalid URI components are handled as not found below.
+    }
+  }
+
+  const editorialMatch = /^\/library\/editorial\/([^/]+)$/u.exec(pathname);
+  if (editorialMatch !== null) {
+    try {
+      const articleSlug = decodeURIComponent(editorialMatch[1]);
+      if (/^[a-z0-9]+(?:-[a-z0-9]+)*$/u.test(articleSlug)) {
+        const canonicalPath = editorialArticlePath(articleSlug);
+        return {
+          route: {
+            id: "editorial-reader",
+            pathname: canonicalPath,
+            primaryPath: "/library",
+            params: { articleSlug },
             searchParams,
           },
           redirectTo:
