@@ -2,7 +2,7 @@ import { type MouseEvent } from "react";
 
 import { navigate } from "../../app/router";
 
-export type ReviewSection = "index" | "vocabulary" | "history";
+export type ReviewSection = "index" | "mistakes" | "vocabulary" | "history";
 
 const sections: ReadonlyArray<{
   id: ReviewSection;
@@ -10,6 +10,7 @@ const sections: ReadonlyArray<{
   label: string;
 }> = [
   { id: "index", href: "/review", label: "复盘首页" },
+  { id: "mistakes", href: "/review/mistakes", label: "错题" },
   { id: "vocabulary", href: "/review/vocabulary", label: "词汇与表达" },
   { id: "history", href: "/review/history", label: "历史与教练" },
 ];

@@ -5,8 +5,10 @@ export type AppRouteId =
   | "practice-landing"
   | "practice-content"
   | "review-index"
+  | "review-mistakes"
   | "review-vocabulary"
   | "review-history"
+  | "review-history-attempt"
   | "library-saved"
   | "library-practice"
   | "library-sources"
@@ -17,7 +19,7 @@ export interface AppRoute {
   readonly id: AppRouteId;
   readonly pathname: string;
   readonly primaryPath: PrimaryPath | null;
-  readonly params: Readonly<{ contentId?: string }>;
+  readonly params: Readonly<{ contentId?: string; attemptId?: string }>;
   readonly searchParams: URLSearchParams;
 }
 
@@ -39,7 +41,10 @@ export const PRIMARY_NAV_ROUTES: readonly PrimaryNavRoute[] = Object.freeze([
 ]);
 
 const routeDefinitions: ReadonlyArray<{
-  id: Exclude<AppRouteId, "practice-content" | "not-found">;
+  id: Exclude<
+    AppRouteId,
+    "practice-content" | "review-history-attempt" | "not-found"
+  >;
   pathname: string;
   primaryPath: PrimaryPath | null;
 }> = [
@@ -50,6 +55,11 @@ const routeDefinitions: ReadonlyArray<{
     primaryPath: "/practice",
   },
   { id: "review-index", pathname: "/review", primaryPath: "/review" },
+  {
+    id: "review-mistakes",
+    pathname: "/review/mistakes",
+    primaryPath: "/review",
+  },
   {
     id: "review-vocabulary",
     pathname: "/review/vocabulary",
@@ -113,6 +123,10 @@ function routeFromDefinition(
 
 export function practicePath(contentId: string): string {
   return `/practice/${encodeURIComponent(contentId)}`;
+}
+
+export function attemptReviewPath(attemptId: string): string {
+  return `/review/history/${encodeURIComponent(attemptId)}`;
 }
 
 export function resolveAppRoute(input: string): RouteResolution {
@@ -181,6 +195,31 @@ export function resolveAppRoute(input: string): RouteResolution {
             pathname: canonicalPath,
             primaryPath: "/practice",
             params: { contentId },
+            searchParams,
+          },
+          redirectTo:
+            canonicalPath === pathname
+              ? null
+              : `${canonicalPath}${suffix(url)}`,
+        };
+      }
+    } catch {
+      // Invalid URI components are handled as not found below.
+    }
+  }
+
+  const attemptMatch = /^\/review\/history\/([^/]+)$/u.exec(pathname);
+  if (attemptMatch !== null) {
+    try {
+      const attemptId = decodeURIComponent(attemptMatch[1]);
+      if (attemptId.trim().length > 0) {
+        const canonicalPath = attemptReviewPath(attemptId);
+        return {
+          route: {
+            id: "review-history-attempt",
+            pathname: canonicalPath,
+            primaryPath: "/review",
+            params: { attemptId },
             searchParams,
           },
           redirectTo:

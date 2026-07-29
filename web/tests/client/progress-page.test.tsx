@@ -14,6 +14,7 @@ import {
   formatProgressAccuracy,
   summarizeDevicePracticeRecords,
 } from "../../src/client/pages/ProgressPage";
+import { ReviewHistoryPage } from "../../src/client/pages/review/ReviewHistoryPage";
 import {
   createDevicePracticeRecordStore,
   DEVICE_PRACTICE_RECORDS_STORAGE_KEY,
@@ -204,6 +205,10 @@ describe("device progress summary", () => {
 });
 
 describe("ProgressPage", () => {
+  it("is only a compatibility export of the shared Review history page", () => {
+    expect(ProgressPage).toBe(ReviewHistoryPage);
+  });
+
   it("merges the private cloud ledger and renders one evidence-backed coach report", async () => {
     const storage = new MemoryStorage();
     const store = createDevicePracticeRecordStore(storage);

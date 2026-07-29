@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   PRIMARY_NAV_ROUTES,
+  attemptReviewPath,
   getCurrentRoute,
   navigate,
   practicePath,
@@ -43,6 +44,19 @@ describe("client router", () => {
     });
     expect(resolveAppRoute("/review/history").route.primaryPath).toBe(
       "/review",
+    );
+    expect(resolveAppRoute("/review/mistakes").route.id).toBe(
+      "review-mistakes",
+    );
+    expect(
+      resolveAppRoute("/review/history/attempt%3Aone").route,
+    ).toMatchObject({
+      id: "review-history-attempt",
+      params: { attemptId: "attempt:one" },
+      primaryPath: "/review",
+    });
+    expect(attemptReviewPath("attempt:one")).toBe(
+      "/review/history/attempt%3Aone",
     );
     expect(resolveAppRoute("/not-a-client-route").route.id).toBe(
       "not-found",

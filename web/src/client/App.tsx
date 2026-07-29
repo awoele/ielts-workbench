@@ -14,8 +14,10 @@ import { LibraryPage } from "./pages/LibraryPage";
 import { LoginPage } from "./pages/LoginPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { PracticePage } from "./pages/PracticePage";
-import { ProgressPage } from "./pages/ProgressPage";
+import { AttemptReviewPage } from "./pages/review/AttemptReviewPage";
+import { ReviewHistoryPage } from "./pages/review/ReviewHistoryPage";
 import { ReviewIndexPage } from "./pages/review/ReviewIndexPage";
+import { ReviewMistakesPage } from "./pages/review/ReviewMistakesPage";
 import { TodayPage } from "./pages/TodayPage";
 import { VocabularyPage } from "./pages/VocabularyPage";
 import { LibraryPracticePage } from "./pages/library/LibraryPracticePage";
@@ -51,10 +53,14 @@ function CurrentPage({
       return <PracticePage contentId={route.params.contentId ?? null} />;
     case "review-index":
       return <ReviewIndexPage />;
+    case "review-mistakes":
+      return <ReviewMistakesPage />;
     case "review-vocabulary":
       return <VocabularyPage />;
     case "review-history":
-      return <ProgressPage />;
+      return <ReviewHistoryPage />;
+    case "review-history-attempt":
+      return <AttemptReviewPage attemptId={route.params.attemptId ?? ""} />;
     case "library-saved":
       return <LibraryPage />;
     case "library-practice":
