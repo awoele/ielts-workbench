@@ -53,11 +53,18 @@ describe("editorial D1 migration", () => {
     ).first<{ sql: string }>();
 
     expect(articleSql?.sql).toContain("PRIMARY KEY (owner_id, slug)");
+    expect(articleSql?.sql).toContain("UNIQUE (owner_id, canonical_url_hash)");
+    expect(articleSql?.sql).toContain("canonical_url_hash");
     expect(documentSql?.sql).toContain(
       "FOREIGN KEY (owner_id, article_slug)",
     );
     expect(documentSql?.sql).toContain(
       "REFERENCES editorial_articles(owner_id, slug)",
     );
+
+    const searchSql = await testEnv.DB.prepare(
+      "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'editorial_search_results'",
+    ).first<{ sql: string }>();
+    expect(searchSql?.sql).toContain("expires_at");
   });
 });

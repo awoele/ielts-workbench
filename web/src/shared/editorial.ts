@@ -114,8 +114,6 @@ export const EditorialGenerationErrorSchema = z.strictObject({
 
 export const EditorialGenerationRequestSchema = z.strictObject({
   result_id: IdentifierSchema,
-  source_url: EditorialHttpsUrlSchema,
-  source_title: z.string().trim().min(1).max(500),
   baseline_band: EditorialBaselineBandSchema,
   learning_focus: z.string().trim().min(1).max(500).nullable().default(null),
 });
@@ -200,29 +198,56 @@ export const EditorialArticleSummarySchema = z.strictObject({
 export const EditorialSourceSchema = z.strictObject({
   title: z.string().trim().min(1).max(500),
   url: EditorialHttpsUrlSchema,
+  canonical_url: EditorialHttpsUrlSchema,
   publisher: z.string().trim().min(1).max(180),
+  author: z.string().trim().min(1).max(240).nullable(),
   published_at: TimestampSchema.nullable(),
+  citation: z.string().trim().min(1).max(800),
 });
 
-export const EditorialReaderSectionSchema = z.strictObject({
+export const EditorialReaderEntrySchema = z.strictObject({
   id: IdentifierSchema,
-  heading_en: z.string().trim().min(1).max(240),
-  heading_zh: z.string().trim().min(1).max(240),
   learning_text_en: z.string().trim().min(1).max(2_400),
   learning_text_zh: z.string().trim().min(1).max(2_400),
   source_excerpt: z.string().trim().max(600).nullable(),
-  analysis_zh: z.string().trim().min(1).max(1_200),
+  language_note_zh: z.string().trim().min(1).max(1_200),
+  writing_note_zh: z.string().trim().min(1).max(1_200),
 });
 
-export const EditorialVocabularyItemSchema = z.strictObject({
+export const EditorialReaderChapterSchema = z.strictObject({
+  id: IdentifierSchema,
+  kicker_en: z.string().trim().min(1).max(120),
+  heading_en: z.string().trim().min(1).max(500),
+  heading_zh: z.string().trim().min(1).max(500),
+  entries: z.array(EditorialReaderEntrySchema).min(1).max(12),
+});
+
+// Kept as the public section name used by the reader UI and generator schema.
+export const EditorialReaderSectionSchema = EditorialReaderChapterSchema;
+
+export const EditorialToolkitItemSchema = z.strictObject({
+  id: IdentifierSchema,
+  label_en: z.string().trim().min(1).max(80),
+  title_zh: z.string().trim().min(1).max(180),
+  body_zh: z.string().trim().min(1).max(700),
+});
+
+export const EditorialArticleMapItemSchema = z.strictObject({
+  section_id: IdentifierSchema,
+  role_zh: z.string().trim().min(1).max(240),
+  key_point_zh: z.string().trim().min(1).max(700),
+});
+
+export const EditorialExpressionItemSchema = z.strictObject({
   id: IdentifierSchema,
   kind: z.enum(["word", "phrase", "sentence"]),
   target: z.string().trim().min(1).max(240),
   meaning_zh: z.string().trim().min(1).max(500),
-  note_en: z.string().trim().min(1).max(500),
-  example: z.string().trim().min(1).max(500),
-  source_section_id: IdentifierSchema,
+  usage_zh: z.string().trim().min(1).max(700),
+  source_entry_id: IdentifierSchema,
 });
+
+export const EditorialVocabularyItemSchema = EditorialExpressionItemSchema;
 
 export const EditorialReaderDocumentSchema = z
   .strictObject({
@@ -233,12 +258,16 @@ export const EditorialReaderDocumentSchema = z
     title_zh: z.string().trim().min(1).max(500),
     dek_zh: z.string().trim().min(1).max(1_000),
     baseline_band: EditorialBaselineBandSchema,
-    sections: z.array(EditorialReaderSectionSchema).min(1).max(12),
-    vocabulary: z.array(EditorialVocabularyItemSchema).max(30),
+    level_note_zh: z.string().trim().min(1).max(700),
+    toolkit: z.array(EditorialToolkitItemSchema).min(2).max(8),
+    sections: z.array(EditorialReaderSectionSchema).min(1).max(8),
+    article_map: z.array(EditorialArticleMapItemSchema).min(1).max(8),
+    expression_bank: z.array(EditorialExpressionItemSchema).max(40),
     generated_at: TimestampSchema,
   })
   .superRefine((document, context) => {
     const sectionIds = new Set<string>();
+    const entryIds = new Set<string>();
     let excerptCharacters = 0;
     for (const [index, section] of document.sections.entries()) {
       if (sectionIds.has(section.id)) {
@@ -249,7 +278,17 @@ export const EditorialReaderDocumentSchema = z
         });
       }
       sectionIds.add(section.id);
-      excerptCharacters += section.source_excerpt?.length ?? 0;
+      for (const [entryIndex, entry] of section.entries.entries()) {
+        if (entryIds.has(entry.id)) {
+          context.addIssue({
+            code: "custom",
+            path: ["sections", index, "entries", entryIndex, "id"],
+            message: "Reader entry ids must be unique.",
+          });
+        }
+        entryIds.add(entry.id);
+        excerptCharacters += entry.source_excerpt?.length ?? 0;
+      }
     }
     if (excerptCharacters > 2_400) {
       context.addIssue({
@@ -258,12 +297,30 @@ export const EditorialReaderDocumentSchema = z
         message: "Source excerpts exceed the document limit.",
       });
     }
-    for (const [index, item] of document.vocabulary.entries()) {
-      if (!sectionIds.has(item.source_section_id)) {
+    const mappedSectionIds = new Set<string>();
+    for (const [index, item] of document.article_map.entries()) {
+      if (!sectionIds.has(item.section_id) || mappedSectionIds.has(item.section_id)) {
         context.addIssue({
           code: "custom",
-          path: ["vocabulary", index, "source_section_id"],
-          message: "Vocabulary must point to an existing section.",
+          path: ["article_map", index, "section_id"],
+          message: "Article map rows must point to unique reader sections.",
+        });
+      }
+      mappedSectionIds.add(item.section_id);
+    }
+    if (mappedSectionIds.size !== sectionIds.size) {
+      context.addIssue({
+        code: "custom",
+        path: ["article_map"],
+        message: "Every reader section requires one article map row.",
+      });
+    }
+    for (const [index, item] of document.expression_bank.entries()) {
+      if (!entryIds.has(item.source_entry_id)) {
+        context.addIssue({
+          code: "custom",
+          path: ["expression_bank", index, "source_entry_id"],
+          message: "Expressions must point to an existing reader entry.",
         });
       }
     }
@@ -273,7 +330,15 @@ export const EditorialAssetSchema = z.strictObject({
   id: IdentifierSchema,
   article_slug: EditorialSlugSchema,
   kind: z.enum(["image", "pdf", "audio", "attachment"]),
-  object_key: z.string().trim().min(1).max(1_024),
+  object_key: z
+    .string()
+    .trim()
+    .min(1)
+    .max(1_024)
+    .regex(/^editorial\/[A-Za-z0-9._/-]+$/u)
+    .refine((value) => !value.split("/").includes(".."), {
+      message: "Editorial object keys cannot traverse directories.",
+    }),
   content_type: z.string().trim().min(1).max(180),
   byte_size: z.number().int().nonnegative().max(100 * 1024 * 1024),
   sha256: z.string().regex(/^[a-f0-9]{64}$/u),

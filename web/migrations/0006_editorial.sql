@@ -2,21 +2,26 @@ CREATE TABLE editorial_articles (
   owner_id TEXT NOT NULL,
   slug TEXT NOT NULL,
   source_url TEXT NOT NULL,
+  canonical_url_hash TEXT NOT NULL CHECK (length(canonical_url_hash) = 64),
   source_title TEXT NOT NULL,
   source_name TEXT NOT NULL,
+  source_author TEXT,
+  source_published_at TEXT,
   title_en TEXT NOT NULL,
   title_zh TEXT NOT NULL,
   status TEXT NOT NULL CHECK (status IN ('generating', 'ready', 'failed')),
   generated_at TEXT,
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL,
-  PRIMARY KEY (owner_id, slug)
+  PRIMARY KEY (owner_id, slug),
+  UNIQUE (owner_id, canonical_url_hash)
 );
 
 CREATE TABLE editorial_documents (
   owner_id TEXT NOT NULL,
   id TEXT NOT NULL,
   article_slug TEXT NOT NULL,
+  schema_version TEXT NOT NULL,
   object_key TEXT NOT NULL,
   content_type TEXT NOT NULL,
   byte_size INTEGER NOT NULL CHECK (byte_size >= 0),
@@ -38,6 +43,7 @@ CREATE TABLE editorial_search_results (
   snippet TEXT NOT NULL,
   discovered_at TEXT NOT NULL,
   created_at TEXT NOT NULL,
+  expires_at TEXT NOT NULL,
   PRIMARY KEY (owner_id, id)
 );
 

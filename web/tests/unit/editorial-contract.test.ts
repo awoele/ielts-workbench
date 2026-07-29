@@ -100,25 +100,66 @@ describe("editorial cloud contracts", () => {
       source: {
         title: "Cities rediscover shade",
         url: "https://example.org/features/city-shade",
+        canonical_url: "https://example.org/features/city-shade",
         publisher: "Example Journal",
+        author: null,
         published_at: null,
+        citation: "Example Journal, Cities rediscover shade.",
       },
       title_en: "Cities Rediscover Shade",
       title_zh: "城市重新发现阴影",
       dek_zh: "一份围绕城市降温的双语学习刊物。",
       baseline_band: 6.5,
+      level_note_zh: "适合雅思 6.5 左右学习者精读。",
+      toolkit: [
+        {
+          id: "tool-debate",
+          label_en: "Debate",
+          title_zh: "先看争议",
+          body_zh: "辨认文章如何组织两种城市降温观点。",
+        },
+        {
+          id: "tool-evidence",
+          label_en: "Evidence",
+          title_zh: "追踪证据",
+          body_zh: "区分研究结论与作者推断。",
+        },
+      ],
       sections: [
         {
           id: "section-01",
+          kicker_en: "Public Health",
           heading_en: "A public-health tool",
           heading_zh: "公共健康工具",
-          learning_text_en: "Urban shade can be studied as infrastructure.",
-          learning_text_zh: "城市阴影可以作为基础设施来研究。",
-          source_excerpt: "A short attributed excerpt.",
-          analysis_zh: "留意 infrastructure 在抽象语境中的用法。",
+          entries: [
+            {
+              id: "entry-01",
+              learning_text_en: "Urban shade can be studied as infrastructure.",
+              learning_text_zh: "城市阴影可以作为基础设施来研究。",
+              source_excerpt: "A short attributed excerpt.",
+              language_note_zh: "留意 infrastructure 在抽象语境中的用法。",
+              writing_note_zh: "用定义句快速建立段落论点。",
+            },
+          ],
         },
       ],
-      vocabulary: [],
+      article_map: [
+        {
+          section_id: "section-01",
+          role_zh: "提出核心观点",
+          key_point_zh: "城市阴影也是公共健康基础设施。",
+        },
+      ],
+      expression_bank: [
+        {
+          id: "expression-01",
+          kind: "phrase",
+          target: "public-health infrastructure",
+          meaning_zh: "公共健康基础设施",
+          usage_zh: "用于把环境设计与健康结果连接起来。",
+          source_entry_id: "entry-01",
+        },
+      ],
       generated_at: discoveredAt,
     };
 
@@ -133,7 +174,15 @@ describe("editorial cloud contracts", () => {
       EditorialReaderDocumentSchema.safeParse({
         ...document,
         sections: [
-          { ...document.sections[0], source_excerpt: "x".repeat(601) },
+          {
+            ...document.sections[0],
+            entries: [
+              {
+                ...document.sections[0].entries[0],
+                source_excerpt: "x".repeat(601),
+              },
+            ],
+          },
         ],
       }).success,
     ).toBe(false);
