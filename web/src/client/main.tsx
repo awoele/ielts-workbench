@@ -11,6 +11,7 @@ import "./styles/practice.css";
 import "./styles/own-material.css";
 import "./styles/progress.css";
 import "./styles/vocabulary.css";
+import "./styles/review.css";
 
 const root = document.getElementById("root");
 

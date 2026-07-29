@@ -235,4 +235,39 @@ describe("application structure", () => {
       "/",
     );
   });
+
+  it("keeps every Review workspace under one labeled subnavigation", async () => {
+    window.history.replaceState(null, "", "/review/vocabulary");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        if (String(input) === "/api/v1/auth/session") {
+          return jsonResponse(
+            JSON.stringify({
+              authenticated: true,
+              expires_at: "2026-07-29T12:00:00.000Z",
+            }),
+          );
+        }
+        return jsonResponse(
+          JSON.stringify({ error: { code: "not_found", message: "Missing" } }),
+          404,
+        );
+      }),
+    );
+
+    const { container } = render(<App />);
+
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "词汇" }),
+    ).toBeVisible();
+    const reviewNavigation = screen.getByRole("navigation", {
+      name: "复盘分区",
+    });
+    expect(within(reviewNavigation).getAllByRole("link")).toHaveLength(4);
+    expect(
+      within(reviewNavigation).getByRole("link", { name: "词汇与表达" }),
+    ).toHaveAttribute("aria-current", "page");
+    expect(container.querySelectorAll("main h1")).toHaveLength(1);
+  });
 });

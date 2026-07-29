@@ -24,6 +24,7 @@ import {
   type VocabularyStorage,
   type VocabularyWorkspace,
 } from "../vocabulary/workspace";
+import { ReviewSectionNav } from "./review/ReviewSectionNav";
 import type {
   VocabularyExtractionRequest,
   VocabularyExtractionResponse,
@@ -558,6 +559,8 @@ export function VocabularyPage({
           <p>把文章变成可复习的卡片。</p>
         </div>
       </header>
+
+      <ReviewSectionNav current="vocabulary" />
 
       <div className="page-section vocabulary-flow">
         <section className="vocabulary-baseline-panel" aria-labelledby="vocabulary-level-title">

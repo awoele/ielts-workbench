@@ -1,0 +1,427 @@
+/* Review is one evidence ledger: ruled rows, legible measures, no card chrome. */
+.review-section-nav {
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: thin;
+  border-bottom: var(--hairline) solid var(--ink);
+}
+
+.review-section-nav ul {
+  display: flex;
+  flex-wrap: nowrap;
+  width: max-content;
+  min-width: 100%;
+  gap: 0;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.review-section-nav li {
+  flex: 0 0 auto;
+}
+
+.review-section-nav a {
+  position: relative;
+  display: inline-flex;
+  min-height: var(--touch-target);
+  align-items: center;
+  padding-inline: 0 var(--space-5);
+  color: var(--muted);
+  font-family: var(--font-sans);
+  font-size: var(--text-small);
+  font-weight: 650;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.review-section-nav a:is(:hover, :focus-visible, [aria-current="page"]) {
+  color: var(--ink);
+}
+
+.review-section-nav a[aria-current="page"]::after {
+  position: absolute;
+  inset-inline: 0 var(--space-5);
+  inset-block-end: -1px;
+  height: var(--rule);
+  background: var(--ink);
+  content: "";
+}
+
+:is(
+    .page--review-index,
+    .page--review-mistakes,
+    .page--attempt-review,
+    .page--progress,
+    .page--vocabulary
+  )
+  :is(.page-header, .progress-header)
+  h1 {
+  max-width: 18ch;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-title);
+  font-weight: 700;
+  letter-spacing: -0.045em;
+  line-height: 0.98;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.page--review-index > .page-header,
+.page--review-mistakes > .page-header,
+.page--attempt-review > .page-header,
+.page--vocabulary > .page-header,
+.page--progress > .progress-header {
+  padding-block: var(--space-3) var(--space-5);
+  border-bottom: 0;
+}
+
+/* Due review: the shortest path from item to action. */
+.review-entry-list {
+  padding-block: var(--space-6) 0;
+  border-bottom: var(--hairline) solid var(--ink);
+}
+
+.review-entry-list > h2 {
+  margin: 0 0 var(--space-3);
+  font-family: var(--font-sans);
+  font-size: var(--text-section);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+.review-entry-list > p {
+  padding-block: var(--space-5);
+  border-top: var(--hairline) solid var(--ink);
+  margin: 0;
+  color: var(--muted);
+}
+
+.review-entry-list ol {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.review-entry-list li {
+  border-top: var(--hairline) solid var(--ink);
+}
+
+.review-entry-list li > a {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-3) var(--space-5);
+  align-items: baseline;
+  min-height: 84px;
+  padding-block: var(--space-4);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.review-entry-list li > a:is(:hover, :focus-visible) strong {
+  text-decoration: underline;
+  text-decoration-thickness: var(--hairline);
+  text-underline-offset: 0.16em;
+}
+
+.review-entry-list strong {
+  min-width: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 3vw, 2.25rem);
+  line-height: 1.08;
+  overflow-wrap: anywhere;
+}
+
+.review-entry-list span {
+  color: var(--muted);
+  font-size: var(--text-small);
+  white-space: nowrap;
+}
+
+/* Mistakes: prompt, evidence, notes, then one explicit redo decision. */
+.page--review-mistakes > [role="alert"],
+.page--review-mistakes > [role="status"] {
+  max-width: var(--measure-reading);
+  padding-block: var(--space-5);
+  margin: 0;
+}
+
+.review-mistake-list {
+  padding: var(--space-5) 0 0;
+  border-bottom: var(--hairline) solid var(--ink);
+  margin: 0;
+  list-style: none;
+}
+
+.review-mistake-list > li {
+  padding-block: var(--space-5) var(--space-6);
+  border-top: var(--hairline) solid var(--ink);
+}
+
+.review-mistake-list article {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.review-mistake-list header > :where(p, h2),
+.review-mistake-list article > p,
+.review-mistake-list dl {
+  margin: 0;
+}
+
+.review-mistake-list header > p {
+  margin-block-end: var(--space-2);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-caption);
+  letter-spacing: 0.02em;
+}
+
+.review-mistake-list h2 {
+  max-width: 32ch;
+  font-family: var(--font-display);
+  font-size: clamp(1.65rem, 3.3vw, 2.75rem);
+  line-height: 1.08;
+  overflow-wrap: anywhere;
+}
+
+.review-mistake-list article > p {
+  max-width: var(--measure-reading);
+  font-size: var(--text-lead);
+  line-height: 1.6;
+}
+
+.review-mistake-list dl {
+  display: grid;
+  border-block: var(--hairline) solid var(--line);
+}
+
+.review-mistake-list dl > div {
+  display: grid;
+  grid-template-columns: minmax(100px, 0.22fr) minmax(0, 1fr);
+  gap: var(--space-3);
+  padding-block: var(--space-3);
+}
+
+.review-mistake-list dl > div + div {
+  border-top: var(--hairline) solid var(--line);
+}
+
+.review-mistake-list dt {
+  color: var(--muted);
+  font-size: var(--text-small);
+  font-weight: 650;
+}
+
+.review-mistake-list dd {
+  min-width: 0;
+  margin: 0;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.review-mistake-list form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  max-width: 920px;
+}
+
+.review-mistake-list form label {
+  display: grid;
+  gap: var(--space-2);
+  align-content: start;
+  font-size: var(--text-small);
+  font-weight: 650;
+}
+
+.review-mistake-list form textarea {
+  min-height: 112px;
+  resize: vertical;
+}
+
+.review-mistake-list form > button {
+  width: fit-content;
+}
+
+.review-mistake-list article > div:last-child {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding-block-start: var(--space-3);
+  border-top: var(--hairline) solid var(--line);
+}
+
+/* Attempt detail: two compact ledgers, never a dashboard of boxes. */
+.page--attempt-review > .page-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-4);
+  align-items: end;
+}
+
+.page--attempt-review > .page-header > a,
+.page--attempt-review > a {
+  color: var(--ink);
+  font-size: var(--text-small);
+  font-weight: 700;
+  text-underline-offset: 0.22em;
+}
+
+.page--attempt-review > a {
+  display: inline-block;
+  margin-block-start: var(--space-5);
+}
+
+.page--attempt-review > section {
+  padding-block: var(--space-5);
+  border-bottom: var(--hairline) solid var(--ink);
+}
+
+.page--attempt-review > section > h2 {
+  margin: 0 0 var(--space-3);
+  font-family: var(--font-sans);
+  font-size: var(--text-section);
+}
+
+.page--attempt-review > section > dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: 0;
+  border-block: var(--hairline) solid var(--line);
+  margin: 0;
+}
+
+.page--attempt-review > section > dl > div {
+  min-width: 0;
+  padding-block: var(--space-3);
+}
+
+.page--attempt-review > section > dl > div + div {
+  padding-inline-start: var(--space-4);
+  border-inline-start: var(--hairline) solid var(--line);
+}
+
+.page--attempt-review dt {
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
+.page--attempt-review dd {
+  margin: var(--space-2) 0 0;
+  font-family: var(--font-numeric);
+  font-size: clamp(1.5rem, 4vw, 2.75rem);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.page--attempt-review > [role="status"] {
+  padding-block: var(--space-3);
+  border-bottom: var(--hairline) solid var(--line);
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
+.page--attempt-review > section :is(ol, ul) {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.page--attempt-review > section :is(ol, ul) > li {
+  display: grid;
+  grid-template-columns: minmax(86px, 0.18fr) minmax(0, 1fr);
+  gap: var(--space-2) var(--space-4);
+  padding-block: var(--space-4);
+  border-top: var(--hairline) solid var(--line);
+}
+
+.page--attempt-review > section :is(ol, ul) > li > * {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.page--attempt-review > section :is(ol, ul) > li > h3 {
+  grid-row: 1 / span 3;
+  font-family: var(--font-numeric);
+  font-size: var(--text-lead);
+  font-variant-numeric: tabular-nums;
+}
+
+.page--attempt-review > section :is(ol, ul) > li > p {
+  grid-column: 2;
+  line-height: 1.55;
+}
+
+.page--attempt-review > section :is(ol, ul) > li > p span {
+  color: var(--muted);
+  font-size: var(--text-caption);
+  font-weight: 650;
+}
+
+@media (min-width: 720px) {
+  .review-mistake-list form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .review-mistake-list form > button {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 640px) {
+  .review-section-nav {
+    margin-inline: calc(var(--page-gutter) * -1);
+    padding-inline: var(--page-gutter);
+    scroll-padding-inline: var(--page-gutter);
+  }
+
+  .review-section-nav a {
+    padding-inline-end: var(--space-4);
+  }
+
+  .review-section-nav a[aria-current="page"]::after {
+    inset-inline-end: var(--space-4);
+  }
+
+  .review-entry-list li > a {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+  }
+
+  .review-entry-list span {
+    white-space: normal;
+  }
+
+  .review-mistake-list dl > div,
+  .page--attempt-review > section :is(ol, ul) > li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .page--attempt-review > .page-header {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .page--attempt-review > section :is(ol, ul) > li > h3,
+  .page--attempt-review > section :is(ol, ul) > li > p {
+    grid-column: 1;
+    grid-row: auto;
+  }
+
+  .page--attempt-review > section > dl {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .page--attempt-review > section > dl > div + div {
+    padding-inline-start: 0;
+    border-block-start: var(--hairline) solid var(--line);
+    border-inline-start: 0;
+  }
+}

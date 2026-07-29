@@ -55,6 +55,37 @@
   width: fit-content;
 }
 
+.today-recommendation__secondary {
+  display: grid;
+  grid-column: 1 / -1;
+  padding: 0;
+  border-bottom: var(--hairline) solid var(--line);
+  margin: var(--space-2) 0 0;
+  list-style: none;
+}
+
+.today-recommendation__secondary li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-3);
+  align-items: baseline;
+  padding-block: var(--space-3);
+  border-top: var(--hairline) solid var(--line);
+}
+
+.today-recommendation__secondary li > span {
+  min-width: 0;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.today-recommendation__secondary a {
+  color: var(--ink);
+  font-size: var(--text-small);
+  font-weight: 700;
+  text-underline-offset: 0.22em;
+}
+
 /* Progress: real device evidence in a compact ledger. */
 .progress-header,
 .settings-header {
