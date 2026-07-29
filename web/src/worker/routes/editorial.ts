@@ -48,8 +48,10 @@ const EDITORIAL_GENERATE_RATE_LIMIT_PER_MINUTE = 4;
 const EDITORIAL_POLL_RATE_LIMIT_PER_MINUTE = 30;
 const EDITORIAL_DELETE_RATE_LIMIT_PER_MINUTE = 20;
 const EDITORIAL_IMPORT_RATE_LIMIT_PER_MINUTE = 10;
+const EDITORIAL_ASSET_RATE_LIMIT_PER_MINUTE = 180;
 const GENERATION_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9:._-]{0,179}$/u;
 const ARTICLE_SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
+const ASSET_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9:._-]{0,179}$/u;
 
 type EditorialContext = Context<{ Bindings: Env }>;
 
@@ -126,6 +128,17 @@ function readArticleSlug(value: string): string {
       404,
       "editorial_article_not_found",
       "Editorial article was not found.",
+    );
+  }
+  return value;
+}
+
+function readAssetId(value: string): string {
+  if (!ASSET_ID_PATTERN.test(value)) {
+    throw new ApiError(
+      404,
+      "editorial_asset_not_found",
+      "Editorial asset was not found.",
     );
   }
   return value;
@@ -577,6 +590,71 @@ editorialRoutes.post("/imports", async (context) => {
     imported_at: importedAt.toISOString(),
   });
   return context.json(body, 200, { "Cache-Control": "no-store" });
+});
+
+editorialRoutes.get("/articles/:slug/assets/:assetId", async (context) => {
+  const session = await requireSession(context, "get");
+  const limited = await consumeRateLimit(
+    context,
+    session.tokenHash,
+    "editorial_asset",
+    EDITORIAL_ASSET_RATE_LIMIT_PER_MINUTE,
+    "editorial_asset_rate_limited",
+    "Too many editorial asset requests. Try again shortly.",
+  );
+  if (limited !== null) return limited;
+
+  const articleSlug = readArticleSlug(context.req.param("slug"));
+  const assetId = readAssetId(context.req.param("assetId"));
+  const record = await new EditorialRepository(context.env.DB).getArticle(
+    session.accountId,
+    articleSlug,
+  );
+  const asset = record?.assets.find((candidate) => candidate.id === assetId);
+  if (asset === undefined) {
+    throw new ApiError(
+      404,
+      "editorial_asset_not_found",
+      "Editorial asset was not found.",
+    );
+  }
+
+  let stored;
+  try {
+    stored = await getPrivateObject(context.env, asset.object_key);
+  } catch (error) {
+    if (error instanceof GcsStorageError) throw providerApiError(error);
+    throw error;
+  }
+  if (
+    stored.contentType !== asset.content_type ||
+    stored.byteSize !== asset.byte_size ||
+    stored.sha256 !== asset.sha256
+  ) {
+    throw new ApiError(
+      502,
+      "editorial_asset_integrity_failed",
+      "Editorial asset failed its integrity check.",
+    );
+  }
+
+  const fileName = asset.object_key.split("/").at(-1) ?? `${asset.id}.bin`;
+  const disposition =
+    asset.kind === "image" || asset.kind === "pdf" || asset.kind === "audio"
+      ? "inline"
+      : "attachment";
+  const headers = new Headers({
+    "Cache-Control": "private, no-store",
+    "Content-Disposition": `${disposition}; filename="${fileName}"`,
+    "Content-Length": String(stored.byteSize),
+    "Content-Type": stored.contentType,
+    "Cross-Origin-Resource-Policy": "same-origin",
+    "X-Content-Type-Options": "nosniff",
+  });
+  if (stored.contentType === "text/html") {
+    headers.set("Content-Security-Policy", "sandbox");
+  }
+  return new Response(stored.body, { status: 200, headers });
 });
 
 editorialRoutes.get("/articles/:slug", async (context) => {

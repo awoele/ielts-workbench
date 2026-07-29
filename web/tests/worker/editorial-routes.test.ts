@@ -319,6 +319,7 @@ describe("authenticated editorial routes", () => {
     ["GET", "/generations/generation-missing", undefined],
     ["GET", "/articles", undefined],
     ["GET", "/articles/missing", undefined],
+    ["GET", "/articles/missing/assets/missing", undefined],
     ["DELETE", "/articles/missing", undefined],
   ])("requires a session for %s %s", async (method, path, body) => {
     const response = await request(path, {
@@ -736,6 +737,53 @@ describe("authenticated legacy editorial import", () => {
     });
     const providerUrls = fetchMock.mock.calls.map(([url]) => String(url));
     expect(providerUrls.some((url) => url.includes("source.pdf"))).toBe(false);
+  });
+
+  it("serves an owned private asset through an authenticated integrity-checked route", async () => {
+    const fetchMock = providerFetch();
+    vi.stubGlobal("fetch", fetchMock);
+    const cookie = await login();
+    const pdf = new TextEncoder().encode("private-pdf-fixture");
+    const imported = importBody();
+    imported.assets[0]!.byte_size = pdf.byteLength;
+    imported.assets[0]!.sha256 = await crypto.subtle
+      .digest("SHA-256", pdf)
+      .then((digest) =>
+        [...new Uint8Array(digest)]
+          .map((byte) => byte.toString(16).padStart(2, "0"))
+          .join(""),
+      );
+    const response = await request("/imports", {
+      method: "POST",
+      cookie,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(imported),
+    });
+    expect(response.status).toBe(200);
+
+    const assetFetch = vi.fn().mockResolvedValue(
+      new Response(pdf, {
+        status: 200,
+        headers: {
+          "Content-Type": "application/pdf",
+          "Content-Length": String(pdf.byteLength),
+          ETag: '"asset-etag"',
+        },
+      }),
+    );
+    vi.stubGlobal("fetch", assetFetch);
+    const asset = await request(
+      "/articles/cities-rediscover-shade/assets/legacy-source-pdf",
+      { cookie, origin: null },
+    );
+    expect(asset.status).toBe(200);
+    expect(asset.headers.get("content-type")).toBe("application/pdf");
+    expect(asset.headers.get("content-disposition")).toBe(
+      'inline; filename="source.pdf"',
+    );
+    expect(asset.headers.get("x-content-type-options")).toBe("nosniff");
+    expect(new Uint8Array(await asset.arrayBuffer())).toEqual(pdf);
+    expect(assetFetch).toHaveBeenCalledTimes(1);
   });
 
   it("rejects cross-owner asset paths before touching private storage", async () => {
