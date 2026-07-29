@@ -10,6 +10,7 @@ export interface PracticeSessionProps {
   readonly answers: Readonly<Record<string, string>>;
   readonly answeredCount: number;
   readonly error: string | null;
+  readonly storageWarning: string | null;
   readonly submitting: boolean;
   readonly onAnswerChange: (questionId: string, response: string) => void;
   readonly onSubmit: (event: FormEvent<HTMLFormElement>) => void;
@@ -21,6 +22,7 @@ export function PracticeSession({
   answers,
   answeredCount,
   error,
+  storageWarning,
   submitting,
   onAnswerChange,
   onSubmit,
@@ -62,6 +64,12 @@ export function PracticeSession({
           </div>
         </dl>
       </header>
+
+      {storageWarning !== null ? (
+        <p className="field-error" role="alert">
+          {storageWarning}
+        </p>
+      ) : null}
 
       {error !== null ? (
         <section className="async-state async-state--error" role="alert">

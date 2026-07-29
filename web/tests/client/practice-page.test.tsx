@@ -7,7 +7,15 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { PracticePage } from "../../src/client/pages/PracticePage";
-import { createDevicePracticeRecordStore } from "../../src/client/practice/device-records";
+import { practicePath } from "../../src/client/app/router";
+import {
+  createDevicePracticeRecordStore,
+  type DevicePracticeRecordStore,
+} from "../../src/client/practice/device-records";
+import {
+  createStudySessionStore,
+  type StudyLoopStorage,
+} from "../../src/client/study-loop/session-store";
 import type {
   PracticeQuestion,
   PracticeSetDetail,
@@ -335,6 +343,88 @@ describe("PracticePage", () => {
     );
   });
 
+  it("resumes the exact local session, autosaves answers, and completes it only after submit succeeds", async () => {
+    installPracticeServer();
+    const user = userEvent.setup();
+    const contentId = `direct:${SET_ID}`;
+    const sessionStore = createStudySessionStore(
+      window.localStorage,
+      () => "2026-07-29T08:00:00.000Z",
+    );
+    const session = sessionStore.start({
+      contentId,
+      kind: "exercise",
+      title: practiceSet.title,
+      href: practicePath(contentId),
+    });
+    sessionStore.saveProgress(session.id, {
+      answers: { "wetlands-q01": "A" },
+      notes: "",
+      position: {
+        questionId: "wetlands-q01",
+        elapsedSeconds: 0,
+        readingPercent: null,
+      },
+    });
+
+    render(<PracticePage contentId={contentId} />);
+
+    expect(
+      await screen.findByRole("radio", { name: "A rooftop basin" }),
+    ).toBeChecked();
+    await user.type(screen.getByLabelText("第 3 题答案"), "marsh");
+    expect(sessionStore.getByContentId(contentId)?.answers).toMatchObject({
+      "wetlands-q01": "A",
+      "wetlands-q03": "marsh",
+    });
+
+    await user.click(screen.getByRole("button", { name: "提交并核对答案" }));
+    expect(
+      await screen.findByRole("heading", { name: "2 / 12" }),
+    ).toBeVisible();
+    expect(sessionStore.listActive()).toEqual([]);
+  });
+
+  it("keeps the submitted result when local session and device writes fail", async () => {
+    const fetchMock = installPracticeServer();
+    const user = userEvent.setup();
+    const throwingStorage: StudyLoopStorage = {
+      getItem: () => null,
+      removeItem: () => undefined,
+      setItem: () => {
+        throw new Error("device storage unavailable");
+      },
+    };
+    const throwingDeviceStore: DevicePracticeRecordStore = {
+      save: () => {
+        throw new Error("practice record write failed");
+      },
+      replaceAll: () => [],
+      list: () => [],
+      get: () => null,
+      clear: () => undefined,
+    };
+
+    render(
+      <PracticePage
+        contentId={`direct:${SET_ID}`}
+        sessionStore={createStudySessionStore(throwingStorage)}
+        deviceRecordStore={throwingDeviceStore}
+      />,
+    );
+    await screen.findByRole("heading", { name: setSummary.title });
+    await user.click(screen.getByRole("button", { name: "提交并核对答案" }));
+
+    expect(
+      await screen.findByRole("heading", { name: "0 / 12" }),
+    ).toBeVisible();
+    expect(screen.getByRole("alert")).toHaveTextContent("本机作答记录");
+    expect(screen.getByRole("alert")).toHaveTextContent("本机练习进度");
+    expect(
+      fetchMock.mock.calls.filter(([input]) => String(input).endsWith("/submit")),
+    ).toHaveLength(1);
+  });
+
   it("runs list → detail → mixed answers → review, saves the record, and restarts cleanly", async () => {
     const fetchMock = installPracticeServer();
     const user = userEvent.setup();
@@ -406,7 +496,7 @@ describe("PracticePage", () => {
     });
     expect(records[0]?.question_results).toHaveLength(12);
 
-    await user.click(screen.getByRole("button", { name: "重新练习" }));
+    await user.click(screen.getByRole("button", { name: "立即重做" }));
 
     expect(screen.queryByRole("heading", { name: "2 / 12" })).not.toBeInTheDocument();
     expect(screen.getByRole("radio", { name: "A rooftop basin" })).not.toBeChecked();
@@ -459,6 +549,9 @@ describe("PracticePage", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "暂时无法保存，请重试。",
     );
+    expect(
+      createStudySessionStore().getByContentId(`direct:${SET_ID}`),
+    ).not.toBeNull();
     await user.click(screen.getByRole("button", { name: "提交并核对答案" }));
     expect(await screen.findByRole("heading", { name: "0 / 12" })).toBeVisible();
 
