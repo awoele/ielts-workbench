@@ -8,7 +8,7 @@
 
 ## 已确认的产品决策
 
-- 站点新增一级入口“外刊”，路由为 `/editorial`。
+- 资料库新增“外刊”视图，入口路由为 `/library/editorial`；阅读器使用 `/editorial/:slug`，但不占一级导航。
 - 保留旧项目全部成品：3 篇文章、6 份桌面/手机 HTML、11 张图片和 10 份 PDF。
 - 旧页面的桌面与手机排版不是灵感参考，而是视觉回归基准。
 - 新外刊通过“搜索 → 选择 → 生成”创建，不出现粘贴框、URL 输入框或上传入口。
@@ -39,7 +39,7 @@ Agent Search 使用 Google Cloud OAuth，不复用 Gemini API key。Gemini API k
 
 ### 外刊首页
 
-`/editorial` 使用一个页面完成搜索和资料库浏览：
+`/library/editorial` 使用一个页面完成搜索和外刊资料库浏览：
 
 - 页面顶部只有标题和一条宽搜索框，支持中文或英文主题词。
 - 默认状态在搜索框下方显示“我的外刊”，包含 3 篇迁入旧作和之后生成的文章。
@@ -150,12 +150,13 @@ Gemini 输出必须经过 Zod 二次校验，并包含：
 
 ## 数据模型
 
-D1 新增四组数据：
+D1 新增五组数据：
 
 1. `editorial_articles`：slug、来源元数据、状态、canonical URL 哈希、创建时间。
 2. `editorial_documents`：经过验证的完整结构化 JSON 与 schema version。
 3. `editorial_search_results`：会话所有者、临时结果、过期时间。
 4. `editorial_generations`：任务状态、Gemini Interaction ID、错误码和最终 article ID。
+5. `editorial_assets`：文章、浏览器可见 asset ID、私有 object key、用途、MIME、字节数和 SHA-256。
 
 列表查询只读元数据；阅读详情再读取正文 JSON。canonical URL 哈希设置唯一约束，避免同一来源重复生成。
 
