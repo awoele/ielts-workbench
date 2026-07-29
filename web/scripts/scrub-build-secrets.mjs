@@ -44,6 +44,7 @@ delete generatedConfig.userConfigPath;
 // plaintext configuration before the audited artifact can be packaged.
 if (generatedConfig.vars && typeof generatedConfig.vars === "object") {
   delete generatedConfig.vars.GEMINI_API_KEY;
+  delete generatedConfig.vars.GCS_GATEWAY_SECRET;
   delete generatedConfig.vars.GOOGLE_SERVICE_ACCOUNT_JSON_B64;
   delete generatedConfig.vars.OPENAI_API_KEY;
   delete generatedConfig.vars.OPENAI_BASE_URL;

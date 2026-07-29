@@ -18,6 +18,7 @@ export default defineConfig({
             "8a42b285c7499f568183e0f9e464763a609f8d3c691625af3ad1fdbae9b3db42",
           // Empty by default so route tests can verify the unconfigured state.
           GEMINI_API_KEY: "",
+          GCS_GATEWAY_SECRET: "",
           TEST_MIGRATIONS: await readD1Migrations(
             fileURLToPath(new URL("./migrations", import.meta.url)),
           ),

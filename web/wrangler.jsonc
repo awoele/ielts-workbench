@@ -21,7 +21,7 @@
     "required": [
       "AUTH_ACCESS_VERIFIER",
       "GEMINI_API_KEY",
-      "GOOGLE_SERVICE_ACCOUNT_JSON_B64",
+      "GCS_GATEWAY_SECRET",
       "IELTS_CLOUD_READ_TOKEN_HASH",
     ]
   },

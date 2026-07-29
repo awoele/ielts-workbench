@@ -2,6 +2,7 @@ import { getGoogleAccessToken, GoogleOAuthError } from "../google/oauth";
 
 export const GCS_REQUEST_TIMEOUT_MS = 20_000;
 export const GCS_MAX_OBJECT_BYTES = 100 * 1024 * 1024;
+export const GCS_GATEWAY_MAX_OBJECT_BYTES = 32 * 1024 * 1024;
 
 const BUCKET_PATTERN = /^[a-z0-9][a-z0-9._-]{1,220}[a-z0-9]$/u;
 const OBJECT_KEY_PATTERN =
@@ -30,6 +31,8 @@ export class GcsStorageError extends Error {
 }
 
 export interface GcsStorageEnv {
+  readonly GCS_GATEWAY_URL?: string;
+  readonly GCS_GATEWAY_SECRET?: string;
   readonly GOOGLE_SERVICE_ACCOUNT_JSON_B64?: string;
   readonly GCS_BUCKET_NAME?: string;
 }
@@ -54,6 +57,27 @@ export interface GcsObjectMetadata {
 export interface GcsObjectRead extends GcsObjectMetadata {
   readonly body: Uint8Array;
   readonly etag: string | null;
+}
+
+interface GatewayConfiguration {
+  readonly baseUrl: string;
+  readonly secret: string;
+}
+
+interface OAuthConfiguration {
+  readonly bucket: string;
+}
+
+type StorageConfiguration =
+  | { readonly kind: "gateway"; readonly gateway: GatewayConfiguration }
+  | { readonly kind: "oauth"; readonly oauth: OAuthConfiguration };
+
+function storageNotConfigured(): GcsStorageError {
+  return new GcsStorageError(
+    "not_configured",
+    503,
+    "Private editorial storage is not configured.",
+  );
 }
 
 function safeSegment(value: string, pattern: RegExp, label: string): string {
@@ -111,13 +135,45 @@ function configuredBucket(env: GcsStorageEnv): string {
     !BUCKET_PATTERN.test(bucket) ||
     bucket.includes("..")
   ) {
-    throw new GcsStorageError(
-      "not_configured",
-      503,
-      "Private editorial storage is not configured.",
-    );
+    throw storageNotConfigured();
   }
   return bucket;
+}
+
+function configuredGateway(env: GcsStorageEnv): GatewayConfiguration | null {
+  const rawUrl = env.GCS_GATEWAY_URL?.trim() ?? "";
+  const secret = env.GCS_GATEWAY_SECRET?.trim() ?? "";
+  if (rawUrl.length === 0 && secret.length === 0) return null;
+  if (rawUrl.length === 0 || secret.length < 32 || secret.length > 512) {
+    throw storageNotConfigured();
+  }
+
+  let url: URL;
+  try {
+    url = new URL(rawUrl);
+  } catch {
+    throw storageNotConfigured();
+  }
+  if (
+    url.protocol !== "https:" ||
+    !url.hostname.endsWith(".run.app") ||
+    url.hostname === ".run.app" ||
+    url.port.length > 0 ||
+    url.username.length > 0 ||
+    url.password.length > 0 ||
+    url.search.length > 0 ||
+    url.hash.length > 0 ||
+    (url.pathname !== "" && url.pathname !== "/")
+  ) {
+    throw storageNotConfigured();
+  }
+  return { baseUrl: url.origin, secret };
+}
+
+function configuredStorage(env: GcsStorageEnv): StorageConfiguration {
+  const gateway = configuredGateway(env);
+  if (gateway !== null) return { kind: "gateway", gateway };
+  return { kind: "oauth", oauth: { bucket: configuredBucket(env) } };
 }
 
 function normalizedObjectKey(value: string): string {
@@ -176,11 +232,7 @@ function mapOAuthError(error: GoogleOAuthError): GcsStorageError {
     return new GcsStorageError("timeout", 504, "Private editorial storage timed out.");
   }
   if (error.kind === "not_configured" || error.kind === "invalid_configuration") {
-    return new GcsStorageError(
-      "not_configured",
-      503,
-      "Private editorial storage is not configured.",
-    );
+    return storageNotConfigured();
   }
   return new GcsStorageError(
     "provider_error",
@@ -235,9 +287,72 @@ function uploadEndpoint(bucket: string, objectKey: string): string {
   return `https://storage.googleapis.com/upload/storage/v1/b/${encodeURIComponent(bucket)}/o?${query.toString()}`;
 }
 
+function encodePathSegment(segment: string): string {
+  return encodeURIComponent(segment).replace(/[!'()*]/gu, (character) =>
+    `%${character.charCodeAt(0).toString(16).toUpperCase()}`,
+  );
+}
+
+function gatewayObjectEndpoint(baseUrl: string, objectKey: string): string {
+  const encodedKey = objectKey.split("/").map(encodePathSegment).join("/");
+  return `${baseUrl}/objects/${encodedKey}`;
+}
+
+async function storageRequest(
+  env: GcsStorageEnv,
+  configuration: StorageConfiguration,
+  objectKey: string,
+  operation: {
+    readonly gatewayMethod: "PUT" | "GET" | "DELETE";
+    readonly oauthMethod: "POST" | "GET" | "DELETE";
+    readonly oauthUrl: (bucket: string) => string;
+    readonly headers?: HeadersInit;
+    readonly body?: Uint8Array;
+  },
+  dependencies: GcsStorageDependencies,
+): Promise<Response> {
+  if (configuration.kind === "gateway") {
+    if (
+      operation.body !== undefined &&
+      operation.body.byteLength > GCS_GATEWAY_MAX_OBJECT_BYTES
+    ) {
+      throw new GcsStorageError(
+        "invalid_input",
+        400,
+        "Editorial content exceeds the private storage gateway limit.",
+      );
+    }
+    const headers = new Headers(operation.headers);
+    headers.set("X-Ielts-Gcs-Gateway-Key", configuration.gateway.secret);
+    return request(
+      gatewayObjectEndpoint(configuration.gateway.baseUrl, objectKey),
+      {
+        method: operation.gatewayMethod,
+        headers,
+        body: operation.body,
+      },
+    );
+  }
+
+  const headers = new Headers(operation.headers);
+  headers.set("Authorization", `Bearer ${await accessToken(env, dependencies)}`);
+  return request(operation.oauthUrl(configuration.oauth.bucket), {
+    method: operation.oauthMethod,
+    headers,
+    body: operation.body,
+  });
+}
+
 function providerFailure(status: number): never {
   if (status === 404) {
     throw new GcsStorageError("not_found", 404, "Editorial content was not found.");
+  }
+  if (status === 413) {
+    throw new GcsStorageError(
+      "invalid_input",
+      400,
+      "Editorial content exceeds the private storage gateway limit.",
+    );
   }
   if (status === 429) {
     throw new GcsStorageError(
@@ -258,7 +373,7 @@ export async function putPrivateObject(
   input: GcsObjectWrite,
   dependencies: GcsStorageDependencies = {},
 ): Promise<GcsObjectMetadata> {
-  const bucket = configuredBucket(env);
+  const configuration = configuredStorage(env);
   const objectKey = normalizedObjectKey(input.objectKey);
   const contentType = normalizedContentType(input.contentType);
   const body = toBytes(input.body);
@@ -270,15 +385,22 @@ export async function putPrivateObject(
     );
   }
 
-  const response = await request(uploadEndpoint(bucket, objectKey), {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${await accessToken(env, dependencies)}`,
-      "Content-Type": contentType,
-      "Cache-Control": "no-store",
+  const response = await storageRequest(
+    env,
+    configuration,
+    objectKey,
+    {
+      gatewayMethod: "PUT",
+      oauthMethod: "POST",
+      oauthUrl: (bucket) => uploadEndpoint(bucket, objectKey),
+      headers: {
+        "Content-Type": contentType,
+        "Cache-Control": "no-store",
+      },
+      body,
     },
-    body,
-  });
+    dependencies,
+  );
   if (!response.ok) providerFailure(response.status);
 
   return {
@@ -294,20 +416,26 @@ export async function getPrivateObject(
   rawObjectKey: string,
   dependencies: GcsStorageDependencies = {},
 ): Promise<GcsObjectRead> {
-  const bucket = configuredBucket(env);
+  const configuration = configuredStorage(env);
   const objectKey = normalizedObjectKey(rawObjectKey);
-  const response = await request(
-    `${objectEndpoint(bucket, objectKey)}?alt=media`,
+  const response = await storageRequest(
+    env,
+    configuration,
+    objectKey,
     {
-      method: "GET",
-      headers: {
-        Authorization: `Bearer ${await accessToken(env, dependencies)}`,
-      },
+      gatewayMethod: "GET",
+      oauthMethod: "GET",
+      oauthUrl: (bucket) => `${objectEndpoint(bucket, objectKey)}?alt=media`,
     },
+    dependencies,
   );
   if (!response.ok) providerFailure(response.status);
   const declaredLength = Number(response.headers.get("Content-Length"));
-  if (Number.isFinite(declaredLength) && declaredLength > GCS_MAX_OBJECT_BYTES) {
+  const responseLimit =
+    configuration.kind === "gateway"
+      ? GCS_GATEWAY_MAX_OBJECT_BYTES
+      : GCS_MAX_OBJECT_BYTES;
+  if (Number.isFinite(declaredLength) && declaredLength > responseLimit) {
     throw new GcsStorageError(
       "invalid_response",
       502,
@@ -315,7 +443,7 @@ export async function getPrivateObject(
     );
   }
   const body = new Uint8Array(await response.arrayBuffer());
-  if (body.byteLength > GCS_MAX_OBJECT_BYTES) {
+  if (body.byteLength > responseLimit) {
     throw new GcsStorageError(
       "invalid_response",
       502,
@@ -348,14 +476,19 @@ export async function deletePrivateObject(
   rawObjectKey: string,
   dependencies: GcsStorageDependencies = {},
 ): Promise<void> {
-  const bucket = configuredBucket(env);
+  const configuration = configuredStorage(env);
   const objectKey = normalizedObjectKey(rawObjectKey);
-  const response = await request(objectEndpoint(bucket, objectKey), {
-    method: "DELETE",
-    headers: {
-      Authorization: `Bearer ${await accessToken(env, dependencies)}`,
+  const response = await storageRequest(
+    env,
+    configuration,
+    objectKey,
+    {
+      gatewayMethod: "DELETE",
+      oauthMethod: "DELETE",
+      oauthUrl: (bucket) => objectEndpoint(bucket, objectKey),
     },
-  });
+    dependencies,
+  );
   if (response.ok || response.status === 404) return;
   providerFailure(response.status);
 }

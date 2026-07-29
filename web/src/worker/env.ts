@@ -5,6 +5,8 @@ export interface Env {
   DB: D1Database;
   ENVIRONMENT: "local" | "preview" | "production";
   GEMINI_API_KEY?: string;
+  GCS_GATEWAY_URL?: string;
+  GCS_GATEWAY_SECRET?: string;
   GOOGLE_SERVICE_ACCOUNT_JSON_B64?: string;
   GOOGLE_CLOUD_PROJECT?: string;
   AGENT_SEARCH_LOCATION?: string;

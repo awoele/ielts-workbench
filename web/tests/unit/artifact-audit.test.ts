@@ -123,10 +123,12 @@ describe("public artifact privacy audit", () => {
           "OPENAI_API_KEY=not-a-real-key",
           "GEMINI_API_KEY=replace-with-a-real-secret",
           "GOOGLE_SERVICE_ACCOUNT_JSON_B64=eyJwcml2YXRlX2tleSI6ImZpeHR1cmUifQ==",
+          `GCS_GATEWAY_SECRET=${"g".repeat(48)}`,
           `"private_key":"-----BEGIN PRIVATE KEY-----${"p".repeat(64)}-----END PRIVATE KEY-----"`,
           `ya29.${"d".repeat(48)}`,
           `x-goog-api-key: AQ.${"a".repeat(48)}`,
           `Authorization: Bearer ${"b".repeat(48)}`,
+          `X-Ielts-Gcs-Gateway-Key: ${"g".repeat(48)}`,
           `AIza${"c".repeat(35)}`,
           "AUTH_ACCESS_VERIFIER=not-a-real-verifier",
           "https://ielts.org/cdn/not-reviewed.pdf",
@@ -158,10 +160,12 @@ describe("public artifact privacy audit", () => {
     expect(result.stderr).toContain("OPENAI_API_KEY");
     expect(result.stderr).toContain("GEMINI_API_KEY assignment");
     expect(result.stderr).toContain("GOOGLE_SERVICE_ACCOUNT_JSON_B64 assignment");
+    expect(result.stderr).toContain("GCS_GATEWAY_SECRET assignment");
     expect(result.stderr).toContain("Google service-account private key");
     expect(result.stderr).toContain("Google OAuth token");
     expect(result.stderr).toContain("Gemini-style secret value");
     expect(result.stderr).toContain("authorization credential value");
+    expect(result.stderr).toContain("GCS gateway credential value");
     expect(result.stderr).toContain("AUTH_ACCESS_VERIFIER");
     expect(result.stderr).toContain("PDF magic");
     expect(result.stderr).toContain("MP3 magic");

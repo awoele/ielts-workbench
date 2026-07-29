@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   deletePrivateObject,
   editorialObjectKey,
+  GCS_GATEWAY_MAX_OBJECT_BYTES,
   GcsStorageError,
   getPrivateObject,
   putPrivateObject,
@@ -14,6 +15,12 @@ const env = {
 };
 const dependencies = {
   getAccessToken: vi.fn<() => Promise<string>>(),
+};
+const gatewayEnv = {
+  GCS_GATEWAY_URL: "https://ielts-gcs-gateway-abcdef-uc.a.run.app",
+  GCS_GATEWAY_SECRET: "gateway-test-secret-with-at-least-32-characters",
+  GCS_BUCKET_NAME: "ielts-workbench-private-test",
+  GOOGLE_SERVICE_ACCOUNT_JSON_B64: "oauth-fallback-must-not-run",
 };
 
 afterEach(() => {
@@ -101,6 +108,138 @@ describe("private GCS editorial storage", () => {
     const [url] = fetchMock.mock.calls[0] as [string, RequestInit];
     expect(url).toContain(encodeURIComponent(objectKey));
     expect(JSON.stringify(stored)).not.toContain("private-token");
+  });
+
+  it("prefers the Cloud Run gateway and uses owner-scoped encoded paths", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response(null, { status: 204 }))
+      .mockResolvedValueOnce(
+        new Response('{"ok":true}', {
+          status: 200,
+          headers: {
+            "Content-Type": "application/json",
+            ETag: '"gateway-etag"',
+          },
+        }),
+      )
+      .mockResolvedValueOnce(new Response(null, { status: 204 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const objectKey = editorialObjectKey(
+      "primary",
+      "quiet-cities",
+      "images/hero.webp",
+    );
+
+    await putPrivateObject(
+      gatewayEnv,
+      {
+        objectKey,
+        contentType: "image/webp",
+        body: new Uint8Array([1, 2, 3]),
+      },
+      dependencies,
+    );
+    const stored = await getPrivateObject(gatewayEnv, objectKey, dependencies);
+    await deletePrivateObject(gatewayEnv, objectKey, dependencies);
+
+    expect(dependencies.getAccessToken).not.toHaveBeenCalled();
+    expect(stored.etag).toBe('"gateway-etag"');
+    const expectedUrl =
+      "https://ielts-gcs-gateway-abcdef-uc.a.run.app/objects/editorial/primary/quiet-cities/images/hero.webp";
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+      expectedUrl,
+      expectedUrl,
+      expectedUrl,
+    ]);
+    expect(fetchMock.mock.calls.map(([, init]) => init.method)).toEqual([
+      "PUT",
+      "GET",
+      "DELETE",
+    ]);
+    for (const [, init] of fetchMock.mock.calls as [string, RequestInit][]) {
+      expect(new Headers(init.headers).get("X-Ielts-Gcs-Gateway-Key")).toBe(
+        gatewayEnv.GCS_GATEWAY_SECRET,
+      );
+      expect(new Headers(init.headers).has("Authorization")).toBe(false);
+    }
+  });
+
+  it("fails closed for partial or unsafe gateway configuration", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const objectKey = editorialObjectKey("primary", "quiet-cities");
+    const input = {
+      objectKey,
+      contentType: "application/json",
+      body: "{}",
+    };
+
+    await expect(
+      putPrivateObject(
+        {
+          GCS_GATEWAY_URL: gatewayEnv.GCS_GATEWAY_URL,
+          GOOGLE_SERVICE_ACCOUNT_JSON_B64: "configured-oauth-fallback",
+          GCS_BUCKET_NAME: gatewayEnv.GCS_BUCKET_NAME,
+        },
+        input,
+        dependencies,
+      ),
+    ).rejects.toMatchObject({ kind: "not_configured", status: 503 });
+    await expect(
+      putPrivateObject(
+        {
+          GCS_GATEWAY_URL: "http://metadata.google.internal",
+          GCS_GATEWAY_SECRET: gatewayEnv.GCS_GATEWAY_SECRET,
+          GCS_BUCKET_NAME: gatewayEnv.GCS_BUCKET_NAME,
+        },
+        input,
+        dependencies,
+      ),
+    ).rejects.toMatchObject({ kind: "not_configured", status: 503 });
+    await expect(
+      putPrivateObject(
+        {
+          GCS_GATEWAY_URL: "https://example.com",
+          GCS_GATEWAY_SECRET: gatewayEnv.GCS_GATEWAY_SECRET,
+          GCS_BUCKET_NAME: gatewayEnv.GCS_BUCKET_NAME,
+        },
+        input,
+        dependencies,
+      ),
+    ).rejects.toMatchObject({ kind: "not_configured", status: 503 });
+    await expect(
+      putPrivateObject(
+        {
+          GCS_GATEWAY_URL: `${gatewayEnv.GCS_GATEWAY_URL}/unexpected-path`,
+          GCS_GATEWAY_SECRET: gatewayEnv.GCS_GATEWAY_SECRET,
+          GCS_BUCKET_NAME: gatewayEnv.GCS_BUCKET_NAME,
+        },
+        input,
+        dependencies,
+      ),
+    ).rejects.toMatchObject({ kind: "not_configured", status: 503 });
+
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(dependencies.getAccessToken).not.toHaveBeenCalled();
+  });
+
+  it("enforces the Cloud Run request limit before sending content", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(
+      putPrivateObject(
+        gatewayEnv,
+        {
+          objectKey: editorialObjectKey("primary", "quiet-cities"),
+          contentType: "application/octet-stream",
+          body: new Uint8Array(GCS_GATEWAY_MAX_OBJECT_BYTES + 1),
+        },
+        dependencies,
+      ),
+    ).rejects.toMatchObject({ kind: "invalid_input", status: 400 });
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("treats deletion as idempotent and maps not-found reads safely", async () => {

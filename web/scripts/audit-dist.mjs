@@ -48,6 +48,8 @@ const geminiApiKeyAssignmentPattern =
   /(?:^|[\s,;{}])["']?GEMINI_API_KEY["']?\s*(?:=|:)/gmu;
 const googleCredentialAssignmentPattern =
   /(?:^|[\s,;{}])["']?GOOGLE_SERVICE_ACCOUNT_JSON_B64["']?\s*(?:=|:)/gmu;
+const gcsGatewaySecretAssignmentPattern =
+  /(?:^|[\s,;{}])["']?GCS_GATEWAY_SECRET["']?\s*(?:=|:)/gmu;
 const googlePrivateKeyPattern =
   /-----BEGIN PRIVATE KEY-----[\s\S]{32,}-----END PRIVATE KEY-----/gu;
 const serviceAccountPrivateKeyFieldPattern =
@@ -62,6 +64,8 @@ const geminiStyleSecretPatterns = [
 ];
 const literalAuthorizationCredentialPattern =
   /\b(?:Authorization|Proxy-Authorization|x-goog-api-key)\b\s*[:=]\s*["']?(?:Bearer\s+)?[A-Za-z0-9._~+/=-]{32,}["']?/giu;
+const literalGatewayCredentialPattern =
+  /\bX-Ielts-Gcs-Gateway-Key\b\s*[:=]\s*["']?[A-Za-z0-9._~+/=-]{32,}["']?/giu;
 
 function isClientArtifact(artifactPath) {
   return artifactPath === "client" || artifactPath.startsWith("client/");
@@ -247,6 +251,11 @@ function aiCredentialFailures(text, artifactPath) {
   }
   googleCredentialAssignmentPattern.lastIndex = 0;
 
+  if (gcsGatewaySecretAssignmentPattern.test(text)) {
+    failures.push(`${artifactPath}: GCS_GATEWAY_SECRET assignment in public build`);
+  }
+  gcsGatewaySecretAssignmentPattern.lastIndex = 0;
+
   if (
     googlePrivateKeyPattern.test(text) ||
     serviceAccountPrivateKeyFieldPattern.test(text)
@@ -274,6 +283,12 @@ function aiCredentialFailures(text, artifactPath) {
     );
   }
   literalAuthorizationCredentialPattern.lastIndex = 0;
+  if (literalGatewayCredentialPattern.test(text)) {
+    failures.push(
+      `${artifactPath}: literal GCS gateway credential value in public build`,
+    );
+  }
+  literalGatewayCredentialPattern.lastIndex = 0;
   return failures;
 }
 
