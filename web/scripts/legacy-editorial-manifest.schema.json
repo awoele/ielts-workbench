@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ielts-workbench.local/schemas/legacy-editorial-manifest.v1.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "owner_id", "issues", "inventory"],
+  "properties": {
+    "schema_version": { "const": "legacy-editorial-manifest.v1" },
+    "owner_id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$" },
+    "issues": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "slug",
+          "source_url",
+          "document_object_key",
+          "document_sha256",
+          "source_files"
+        ],
+        "properties": {
+          "slug": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+          "source_url": { "type": "string", "format": "uri", "pattern": "^https://" },
+          "document_object_key": { "type": "string", "pattern": "^editorial/" },
+          "document_sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+          "source_files": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["relative_path", "role", "content_type", "byte_size", "sha256", "object_key"],
+              "properties": {
+                "relative_path": { "type": "string", "minLength": 1 },
+                "role": { "enum": ["desktop_html", "mobile_html", "image", "pdf"] },
+                "content_type": { "type": "string", "minLength": 1 },
+                "byte_size": { "type": "integer", "minimum": 0 },
+                "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+                "object_key": { "type": "string", "pattern": "^editorial/" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "inventory": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["issues", "html", "images", "pdfs"],
+      "properties": {
+        "issues": { "type": "integer", "minimum": 0 },
+        "html": { "type": "integer", "minimum": 0 },
+        "images": { "type": "integer", "minimum": 0 },
+        "pdfs": { "type": "integer", "minimum": 0 }
+      }
+    }
+  }
+}
