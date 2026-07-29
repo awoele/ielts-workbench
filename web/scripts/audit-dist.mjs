@@ -51,7 +51,7 @@ const googleCredentialAssignmentPattern =
 const gcsGatewaySecretAssignmentPattern =
   /(?:^|[\s,;{}])["']?GCS_GATEWAY_SECRET["']?\s*(?:=|:)/gmu;
 const googlePrivateKeyPattern =
-  /-----BEGIN PRIVATE KEY-----[\s\S]{32,}-----END PRIVATE KEY-----/gu;
+  /-----BEGIN PRIVATE KEY-----(?:\\r?\\n|\r?\n)(?:[A-Za-z0-9+/=]{16,}(?:\\r?\\n|\r?\n))+-----END PRIVATE KEY-----/gu;
 const serviceAccountPrivateKeyFieldPattern =
   /["']private_key["']\s*:\s*["'][^"']{24,}/giu;
 const googleOAuthTokenPatterns = [

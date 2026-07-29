@@ -124,7 +124,7 @@ describe("public artifact privacy audit", () => {
           "GEMINI_API_KEY=replace-with-a-real-secret",
           "GOOGLE_SERVICE_ACCOUNT_JSON_B64=eyJwcml2YXRlX2tleSI6ImZpeHR1cmUifQ==",
           `GCS_GATEWAY_SECRET=${"g".repeat(48)}`,
-          `"private_key":"-----BEGIN PRIVATE KEY-----${"p".repeat(64)}-----END PRIVATE KEY-----"`,
+          `"private_key":"-----BEGIN PRIVATE KEY-----\\n${"p".repeat(64)}\\n-----END PRIVATE KEY-----"`,
           `ya29.${"d".repeat(48)}`,
           `x-goog-api-key: AQ.${"a".repeat(48)}`,
           `Authorization: Bearer ${"b".repeat(48)}`,
