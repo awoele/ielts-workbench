@@ -22,6 +22,7 @@ import { TodayPage } from "./pages/TodayPage";
 import { VocabularyPage } from "./pages/VocabularyPage";
 import { LibraryPracticePage } from "./pages/library/LibraryPracticePage";
 import { LibrarySourcesPage } from "./pages/library/LibrarySourcesPage";
+import { EditorialLibraryPage } from "./pages/EditorialLibraryPage";
 
 function useCurrentRoute(): AppRoute {
   const [route, setRoute] = useState<AppRoute>(() => getCurrentRoute());
@@ -67,6 +68,8 @@ function CurrentPage({
       return (
         <LibraryPracticePage initialSkill={route.searchParams.get("skill")} />
       );
+    case "library-editorial":
+      return <EditorialLibraryPage />;
     case "library-sources":
       return <LibrarySourcesPage />;
     case "settings":

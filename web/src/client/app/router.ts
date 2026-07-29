@@ -11,6 +11,7 @@ export type AppRouteId =
   | "review-history-attempt"
   | "library-saved"
   | "library-practice"
+  | "library-editorial"
   | "library-sources"
   | "settings"
   | "not-found";
@@ -74,6 +75,11 @@ const routeDefinitions: ReadonlyArray<{
   {
     id: "library-practice",
     pathname: "/library/practice",
+    primaryPath: "/library",
+  },
+  {
+    id: "library-editorial",
+    pathname: "/library/editorial",
     primaryPath: "/library",
   },
   {

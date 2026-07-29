@@ -42,6 +42,10 @@ describe("client router", () => {
       id: "library-practice",
       primaryPath: "/library",
     });
+    expect(resolveAppRoute("/library/editorial").route).toMatchObject({
+      id: "library-editorial",
+      primaryPath: "/library",
+    });
     expect(resolveAppRoute("/review/history").route.primaryPath).toBe(
       "/review",
     );

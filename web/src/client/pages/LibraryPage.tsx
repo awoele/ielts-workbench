@@ -128,7 +128,10 @@ function EmptySaved() {
     <div className="library-empty" role="status">
       <h2>还没有保存</h2>
       <p>在练习目录里保存想稍后使用的内容。</p>
-      <a href="/library/practice">浏览全部练习</a>
+      <div className="resource-links">
+        <a href="/library/practice">浏览全部练习</a>
+        <a href="/library/editorial">搜索外刊</a>
+      </div>
     </div>
   );
 }

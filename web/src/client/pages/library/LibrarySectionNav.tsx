@@ -2,7 +2,7 @@ import type { MouseEvent } from "react";
 
 import { navigate } from "../../app/router";
 
-export type LibrarySection = "saved" | "practice" | "sources";
+export type LibrarySection = "saved" | "practice" | "editorial" | "sources";
 
 const sections: ReadonlyArray<{
   readonly id: LibrarySection;
@@ -11,6 +11,7 @@ const sections: ReadonlyArray<{
 }> = [
   { id: "saved", href: "/library", label: "已保存" },
   { id: "practice", href: "/library/practice", label: "练习" },
+  { id: "editorial", href: "/library/editorial", label: "外刊" },
   { id: "sources", href: "/library/sources", label: "来源" },
 ];
 
