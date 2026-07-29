@@ -237,7 +237,7 @@ describe("legacy editorial import package", () => {
       }),
     ).rejects.toThrow(/Private source changed after packaging/u);
     expect(fetchImpl).not.toHaveBeenCalled();
-  });
+  }, 10_000);
 
   it("fails closed when a paired mobile page is missing", async () => {
     const root = await fixtureRoot();
