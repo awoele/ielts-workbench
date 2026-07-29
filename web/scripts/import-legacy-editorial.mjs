@@ -5,6 +5,8 @@ import { fileURLToPath } from "node:url";
 
 const DEFAULT_SOURCE_ROOT = "D:/Documents/随便/output";
 const LEGACY_GENERATED_AT = "2026-07-29T00:00:00.000Z";
+const MAX_UPLOAD_ATTEMPTS = 4;
+const TRANSIENT_HTTP_STATUSES = new Set([408, 425, 429, 500, 502, 503, 504]);
 
 const ISSUE_DEFINITIONS = [
   {
@@ -312,6 +314,7 @@ export async function buildLegacyEditorialPackage(rawSourceRoot) {
   const allFiles = await filesBelow(sourceRoot);
   const issues = [];
   const documents = new Map();
+  const sourceFilesByObjectKey = new Map();
 
   for (const definition of ISSUE_DEFINITIONS) {
     const desktopPath = resolve(sourceRoot, definition.desktop);
@@ -347,6 +350,12 @@ export async function buildLegacyEditorialPackage(rawSourceRoot) {
         pdfPaths.map((path) => fileRecord(sourceRoot, path, definition.slug, "pdf")),
       )),
     ].sort((left, right) => left.relative_path.localeCompare(right.relative_path, "en"));
+    for (const sourceFile of sourceFiles) {
+      sourceFilesByObjectKey.set(
+        sourceFile.object_key,
+        resolve(sourceRoot, ...sourceFile.relative_path.split("/")),
+      );
+    }
     issues.push({
       slug: definition.slug,
       source_url: definition.sourceUrl,
@@ -362,7 +371,7 @@ export async function buildLegacyEditorialPackage(rawSourceRoot) {
     images: issues.flatMap((issue) => issue.source_files).filter((file) => file.role === "image").length,
     pdfs: issues.flatMap((issue) => issue.source_files).filter((file) => file.role === "pdf").length,
   };
-  return {
+  const editorialPackage = {
     manifest: {
       schema_version: "legacy-editorial-manifest.v1",
       owner_id: "primary",
@@ -370,6 +379,297 @@ export async function buildLegacyEditorialPackage(rawSourceRoot) {
       inventory,
     },
     documents,
+  };
+  Object.defineProperty(editorialPackage, "sourceFilesByObjectKey", {
+    value: sourceFilesByObjectKey,
+    enumerable: false,
+    configurable: false,
+    writable: false,
+  });
+  return editorialPackage;
+}
+
+function sha256(value) {
+  return createHash("sha256").update(value).digest("hex");
+}
+
+function assetKind(role) {
+  if (role === "image") return "image";
+  if (role === "pdf") return "pdf";
+  return "attachment";
+}
+
+function stableAssetId(sourceFile) {
+  const role = sourceFile.role.replaceAll("_", "-");
+  return `legacy-${role}-${sha256(sourceFile.object_key).slice(0, 24)}`;
+}
+
+function issueImportRequest(editorialPackage, issue) {
+  const serializedDocument = editorialPackage.documents.get(issue.slug);
+  if (serializedDocument === undefined) {
+    throw new Error(`Missing normalized reader document for ${issue.slug}.`);
+  }
+  if (sha256(serializedDocument) !== issue.document_sha256) {
+    throw new Error(`Normalized reader checksum changed for ${issue.slug}.`);
+  }
+  const document = JSON.parse(serializedDocument);
+  if (document.article_slug !== issue.slug) {
+    throw new Error(`Normalized reader slug does not match ${issue.slug}.`);
+  }
+  return {
+    document,
+    assets: issue.source_files.map((sourceFile) => ({
+      id: stableAssetId(sourceFile),
+      article_slug: issue.slug,
+      kind: assetKind(sourceFile.role),
+      object_key: sourceFile.object_key,
+      content_type: sourceFile.content_type,
+      byte_size: sourceFile.byte_size,
+      sha256: sourceFile.sha256,
+      created_at: LEGACY_GENERATED_AT,
+    })),
+  };
+}
+
+export function buildLegacyEditorialImportRequests(editorialPackage) {
+  return editorialPackage.manifest.issues.map((issue) =>
+    issueImportRequest(editorialPackage, issue),
+  );
+}
+
+function requireNonEmpty(value, label) {
+  const normalized = typeof value === "string" ? value.trim() : "";
+  if (!normalized) throw new Error(`${label} is required.`);
+  return normalized;
+}
+
+function normalizeEndpoint(rawEndpoint) {
+  const endpoint = new URL(requireNonEmpty(rawEndpoint, "--endpoint"));
+  const local = endpoint.hostname === "localhost" || endpoint.hostname === "127.0.0.1";
+  if (
+    (endpoint.protocol !== "https:" && !(local && endpoint.protocol === "http:")) ||
+    endpoint.username ||
+    endpoint.password ||
+    endpoint.search ||
+    endpoint.hash ||
+    (endpoint.pathname !== "/" && endpoint.pathname !== "")
+  ) {
+    throw new Error(
+      "--endpoint must be an HTTPS origin (HTTP is allowed only for localhost).",
+    );
+  }
+  return endpoint.origin;
+}
+
+function normalizeBucket(rawBucket) {
+  const bucket = requireNonEmpty(rawBucket, "--bucket");
+  if (!/^[a-z0-9][a-z0-9._-]{1,220}[a-z0-9]$/u.test(bucket)) {
+    throw new Error("--bucket is not a valid GCS bucket name.");
+  }
+  return bucket;
+}
+
+function retryDelayMilliseconds(response, attempt) {
+  const retryAfter = response?.headers.get("retry-after");
+  if (retryAfter !== null && retryAfter !== undefined) {
+    const seconds = Number(retryAfter);
+    if (Number.isFinite(seconds) && seconds >= 0) {
+      return Math.min(5_000, Math.max(100, Math.round(seconds * 1_000)));
+    }
+  }
+  return Math.min(2_000, 200 * 2 ** (attempt - 1));
+}
+
+async function requestWithRetry(fetchImpl, url, init, label, options = {}) {
+  const accepted = new Set(options.acceptedStatuses ?? []);
+  const transientStatuses = options.transientStatuses ?? TRANSIENT_HTTP_STATUSES;
+  const sleep = options.sleep ?? ((milliseconds) =>
+    new Promise((resolvePromise) => setTimeout(resolvePromise, milliseconds)));
+  let lastNetworkError = false;
+  for (let attempt = 1; attempt <= MAX_UPLOAD_ATTEMPTS; attempt += 1) {
+    let response;
+    try {
+      response = await fetchImpl(url, init);
+      lastNetworkError = false;
+    } catch {
+      lastNetworkError = true;
+      if (attempt === MAX_UPLOAD_ATTEMPTS) break;
+      await sleep(retryDelayMilliseconds(null, attempt));
+      continue;
+    }
+    if (response.ok || accepted.has(response.status)) return response;
+    if (!transientStatuses.has(response.status) || attempt === MAX_UPLOAD_ATTEMPTS) {
+      throw new Error(`${label} failed with HTTP ${response.status}.`);
+    }
+    await response.arrayBuffer().catch(() => undefined);
+    await sleep(retryDelayMilliseconds(response, attempt));
+  }
+  throw new Error(
+    lastNetworkError
+      ? `${label} failed after ${MAX_UPLOAD_ATTEMPTS} network attempts.`
+      : `${label} failed after ${MAX_UPLOAD_ATTEMPTS} attempts.`,
+  );
+}
+
+function bearerHeaders(accessToken, extra = {}) {
+  return {
+    Authorization: `Bearer ${accessToken}`,
+    ...extra,
+  };
+}
+
+async function verifiedSourceBody(editorialPackage, sourceFile) {
+  const path = editorialPackage.sourceFilesByObjectKey?.get(sourceFile.object_key);
+  if (path === undefined) {
+    throw new Error(`Missing private source path for ${sourceFile.object_key}.`);
+  }
+  const body = await readFile(path);
+  if (body.byteLength !== sourceFile.byte_size || sha256(body) !== sourceFile.sha256) {
+    throw new Error(`Private source changed after packaging: ${sourceFile.relative_path}.`);
+  }
+  return body;
+}
+
+async function uploadAndVerifySourceFile(editorialPackage, sourceFile, options) {
+  const body = await verifiedSourceBody(editorialPackage, sourceFile);
+  const uploadUrl = new URL(
+    `https://storage.googleapis.com/upload/storage/v1/b/${encodeURIComponent(options.bucket)}/o`,
+  );
+  uploadUrl.searchParams.set("uploadType", "media");
+  uploadUrl.searchParams.set("name", sourceFile.object_key);
+  uploadUrl.searchParams.set("ifGenerationMatch", "0");
+  const uploadResponse = await requestWithRetry(
+    options.fetchImpl,
+    uploadUrl,
+    {
+      method: "POST",
+      headers: bearerHeaders(options.googleAccessToken, {
+        "Content-Type": sourceFile.content_type,
+        "Content-Length": String(body.byteLength),
+      }),
+      body,
+    },
+    `GCS upload for ${sourceFile.relative_path}`,
+    {
+      acceptedStatuses: [409, 412],
+      sleep: options.sleep,
+    },
+  );
+  await uploadResponse.arrayBuffer().catch(() => undefined);
+
+  const verifyUrl = new URL(
+    `https://storage.googleapis.com/storage/v1/b/${encodeURIComponent(options.bucket)}/o/${encodeURIComponent(sourceFile.object_key)}`,
+  );
+  verifyUrl.searchParams.set("alt", "media");
+  const verifyResponse = await requestWithRetry(
+    options.fetchImpl,
+    verifyUrl,
+    { headers: bearerHeaders(options.googleAccessToken) },
+    `GCS integrity check for ${sourceFile.relative_path}`,
+    { sleep: options.sleep },
+  );
+  const storedBody = Buffer.from(await verifyResponse.arrayBuffer());
+  if (storedBody.byteLength !== sourceFile.byte_size || sha256(storedBody) !== sourceFile.sha256) {
+    throw new Error(`GCS integrity check failed for ${sourceFile.relative_path}.`);
+  }
+}
+
+function sessionCookie(response) {
+  const setCookies = response.headers.getSetCookie?.() ?? [];
+  const rawCookie = setCookies[0] ?? response.headers.get("set-cookie");
+  const cookie = rawCookie?.split(";", 1)[0]?.trim();
+  if (!cookie || !cookie.includes("=")) {
+    throw new Error("Site login did not return a session cookie.");
+  }
+  return cookie;
+}
+
+async function loginToSite(options) {
+  const loginResponse = await requestWithRetry(
+    options.fetchImpl,
+    `${options.endpoint}/api/v1/auth/login`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Origin: options.endpoint,
+      },
+      body: JSON.stringify({ access_phrase: options.accessPhrase }),
+    },
+    "Site login",
+    {
+      transientStatuses: new Set([408, 425, 500, 502, 503, 504]),
+      sleep: options.sleep,
+    },
+  );
+  return sessionCookie(loginResponse);
+}
+
+async function importIssue(request, cookie, options) {
+  const response = await requestWithRetry(
+    options.fetchImpl,
+    `${options.endpoint}/api/v1/editorial/imports`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Cookie: cookie,
+        Origin: options.endpoint,
+      },
+      body: JSON.stringify(request),
+    },
+    `Site import for ${request.document.article_slug}`,
+    { sleep: options.sleep },
+  );
+  const body = await response.json().catch(() => null);
+  const expectedDocumentSha256 = sha256(JSON.stringify(request.document));
+  const returnedAssets = new Map(
+    Array.isArray(body?.assets) ? body.assets.map((asset) => [asset.id, asset]) : [],
+  );
+  const assetsMatch = request.assets.every((asset) => {
+    const returned = returnedAssets.get(asset.id);
+    return (
+      returned?.object_key === asset.object_key &&
+      returned?.byte_size === asset.byte_size &&
+      returned?.sha256 === asset.sha256
+    );
+  });
+  if (
+    body?.schema_version !== "editorial-import.v1" ||
+    body?.article?.slug !== request.document.article_slug ||
+    body?.article?.status !== "ready" ||
+    body?.document_sha256 !== expectedDocumentSha256 ||
+    returnedAssets.size !== request.assets.length ||
+    !assetsMatch
+  ) {
+    throw new Error(`Site import returned an invalid receipt for ${request.document.article_slug}.`);
+  }
+  return body;
+}
+
+export async function uploadLegacyEditorialPackage(editorialPackage, rawOptions) {
+  const options = {
+    endpoint: normalizeEndpoint(rawOptions.endpoint),
+    bucket: normalizeBucket(rawOptions.bucket),
+    googleAccessToken: requireNonEmpty(rawOptions.googleAccessToken, "GOOGLE_ACCESS_TOKEN"),
+    accessPhrase: requireNonEmpty(rawOptions.accessPhrase, "IELTS_ACCESS_PHRASE"),
+    fetchImpl: rawOptions.fetchImpl ?? globalThis.fetch,
+    sleep: rawOptions.sleep,
+  };
+  if (typeof options.fetchImpl !== "function") throw new Error("Fetch is unavailable.");
+
+  const sourceFiles = editorialPackage.manifest.issues.flatMap((issue) => issue.source_files);
+  for (const sourceFile of sourceFiles) {
+    await uploadAndVerifySourceFile(editorialPackage, sourceFile, options);
+  }
+  const cookie = await loginToSite(options);
+  const requests = buildLegacyEditorialImportRequests(editorialPackage);
+  const receipts = [];
+  for (const request of requests) receipts.push(await importIssue(request, cookie, options));
+  return {
+    uploaded_files: sourceFiles.length,
+    imported_issues: receipts.length,
+    receipts,
   };
 }
 
@@ -397,15 +697,60 @@ function argumentValue(arguments_, name) {
   return value;
 }
 
+function validateArguments(arguments_) {
+  const valueArguments = new Set(["--source", "--output", "--endpoint", "--bucket"]);
+  const booleanArguments = new Set(["--upload"]);
+  for (let index = 0; index < arguments_.length; index += 1) {
+    const argument = arguments_[index];
+    if (booleanArguments.has(argument)) continue;
+    if (!valueArguments.has(argument)) throw new Error(`Unknown argument: ${argument}.`);
+    const value = arguments_[index + 1];
+    if (value === undefined || value.startsWith("--")) {
+      throw new Error(`${argument} requires a value.`);
+    }
+    index += 1;
+  }
+}
+
+function environmentSecret(name) {
+  const value = process.env[name]?.trim();
+  if (!value) throw new Error(`${name} must be set for --upload.`);
+  return value;
+}
+
 async function main() {
   const arguments_ = process.argv.slice(2);
+  validateArguments(arguments_);
   const source = argumentValue(arguments_, "--source") ?? DEFAULT_SOURCE_ROOT;
   const output = argumentValue(arguments_, "--output");
+  const shouldUpload = arguments_.includes("--upload");
+  const endpoint = argumentValue(arguments_, "--endpoint");
+  const bucket = argumentValue(arguments_, "--bucket");
+  if (!shouldUpload && (endpoint !== null || bucket !== null)) {
+    throw new Error("--endpoint and --bucket require --upload.");
+  }
+  if (shouldUpload && (endpoint === null || bucket === null)) {
+    throw new Error("--upload requires --endpoint and --bucket.");
+  }
   const editorialPackage = await buildLegacyEditorialPackage(source);
   if (output !== null) await writePackage(output, editorialPackage);
   console.log(JSON.stringify(editorialPackage.manifest.inventory));
   if (output !== null) console.log(`Private import package written to ${resolve(output)}.`);
-  else console.log("Dry run only; pass --output to write a private import package.");
+  if (shouldUpload) {
+    const result = await uploadLegacyEditorialPackage(editorialPackage, {
+      endpoint,
+      bucket,
+      googleAccessToken: environmentSecret("GOOGLE_ACCESS_TOKEN"),
+      accessPhrase: environmentSecret("IELTS_ACCESS_PHRASE"),
+    });
+    console.log(
+      `Verified ${result.uploaded_files} private source files and imported ${result.imported_issues} issues.`,
+    );
+  } else if (output === null) {
+    console.log("Dry run only; pass --output to write a private import package.");
+  } else {
+    console.log("Package only; pass --upload with --endpoint and --bucket to import it.");
+  }
 }
 
 const invoked = process.argv[1] === undefined ? null : resolve(process.argv[1]);

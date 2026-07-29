@@ -1,13 +1,22 @@
+import { createHash } from "node:crypto";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { buildLegacyEditorialPackage } from "../../scripts/import-legacy-editorial.mjs";
-import { EditorialReaderDocumentSchema } from "../../src/shared/editorial";
+import {
+  buildLegacyEditorialImportRequests,
+  buildLegacyEditorialPackage,
+  uploadLegacyEditorialPackage,
+} from "../../scripts/import-legacy-editorial.mjs";
+import {
+  EditorialImportRequestSchema,
+  EditorialReaderDocumentSchema,
+} from "../../src/shared/editorial";
 
 const roots: string[] = [];
+const LEGACY_GENERATED_AT_FOR_TEST = "2026-07-29T00:00:00.000Z";
 
 function issueHtml(title: string, count = 5): string {
   const entries = Array.from({ length: count }, (_value, index) => `
@@ -78,6 +87,9 @@ describe("legacy editorial import package", () => {
     });
     expect(first.manifest).toEqual(second.manifest);
     expect(first.documents.size).toBe(3);
+    expect(first.sourceFilesByObjectKey).toBeInstanceOf(Map);
+    expect(first.sourceFilesByObjectKey.size).toBe(27);
+    expect(JSON.stringify(first)).not.toContain("sourceFilesByObjectKey");
     expect(JSON.stringify(first.manifest)).not.toContain(root);
     expect(first.manifest.issues.every((issue) =>
       issue.source_files.every((file) => file.object_key.startsWith(`editorial/primary/${issue.slug}/`)),
@@ -87,6 +99,144 @@ describe("legacy editorial import package", () => {
       expect(parsed.schema_version).toBe("editorial-reader.v1");
       expect(parsed.sections.flatMap((section) => section.entries)).toHaveLength(5);
     }
+
+    const requests = buildLegacyEditorialImportRequests(first);
+    expect(requests).toHaveLength(3);
+    expect(requests.flatMap((request) => request.assets)).toHaveLength(27);
+    for (const request of requests) {
+      const parsed = EditorialImportRequestSchema.parse(request);
+      expect(JSON.stringify(parsed.document)).toBe(JSON.stringify(request.document));
+    }
+    expect(
+      requests.flatMap((request) => request.assets).every((asset) =>
+        /^[A-Za-z0-9][A-Za-z0-9:._-]*$/u.test(asset.id)),
+    ).toBe(true);
+    expect(
+      requests
+        .flatMap((request) => request.assets)
+        .filter((asset) => asset.content_type === "text/html")
+        .every((asset) => asset.kind === "attachment"),
+    ).toBe(true);
+  });
+
+  it("uploads private source files with integrity checks and safely reruns", async () => {
+    const root = await fixtureRoot();
+    const editorialPackage = await buildLegacyEditorialPackage(root);
+    const stored = new Map<string, Uint8Array>();
+    const uploadAttempts = new Map<string, number>();
+    const imports: Array<Record<string, unknown>> = [];
+    let loginCount = 0;
+    let injectedTransientFailure = false;
+    const googleAccessToken = "test-google-access-token";
+    const accessPhrase = "test-site-access-phrase";
+
+    const fetchImpl = vi.fn(async (input: URL | RequestInfo, init?: RequestInit) => {
+      const url = new URL(String(input));
+      const headers = new Headers(init?.headers);
+      if (url.hostname === "storage.googleapis.com") {
+        expect(headers.get("authorization")).toBe(`Bearer ${googleAccessToken}`);
+        if (url.pathname.startsWith("/upload/storage/v1/")) {
+          const objectKey = url.searchParams.get("name") ?? "";
+          const body = init?.body;
+          if (!(body instanceof Uint8Array)) throw new Error("Expected binary upload body.");
+          uploadAttempts.set(objectKey, (uploadAttempts.get(objectKey) ?? 0) + 1);
+          if (!injectedTransientFailure) {
+            injectedTransientFailure = true;
+            return new Response("temporary", { status: 503 });
+          }
+          if (stored.has(objectKey)) return new Response(null, { status: 412 });
+          stored.set(objectKey, new Uint8Array(body));
+          return Response.json({ name: objectKey, size: String(body.byteLength) });
+        }
+        const encodedObjectKey = url.pathname.split("/o/")[1] ?? "";
+        const objectKey = decodeURIComponent(encodedObjectKey);
+        const body = stored.get(objectKey);
+        if (body === undefined) return new Response(null, { status: 404 });
+        return new Response(body);
+      }
+
+      expect(url.origin).toBe("https://ielts.example");
+      expect(headers.get("origin")).toBe("https://ielts.example");
+      if (url.pathname === "/api/v1/auth/login") {
+        loginCount += 1;
+        expect(JSON.parse(String(init?.body))).toEqual({ access_phrase: accessPhrase });
+        return new Response(null, {
+          status: 204,
+          headers: { "Set-Cookie": "__Host-ielts_session=private; Path=/; Secure" },
+        });
+      }
+      if (url.pathname === "/api/v1/editorial/imports") {
+        expect(headers.get("cookie")).toBe("__Host-ielts_session=private");
+        const request = JSON.parse(String(init?.body)) as {
+          document: { article_slug: string; title_en: string; title_zh: string; source: { url: string; publisher: string } };
+          assets: unknown[];
+        };
+        imports.push(request as unknown as Record<string, unknown>);
+        return Response.json({
+          schema_version: "editorial-import.v1",
+          article: {
+            slug: request.document.article_slug,
+            title_en: request.document.title_en,
+            title_zh: request.document.title_zh,
+            source_url: request.document.source.url,
+            source_name: request.document.source.publisher,
+            status: "ready",
+            generated_at: LEGACY_GENERATED_AT_FOR_TEST,
+            updated_at: LEGACY_GENERATED_AT_FOR_TEST,
+          },
+          assets: request.assets,
+          document_sha256: createHash("sha256")
+            .update(JSON.stringify(request.document))
+            .digest("hex"),
+          imported_at: LEGACY_GENERATED_AT_FOR_TEST,
+        });
+      }
+      return new Response(null, { status: 404 });
+    });
+
+    const options = {
+      endpoint: "https://ielts.example",
+      bucket: "private-editorial-test",
+      googleAccessToken,
+      accessPhrase,
+      fetchImpl,
+      sleep: async () => undefined,
+    };
+    const first = await uploadLegacyEditorialPackage(editorialPackage, options);
+    const second = await uploadLegacyEditorialPackage(editorialPackage, options);
+
+    expect(first).toMatchObject({ uploaded_files: 27, imported_issues: 3 });
+    expect(second).toMatchObject({ uploaded_files: 27, imported_issues: 3 });
+    expect(stored.size).toBe(27);
+    expect(loginCount).toBe(2);
+    expect(imports).toHaveLength(6);
+    expect([...uploadAttempts.values()].reduce((sum, count) => sum + count, 0)).toBe(55);
+    expect(fetchImpl.mock.calls.map(([url]) => String(url)).join("\n"))
+      .not.toContain(googleAccessToken)
+      .not.toContain(accessPhrase);
+  });
+
+  it("fails before cloud mutation when a packaged source file changes", async () => {
+    const root = await fixtureRoot();
+    const editorialPackage = await buildLegacyEditorialPackage(root);
+    const sourceFile = editorialPackage.manifest.issues[0]?.source_files[0];
+    if (sourceFile === undefined) throw new Error("Fixture did not produce a source file.");
+    const sourcePath = editorialPackage.sourceFilesByObjectKey.get(sourceFile.object_key);
+    if (sourcePath === undefined) throw new Error("Fixture source map is incomplete.");
+    await writeFile(sourcePath, "changed-after-package");
+    const fetchImpl = vi.fn();
+
+    await expect(
+      uploadLegacyEditorialPackage(editorialPackage, {
+        endpoint: "https://ielts.example",
+        bucket: "private-editorial-test",
+        googleAccessToken: "test-google-access-token",
+        accessPhrase: "test-site-access-phrase",
+        fetchImpl,
+        sleep: async () => undefined,
+      }),
+    ).rejects.toThrow(/Private source changed after packaging/u);
+    expect(fetchImpl).not.toHaveBeenCalled();
   });
 
   it("fails closed when a paired mobile page is missing", async () => {
