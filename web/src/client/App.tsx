@@ -1,50 +1,57 @@
 import { useEffect, useState } from "react";
 
 import {
-  getCurrentPath,
+  getCurrentRoute,
   navigate,
   subscribeToNavigation,
-  type AppPath,
+  type AppRoute,
 } from "./app/router";
 import { SessionProvider, useSession } from "./app/SessionProvider";
 import { AppShell } from "./components/AppShell";
 import { FoundationPage } from "./pages/FoundationPage";
 import { LibraryPage } from "./pages/LibraryPage";
 import { LoginPage } from "./pages/LoginPage";
+import { NotFoundPage } from "./pages/NotFoundPage";
 import { PracticePage } from "./pages/PracticePage";
 import { ProgressPage } from "./pages/ProgressPage";
+import { ReviewIndexPage } from "./pages/review/ReviewIndexPage";
 import { TodayPage } from "./pages/TodayPage";
 import { VocabularyPage } from "./pages/VocabularyPage";
 
-function useCurrentPath(): AppPath {
-  const [path, setPath] = useState<AppPath>(() => getCurrentPath());
+function useCurrentRoute(): AppRoute {
+  const [route, setRoute] = useState<AppRoute>(() => getCurrentRoute());
 
-  useEffect(() => subscribeToNavigation(setPath), []);
+  useEffect(() => subscribeToNavigation(setRoute), []);
 
-  return path;
+  return route;
 }
 
 function CurrentPage({
-  path,
+  route,
   onLogout,
   sessionError,
 }: {
-  path: AppPath;
+  route: AppRoute;
   onLogout: () => Promise<void>;
   sessionError: string | null;
 }) {
-  switch (path) {
-    case "/":
+  switch (route.id) {
+    case "today":
       return <TodayPage onOpenPractice={() => navigate("/practice")} />;
-    case "/practice":
+    case "practice-landing":
+    case "practice-content":
       return <PracticePage />;
-    case "/library":
-      return <LibraryPage />;
-    case "/progress":
-      return <ProgressPage />;
-    case "/vocabulary":
+    case "review-index":
+      return <ReviewIndexPage />;
+    case "review-vocabulary":
       return <VocabularyPage />;
-    case "/settings":
+    case "review-history":
+      return <ProgressPage />;
+    case "library-saved":
+    case "library-practice":
+    case "library-sources":
+      return <LibraryPage />;
+    case "settings":
       return (
         <FoundationPage
           kind="settings"
@@ -52,11 +59,13 @@ function CurrentPage({
           sessionError={sessionError}
         />
       );
+    case "not-found":
+      return <NotFoundPage />;
   }
 }
 
 function AuthenticatedApplication() {
-  const path = useCurrentPath();
+  const route = useCurrentRoute();
   const { error, logout } = useSession();
 
   useEffect(() => {
@@ -67,11 +76,11 @@ function AuthenticatedApplication() {
     }
     document.documentElement.scrollTop = 0;
     document.body.scrollTop = 0;
-  }, [path]);
+  }, [route.pathname]);
 
   return (
-    <AppShell currentPath={path}>
-      <CurrentPage path={path} onLogout={logout} sessionError={error} />
+    <AppShell currentRoute={route}>
+      <CurrentPage route={route} onLogout={logout} sessionError={error} />
     </AppShell>
   );
 }

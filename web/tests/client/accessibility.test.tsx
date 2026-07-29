@@ -184,4 +184,36 @@ describe("application structure", () => {
       screen.getByRole("button", { name: "重新尝试安全退出" }),
     ).toBeInTheDocument();
   });
+
+  it("keeps an unknown address visible and offers a clear return to Today", async () => {
+    window.history.replaceState(null, "", "/missing-study-page");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        if (String(input) === "/api/v1/auth/session") {
+          return jsonResponse(
+            JSON.stringify({
+              authenticated: true,
+              expires_at: "2026-07-29T12:00:00.000Z",
+            }),
+          );
+        }
+        return jsonResponse(
+          JSON.stringify({ error: { code: "not_found", message: "Missing" } }),
+          404,
+        );
+      }),
+    );
+
+    render(<App />);
+
+    expect(
+      await screen.findByRole("heading", { name: "页面不存在" }),
+    ).toBeInTheDocument();
+    expect(window.location.pathname).toBe("/missing-study-page");
+    expect(screen.getByRole("link", { name: "返回今日" })).toHaveAttribute(
+      "href",
+      "/",
+    );
+  });
 });

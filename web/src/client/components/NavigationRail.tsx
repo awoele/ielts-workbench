@@ -1,24 +1,23 @@
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 
 import {
-  APP_ROUTES,
+  PRIMARY_NAV_ROUTES,
   navigate,
-  type AppPath,
   type AppRoute,
+  type PrimaryNavRoute,
 } from "../app/router";
 
-export type NavigationHandler = (path: AppPath) => void;
+export type NavigationHandler = (to: string) => void;
 
 export interface NavigationRailProps {
-  currentPath: AppPath;
+  currentRoute: AppRoute;
   onNavigate?: NavigationHandler;
 }
 
 interface NavigationLinkProps {
-  className?: string;
-  currentPath: AppPath;
+  currentRoute: AppRoute;
   onNavigate?: NavigationHandler;
-  route: AppRoute;
+  route: PrimaryNavRoute;
 }
 
 function isUnmodifiedPrimaryClick(event: MouseEvent<HTMLAnchorElement>): boolean {
@@ -31,9 +30,8 @@ function isUnmodifiedPrimaryClick(event: MouseEvent<HTMLAnchorElement>): boolean
   );
 }
 
-export function NavigationLink({
-  className,
-  currentPath,
+function NavigationLink({
+  currentRoute,
   onNavigate,
   route,
 }: NavigationLinkProps) {
@@ -48,8 +46,10 @@ export function NavigationLink({
 
   return (
     <a
-      aria-current={currentPath === route.path ? "page" : undefined}
-      className={className}
+      aria-current={
+        currentRoute.primaryPath === route.path ? "page" : undefined
+      }
+      className="site-navigation__link"
       href={route.path}
       onClick={handleClick}
     >
@@ -59,7 +59,7 @@ export function NavigationLink({
 }
 
 export function NavigationRail({
-  currentPath,
+  currentRoute,
   onNavigate,
 }: NavigationRailProps) {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -67,7 +67,7 @@ export function NavigationRail({
 
   useEffect(() => {
     setMenuOpen(false);
-  }, [currentPath]);
+  }, [currentRoute.pathname]);
 
   useEffect(() => {
     if (!menuOpen) {
@@ -87,9 +87,20 @@ export function NavigationRail({
     };
   }, [menuOpen]);
 
-  const handleNavigate: NavigationHandler = (path) => {
+  const handleNavigate: NavigationHandler = (to) => {
     setMenuOpen(false);
-    (onNavigate ?? navigate)(path);
+    (onNavigate ?? navigate)(to);
+  };
+
+  const handleSettingsClick = (
+    event: MouseEvent<HTMLAnchorElement>,
+  ): void => {
+    if (event.defaultPrevented || !isUnmodifiedPrimaryClick(event)) {
+      return;
+    }
+
+    event.preventDefault();
+    handleNavigate("/settings");
   };
 
   return (
@@ -106,11 +117,10 @@ export function NavigationRail({
           data-open={menuOpen ? "true" : "false"}
         >
           <ul className="site-navigation__list" id="primary-navigation-list">
-            {APP_ROUTES.map((route) => (
+            {PRIMARY_NAV_ROUTES.map((route) => (
               <li key={route.path}>
                 <NavigationLink
-                  className="site-navigation__link"
-                  currentPath={currentPath}
+                  currentRoute={currentRoute}
                   onNavigate={handleNavigate}
                   route={route}
                 />
@@ -119,17 +129,27 @@ export function NavigationRail({
           </ul>
         </nav>
 
-        <button
-          ref={menuButtonRef}
-          className="site-masthead__menu"
-          type="button"
-          aria-expanded={menuOpen}
-          aria-controls="primary-navigation-list"
-          aria-label={menuOpen ? "关闭导航" : "打开导航"}
-          onClick={() => setMenuOpen((current) => !current)}
-        >
-          {menuOpen ? "关闭" : "菜单"}
-        </button>
+        <div className="site-masthead__secondary">
+          <a
+            aria-current={currentRoute.id === "settings" ? "page" : undefined}
+            className="site-masthead__settings"
+            href="/settings"
+            onClick={handleSettingsClick}
+          >
+            设置
+          </a>
+          <button
+            ref={menuButtonRef}
+            className="site-masthead__menu"
+            type="button"
+            aria-expanded={menuOpen}
+            aria-controls="primary-navigation-list"
+            aria-label={menuOpen ? "关闭导航" : "打开导航"}
+            onClick={() => setMenuOpen((current) => !current)}
+          >
+            {menuOpen ? "关闭" : "菜单"}
+          </button>
+        </div>
       </div>
     </header>
   );

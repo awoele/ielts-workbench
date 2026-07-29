@@ -3,10 +3,11 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
-  APP_ROUTES,
-  getCurrentPath,
+  PRIMARY_NAV_ROUTES,
+  getCurrentRoute,
   navigate,
-  resolveAppPath,
+  practicePath,
+  resolveAppRoute,
   subscribeToNavigation,
 } from "../../src/client/app/router";
 import { AppShell } from "../../src/client/components/AppShell";
@@ -23,39 +24,76 @@ beforeEach(() => {
 });
 
 describe("client router", () => {
-  it("recognizes the client routes and sends unknown routes to Library", () => {
-    expect(APP_ROUTES.map((route) => route.path)).toEqual([
-      "/",
-      "/practice",
-      "/library",
-      "/progress",
-      "/vocabulary",
-      "/settings",
+  it("recognizes the learning-loop routes, dynamic descendants, and legacy redirects", () => {
+    expect(PRIMARY_NAV_ROUTES.map(({ path, label }) => [path, label])).toEqual([
+      ["/", "今日"],
+      ["/practice", "练习"],
+      ["/review", "复盘"],
+      ["/library", "资料库"],
     ]);
 
-    for (const route of APP_ROUTES) {
-      expect(resolveAppPath(route.path)).toBe(route.path);
-    }
-
-    expect(resolveAppPath("/not-a-client-route")).toBe("/library");
-    expect(resolveAppPath("/library/")).toBe("/library");
+    expect(resolveAppRoute("/practice/direct%3Aset-1").route).toMatchObject({
+      id: "practice-content",
+      primaryPath: "/practice",
+      params: { contentId: "direct:set-1" },
+    });
+    expect(resolveAppRoute("/library/practice?skill=reading").route).toMatchObject({
+      id: "library-practice",
+      primaryPath: "/library",
+    });
+    expect(resolveAppRoute("/review/history").route.primaryPath).toBe(
+      "/review",
+    );
+    expect(resolveAppRoute("/not-a-client-route").route.id).toBe(
+      "not-found",
+    );
+    expect(resolveAppRoute("/library/").redirectTo).toBe("/library");
   });
 
-  it("uses pushState, publishes navigation, and canonicalizes an unknown URL", () => {
+  it("canonicalizes old links without dropping the selected item", () => {
+    expect(resolveAppRoute("/vocabulary").redirectTo).toBe(
+      "/review/vocabulary",
+    );
+    expect(resolveAppRoute("/progress").redirectTo).toBe("/review/history");
+    expect(
+      resolveAppRoute(
+        "/practice?item=direct%3Aoriginal-reading-pocket-wetlands-v1",
+      ).redirectTo,
+    ).toBe("/practice/direct%3Aoriginal-reading-pocket-wetlands-v1");
+    expect(practicePath("website:mentor-roman-tunnels")).toBe(
+      "/practice/website%3Amentor-roman-tunnels",
+    );
+  });
+
+  it("uses pushState, publishes a route, and canonicalizes legacy URLs", () => {
     const pushState = vi.spyOn(window.history, "pushState");
     const listener = vi.fn();
     const unsubscribe = subscribeToNavigation(listener);
 
-    navigate("/progress");
+    navigate("/library/practice?skill=reading");
 
-    expect(pushState).toHaveBeenCalledWith(null, "", "/progress");
-    expect(window.location.pathname).toBe("/progress");
-    expect(listener).toHaveBeenLastCalledWith("/progress");
+    expect(pushState).toHaveBeenCalledWith(
+      null,
+      "",
+      "/library/practice?skill=reading",
+    );
+    expect(window.location.pathname).toBe("/library/practice");
+    expect(window.location.search).toBe("?skill=reading");
+    expect(listener).toHaveBeenLastCalledWith(
+      expect.objectContaining({ id: "library-practice" }),
+    );
 
-    window.history.replaceState(null, "", "/lost");
-    expect(getCurrentPath()).toBe("/library");
-    expect(window.location.pathname).toBe("/library");
+    window.history.replaceState(null, "", "/progress");
+    expect(getCurrentRoute().id).toBe("review-history");
+    expect(window.location.pathname).toBe("/review/history");
     unsubscribe();
+  });
+
+  it("renders not found without silently rewriting an unknown URL", () => {
+    window.history.replaceState(null, "", "/lost-page");
+
+    expect(getCurrentRoute().id).toBe("not-found");
+    expect(window.location.pathname).toBe("/lost-page");
   });
 
   it("reacts to browser popstate without creating another history entry", () => {
@@ -66,7 +104,9 @@ describe("client router", () => {
 
     window.dispatchEvent(new PopStateEvent("popstate"));
 
-    expect(listener).toHaveBeenCalledWith("/settings");
+    expect(listener).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "settings" }),
+    );
     expect(pushState).not.toHaveBeenCalled();
     unsubscribe();
   });
@@ -75,7 +115,7 @@ describe("client router", () => {
 describe("application navigation", () => {
   it("renders one responsive primary navigation with every destination", () => {
     render(
-      <AppShell currentPath="/library">
+      <AppShell currentRoute={resolveAppRoute("/library").route}>
         <h1>Library index</h1>
       </AppShell>,
     );
@@ -83,7 +123,7 @@ describe("application navigation", () => {
     const navigation = screen.getByRole("navigation", {
       name: "主导航",
     });
-    const expectedDestinations = APP_ROUTES.map((route) => route.path);
+    const expectedDestinations = PRIMARY_NAV_ROUTES.map((route) => route.path);
     const links = within(navigation).getAllByRole("link");
 
     expect(links.map((link) => link.getAttribute("href"))).toEqual(
@@ -95,6 +135,10 @@ describe("application navigation", () => {
       ),
     ).toBe("page");
 
+    expect(
+      screen.getByRole("link", { name: "设置" }).getAttribute("href"),
+    ).toBe("/settings");
+
     const main = screen.getByRole("main");
     expect(main.id).toBe("main-content");
     expect(main.textContent).toContain("Library index");
@@ -104,21 +148,26 @@ describe("application navigation", () => {
     const user = userEvent.setup();
     const onNavigate = vi.fn();
     render(
-      <NavigationRail currentPath="/" onNavigate={onNavigate} />,
+      <NavigationRail
+        currentRoute={resolveAppRoute("/").route}
+        onNavigate={onNavigate}
+      />,
     );
-    const progressLink = screen.getByRole("link", { name: "记录" });
+    const reviewLink = screen.getByRole("link", { name: "复盘" });
 
-    progressLink.focus();
+    reviewLink.focus();
     await user.keyboard("{Enter}");
 
-    expect(document.activeElement).toBe(progressLink);
-    expect(progressLink.getAttribute("href")).toBe("/progress");
-    expect(onNavigate).toHaveBeenCalledWith("/progress");
+    expect(document.activeElement).toBe(reviewLink);
+    expect(reviewLink.getAttribute("href")).toBe("/review");
+    expect(onNavigate).toHaveBeenCalledWith("/review");
   });
 
-  it("marks only the current destination in standalone navigation", () => {
+  it("marks a primary destination for each descendant and keeps settings secondary", () => {
     const { rerender } = render(
-      <NavigationRail currentPath="/vocabulary" />,
+      <NavigationRail
+        currentRoute={resolveAppRoute("/review/vocabulary").route}
+      />,
     );
 
     expect(
@@ -126,9 +175,11 @@ describe("application navigation", () => {
         .getAllByRole("link")
         .filter((link) => link.getAttribute("aria-current") === "page")
         .map((link) => link.textContent),
-    ).toEqual(["词汇"]);
+    ).toEqual(["复盘"]);
 
-    rerender(<NavigationRail currentPath="/settings" />);
+    rerender(
+      <NavigationRail currentRoute={resolveAppRoute("/settings").route} />,
+    );
     expect(
       screen
         .getAllByRole("link")
@@ -139,7 +190,7 @@ describe("application navigation", () => {
 
   it("opens and closes the compact navigation with clear Chinese controls", async () => {
     const user = userEvent.setup();
-    render(<NavigationRail currentPath="/" />);
+    render(<NavigationRail currentRoute={resolveAppRoute("/").route} />);
 
     const toggle = screen.getByRole("button", { name: "打开导航" });
     const navigation = screen.getByRole("navigation", { name: "主导航" });

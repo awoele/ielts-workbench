@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import type { AppPath } from "../app/router";
+import type { AppRoute } from "../app/router";
 import {
   NavigationRail,
   type NavigationHandler,
@@ -8,13 +8,13 @@ import {
 
 export interface AppShellProps {
   children: ReactNode;
-  currentPath: AppPath;
+  currentRoute: AppRoute;
   onNavigate?: NavigationHandler;
 }
 
 export function AppShell({
   children,
-  currentPath,
+  currentRoute,
   onNavigate,
 }: AppShellProps) {
   return (
@@ -22,7 +22,7 @@ export function AppShell({
       <a className="skip-link" href="#main-content">
         跳到主要内容
       </a>
-      <NavigationRail currentPath={currentPath} onNavigate={onNavigate} />
+      <NavigationRail currentRoute={currentRoute} onNavigate={onNavigate} />
       <main className="document-stage" id="main-content" tabIndex={-1}>
         {children}
       </main>
