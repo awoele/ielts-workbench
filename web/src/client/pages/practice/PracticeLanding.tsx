@@ -1,4 +1,10 @@
+import { useMemo } from "react";
+
 import { practicePath } from "../../app/router";
+import { findPracticeItem } from "../../practice/question-index";
+import { usePracticeInventory } from "../../practice/usePracticeInventory";
+import { createQueueStore } from "../../study-loop/queue-store";
+import { createStudySessionStore } from "../../study-loop/session-store";
 
 export interface PracticeLandingProps {
   readonly unavailableContent?: boolean;
@@ -30,6 +36,27 @@ const skillEntries = [
 export function PracticeLanding({
   unavailableContent = false,
 }: PracticeLandingProps) {
+  const inventory = usePracticeInventory();
+  const local = useMemo(() => {
+    if (typeof window === "undefined") {
+      return { session: null, queuedContentId: null };
+    }
+    try {
+      return {
+        session:
+          createStudySessionStore(window.localStorage).listActive()[0] ?? null,
+        queuedContentId:
+          createQueueStore(window.localStorage).list()[0]?.contentId ?? null,
+      };
+    } catch {
+      return { session: null, queuedContentId: null };
+    }
+  }, []);
+  const queuedPractice =
+    local.queuedContentId === null
+      ? null
+      : findPracticeItem(inventory.items, local.queuedContentId);
+
   return (
     <div className="page page--practice practice-landing">
       <header className="practice-landing__header">
@@ -48,6 +75,28 @@ export function PracticeLanding({
         </a>
       ) : (
         <>
+          {local.session || local.queuedContentId ? (
+            <section className="practice-landing__next" aria-label="继续学习">
+              {local.session ? (
+                <a
+                  href={practicePath(local.session.content.contentId)}
+                  aria-label={`继续：${local.session.content.title}`}
+                >
+                  <strong>{local.session.content.title}</strong>
+                  <span>继续</span>
+                </a>
+              ) : null}
+              {local.queuedContentId ? (
+                <a
+                  href={practicePath(local.queuedContentId)}
+                  aria-label={`开始稍后练：${queuedPractice?.title ?? "稍后练习"}`}
+                >
+                  <strong>{queuedPractice?.title ?? "稍后练习"}</strong>
+                  <span>稍后练</span>
+                </a>
+              ) : null}
+            </section>
+          ) : null}
           <nav className="practice-landing__skills" aria-label="按科目选择练习">
             {skillEntries.map((entry) => (
               <a

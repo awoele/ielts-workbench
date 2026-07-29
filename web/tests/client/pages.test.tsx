@@ -12,12 +12,16 @@ import { LibraryPage } from "../../src/client/pages/LibraryPage";
 import { FoundationPage } from "../../src/client/pages/FoundationPage";
 import { LibraryPracticePage } from "../../src/client/pages/library/LibraryPracticePage";
 import { LibrarySourcesPage } from "../../src/client/pages/library/LibrarySourcesPage";
+import { TodayPage } from "../../src/client/pages/TodayPage";
+import { PracticeLanding } from "../../src/client/pages/practice/PracticeLanding";
 import { practicePath } from "../../src/client/app/router";
 import {
   FAVORITE_STORAGE_KEY,
   loadFavoriteIds,
 } from "../../src/client/practice/favorites";
 import { STUDY_RESOURCES } from "../../src/client/practice/resource-directory";
+import { createQueueStore } from "../../src/client/study-loop/queue-store";
+import { createStudySessionStore } from "../../src/client/study-loop/session-store";
 
 const catalog = JSON.parse(
   readFileSync(resolve(process.cwd(), "content/catalog.v1.json"), "utf8"),
@@ -235,5 +239,80 @@ describe("settings", () => {
       expect(link).toHaveAttribute("target", "_blank");
       expect(link).toHaveAttribute("rel", "noopener noreferrer");
     }
+  });
+});
+
+describe("local learning loop entry points", () => {
+  it("renders the active local Session before cloud coach progress settles", async () => {
+    const contentId = "direct:resume-reading";
+    createStudySessionStore(
+      window.localStorage,
+      () => "2026-07-29T08:00:00.000Z",
+    ).start({
+      contentId,
+      kind: "exercise",
+      title: "Resume reading",
+      href: practicePath(contentId),
+    });
+    createQueueStore(
+      window.localStorage,
+      () => "2026-07-29T08:01:00.000Z",
+    ).enqueue("direct:reading-drill-one");
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = new URL(String(input), "https://ielts.example");
+        if (url.pathname === "/api/v1/progress") {
+          return new Promise<Response>(() => {});
+        }
+        if (url.pathname === "/api/v1/practice/sets") {
+          return practiceResponse();
+        }
+        if (url.pathname === "/api/v1/catalog") {
+          return catalogResponse();
+        }
+        return new Response(null, { status: 404 });
+      }),
+    );
+    const onOpenPractice = vi.fn();
+    const user = userEvent.setup();
+
+    render(<TodayPage onOpenPractice={onOpenPractice} />);
+
+    expect(
+      screen.getByRole("heading", { name: "Resume reading" }),
+    ).toBeInTheDocument();
+    const resume = screen.getByRole("button", { name: "继续" });
+    expect(resume).toHaveAttribute("href", practicePath(contentId));
+    await user.click(resume);
+    expect(onOpenPractice).toHaveBeenCalledWith(contentId);
+  });
+
+  it("shows the newest Session and first Queue item on Practice landing", async () => {
+    const sessionContentId = "direct:resume-reading";
+    createStudySessionStore(
+      window.localStorage,
+      () => "2026-07-29T08:00:00.000Z",
+    ).start({
+      contentId: sessionContentId,
+      kind: "exercise",
+      title: "Resume reading",
+      href: practicePath(sessionContentId),
+    });
+    createQueueStore(
+      window.localStorage,
+      () => "2026-07-29T08:01:00.000Z",
+    ).enqueue("direct:reading-drill-one");
+
+    render(<PracticeLanding />);
+
+    expect(screen.getByRole("link", { name: "继续：Resume reading" })).toHaveAttribute(
+      "href",
+      practicePath(sessionContentId),
+    );
+    expect(
+      await screen.findByRole("link", { name: "开始稍后练：Reading drill one" }),
+    ).toHaveAttribute("href", practicePath("direct:reading-drill-one"));
   });
 });

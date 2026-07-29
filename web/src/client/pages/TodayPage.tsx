@@ -1,120 +1,104 @@
-import { SourceBadge } from "../components/SourceBadge";
-import { formatDuration, skillLabels } from "../catalog/format";
+import type { MouseEvent } from "react";
+
 import {
-  type DirectPracticeIndexItem,
-  type PracticeIndexItem,
-} from "../practice/question-index";
-import { usePracticeInventory } from "../practice/usePracticeInventory";
+  navigate,
+  resolveAppRoute,
+} from "../app/router";
+import type { TodayTask } from "../study-loop/model";
+import {
+  chooseTodayPractice,
+  useTodayPlan,
+} from "../study-loop/useTodayPlan";
+
+export { PREFERRED_TODAY_SET_ID } from "../study-loop/today-planner";
+export { chooseTodayPractice };
 
 export interface TodayPageProps {
   readonly onOpenPractice: (contentId: string) => void;
 }
 
-export const PREFERRED_TODAY_SET_ID =
-  "original-reading-pocket-wetlands-v1";
-
-export function chooseTodayPractice(
-  items: readonly PracticeIndexItem[],
-): DirectPracticeIndexItem | null {
-  const directItems = items.filter(
-    (item): item is DirectPracticeIndexItem => item.kind === "direct",
-  );
-
-  return (
-    directItems.find(
-      (item) => item.set.set_id === PREFERRED_TODAY_SET_ID,
-    ) ??
-    directItems[0] ??
-    null
-  );
-}
-
 export function TodayPage({ onOpenPractice }: TodayPageProps) {
-  const inventory = usePracticeInventory();
-  const recommendation = chooseTodayPractice(inventory.items);
+  const plan = useTodayPlan();
+  const [primary, ...secondary] = plan.tasks;
+
+  const openTask = (
+    event: MouseEvent<HTMLAnchorElement>,
+    task: TodayTask,
+  ): void => {
+    if (
+      event.button !== 0 ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey
+    ) {
+      return;
+    }
+
+    event.preventDefault();
+    const route = resolveAppRoute(task.href).route;
+    if (route.id === "practice-content" && route.params.contentId) {
+      onOpenPractice(route.params.contentId);
+      return;
+    }
+    navigate(task.href);
+  };
 
   return (
     <div className="page page--today">
-      {inventory.status === "loading" ? (
-        <section className="today-state" aria-label="正在加载今日练习">
+      {primary ? (
+        <section
+          className="today-recommendation"
+          aria-labelledby="today-recommendation-title"
+        >
+          <p className="today-recommendation__label">今日</p>
+          <h1 id="today-recommendation-title">{primary.title}</h1>
+          <a
+            className="button button--primary today-recommendation__action"
+            href={primary.href}
+            role="button"
+            onClick={(event) => openTask(event, primary)}
+          >
+            {primary.actionLabel}
+          </a>
+
+          {secondary.length > 0 ? (
+            <ol className="today-recommendation__secondary" aria-label="接下来">
+              {secondary.map((task) => (
+                <li key={task.id}>
+                  <span>{task.title}</span>
+                  <a href={task.href} onClick={(event) => openTask(event, task)}>
+                    {task.actionLabel}
+                  </a>
+                </li>
+              ))}
+            </ol>
+          ) : null}
+        </section>
+      ) : null}
+
+      {!primary &&
+      (plan.cloudState === "loading" || plan.inventoryStatus === "loading") ? (
+        <section className="today-state" aria-label="正在准备今日任务">
           <div className="skeleton skeleton--title" />
           <div className="skeleton skeleton--line" />
         </section>
       ) : null}
 
-      {inventory.status === "error" ? (
+      {!primary &&
+      plan.cloudState !== "loading" &&
+      plan.inventoryStatus !== "loading" ? (
         <section className="async-state" role="status">
-          <p className="status-signal">今日练习暂时无法加载</p>
+          <p className="status-signal">今日任务暂时无法载入</p>
           <button
             className="button button--quiet"
             type="button"
-            onClick={inventory.retry}
+            onClick={plan.retry}
           >
             重新加载
           </button>
         </section>
       ) : null}
-
-      {inventory.status !== "loading" && inventory.status !== "error" ? (
-        <TodayRecommendation
-          item={recommendation}
-          onOpenPractice={onOpenPractice}
-          onRetry={inventory.retry}
-        />
-      ) : null}
     </div>
-  );
-}
-
-function TodayRecommendation({
-  item,
-  onOpenPractice,
-  onRetry,
-}: {
-  item: DirectPracticeIndexItem | null;
-  onOpenPractice: (contentId: string) => void;
-  onRetry: () => void;
-}) {
-  if (item === null) {
-    return (
-      <section className="async-state" role="status">
-        <p className="status-signal">今天没有可用练习</p>
-        <button className="button button--quiet" type="button" onClick={onRetry}>
-          重新加载
-        </button>
-      </section>
-    );
-  }
-
-  const { set } = item;
-
-  return (
-    <section
-      className="today-recommendation"
-      aria-labelledby="today-recommendation-title"
-    >
-      <p className="today-recommendation__label">今日练习</p>
-      <h1 id="today-recommendation-title">{set.title}</h1>
-
-      <div className="today-recommendation__meta" aria-label="练习信息">
-        <SourceBadge sourceClass={set.source_class} />
-        <span>{skillLabels[set.skill]}</span>
-        <span>{formatDuration(set.duration_seconds)}</span>
-        <span>{set.question_count} 题</span>
-        <span>自动核对</span>
-      </div>
-
-      <p className="today-recommendation__note">
-        提交后核对答案并留下错题记录。
-      </p>
-
-      <button
-        className="button button--primary today-recommendation__action"
-        type="button"
-        onClick={() => onOpenPractice(item.id)}
-      >
-        开始
-      </button>
-    </section>
   );
 }

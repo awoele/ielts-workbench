@@ -16,6 +16,7 @@ import {
   type PracticeIndexSkillFilter,
 } from "../practice/question-index";
 import type { PracticeInventoryStatus } from "../practice/usePracticeInventory";
+import { createQueueStore } from "../study-loop/queue-store";
 
 const PAGE_SIZE = 24;
 
@@ -64,6 +65,34 @@ export function LibraryPracticeBrowser({
   const [kind, setKind] = useState<PracticeIndexKindFilter>("all");
   const [page, setPage] = useState(1);
   const favorites = usePracticeFavorites();
+  const queueStore = useMemo(
+    () =>
+      typeof window === "undefined"
+        ? null
+        : createQueueStore(window.localStorage),
+    [],
+  );
+  const [queuedIds, setQueuedIds] = useState<ReadonlySet<string>>(() => {
+    try {
+      return new Set(queueStore?.list().map((item) => item.contentId) ?? []);
+    } catch {
+      return new Set();
+    }
+  });
+
+  const toggleQueued = (contentId: string): void => {
+    if (queueStore === null) return;
+    try {
+      if (queuedIds.has(contentId)) {
+        queueStore.remove(contentId);
+      } else {
+        queueStore.enqueue(contentId);
+      }
+      setQueuedIds(new Set(queueStore.list().map((item) => item.contentId)));
+    } catch {
+      // Preserve the last valid local state when storage is unavailable.
+    }
+  };
 
   useEffect(() => {
     setSkill(initialSkill);
@@ -178,7 +207,9 @@ export function LibraryPracticeBrowser({
                   <PracticeItem
                     item={item}
                     saved={favorites.isFavorite(item.id)}
+                    queued={queuedIds.has(item.id)}
                     onToggleSaved={() => favorites.toggleFavorite(item.id)}
+                    onToggleQueued={() => toggleQueued(item.id)}
                     key={item.id}
                   />
                 ))}
@@ -225,11 +256,15 @@ export function LibraryPracticeBrowser({
 function PracticeItem({
   item,
   saved,
+  queued,
   onToggleSaved,
+  onToggleQueued,
 }: {
   item: PracticeIndexItem;
   saved: boolean;
+  queued: boolean;
   onToggleSaved: () => void;
+  onToggleQueued: () => void;
 }) {
   return (
     <li data-kind={item.kind}>
@@ -257,15 +292,26 @@ function PracticeItem({
             开始学习
           </span>
         </a>
-        <button
-          className="practice-question-browser__favorite"
-          type="button"
-          aria-label={`${saved ? "取消保存" : "保存"}：${item.title}`}
-          aria-pressed={saved}
-          onClick={onToggleSaved}
-        >
-          {saved ? "已保存" : "保存"}
-        </button>
+        <div className="practice-question-browser__relations">
+          <button
+            className="practice-question-browser__favorite"
+            type="button"
+            aria-label={`${saved ? "取消保存" : "保存"}：${item.title}`}
+            aria-pressed={saved}
+            onClick={onToggleSaved}
+          >
+            {saved ? "已保存" : "保存"}
+          </button>{" "}
+          <button
+            className="practice-question-browser__favorite"
+            type="button"
+            aria-label={`${queued ? "已加入稍后练" : "稍后练"}：${item.title}`}
+            aria-pressed={queued}
+            onClick={onToggleQueued}
+          >
+            {queued ? "已加入稍后练" : "稍后练"}
+          </button>
+        </div>
       </article>
     </li>
   );
