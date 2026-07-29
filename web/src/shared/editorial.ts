@@ -345,6 +345,49 @@ export const EditorialAssetSchema = z.strictObject({
   created_at: TimestampSchema,
 });
 
+export const EditorialImportRequestSchema = z
+  .strictObject({
+    document: EditorialReaderDocumentSchema,
+    assets: z.array(EditorialAssetSchema).max(100).default([]),
+  })
+  .superRefine((request, context) => {
+    const assetIds = new Set<string>();
+    const objectKeys = new Set<string>();
+    for (const [index, asset] of request.assets.entries()) {
+      if (asset.article_slug !== request.document.article_slug) {
+        context.addIssue({
+          code: "custom",
+          path: ["assets", index, "article_slug"],
+          message: "Imported assets must belong to the reader article.",
+        });
+      }
+      if (assetIds.has(asset.id)) {
+        context.addIssue({
+          code: "custom",
+          path: ["assets", index, "id"],
+          message: "Imported asset ids must be unique.",
+        });
+      }
+      if (objectKeys.has(asset.object_key)) {
+        context.addIssue({
+          code: "custom",
+          path: ["assets", index, "object_key"],
+          message: "Imported asset object keys must be unique.",
+        });
+      }
+      assetIds.add(asset.id);
+      objectKeys.add(asset.object_key);
+    }
+  });
+
+export const EditorialImportResponseSchema = z.strictObject({
+  schema_version: z.literal("editorial-import.v1"),
+  article: EditorialArticleSummarySchema,
+  assets: z.array(EditorialAssetSchema).max(100),
+  document_sha256: z.string().regex(/^[a-f0-9]{64}$/u),
+  imported_at: TimestampSchema,
+});
+
 export const EditorialArticleListResponseSchema = z.strictObject({
   schema_version: z.literal("editorial-article-list.v1"),
   articles: z.array(EditorialArticleSummarySchema).max(100),
@@ -387,3 +430,9 @@ export type EditorialReaderDocument = z.infer<
   typeof EditorialReaderDocumentSchema
 >;
 export type EditorialAsset = z.infer<typeof EditorialAssetSchema>;
+export type EditorialImportRequest = z.infer<
+  typeof EditorialImportRequestSchema
+>;
+export type EditorialImportResponse = z.infer<
+  typeof EditorialImportResponseSchema
+>;

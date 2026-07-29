@@ -4,6 +4,7 @@ import {
   EditorialArticleSummarySchema,
   EditorialAssetSchema,
   EditorialGenerationJobSchema,
+  EditorialImportRequestSchema,
   EditorialReaderDocumentSchema,
   EditorialSearchRequestSchema,
   EditorialSearchResultSchema,
@@ -182,6 +183,34 @@ describe("editorial cloud contracts", () => {
                 source_excerpt: "x".repeat(601),
               },
             ],
+          },
+        ],
+      }).success,
+    ).toBe(false);
+
+    const importedAsset = {
+      id: "asset-import-01",
+      article_slug: document.article_slug,
+      kind: "pdf",
+      object_key: `editorial/primary/${document.article_slug}/source.pdf`,
+      content_type: "application/pdf",
+      byte_size: 2_048,
+      sha256: "b".repeat(64),
+      created_at: discoveredAt,
+    };
+    expect(
+      EditorialImportRequestSchema.safeParse({
+        document,
+        assets: [importedAsset],
+      }).success,
+    ).toBe(true);
+    expect(
+      EditorialImportRequestSchema.safeParse({
+        document,
+        assets: [
+          {
+            ...importedAsset,
+            article_slug: "another-article",
           },
         ],
       }).success,

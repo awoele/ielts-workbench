@@ -5,6 +5,7 @@ import type {
   EditorialArticleListResponseSchema,
   EditorialArticleResponseSchema,
   EditorialGenerationResponseSchema,
+  EditorialImportResponseSchema,
   EditorialReaderDocument,
   EditorialSearchResponse,
 } from "../../src/shared/editorial";
@@ -20,6 +21,7 @@ interface EditorialRoutesTestEnv {
 type EditorialGenerationResponse = typeof EditorialGenerationResponseSchema._output;
 type EditorialArticleListResponse = typeof EditorialArticleListResponseSchema._output;
 type EditorialArticleResponse = typeof EditorialArticleResponseSchema._output;
+type EditorialImportResponse = typeof EditorialImportResponseSchema._output;
 
 const testEnv = env as unknown as EditorialRoutesTestEnv;
 const ORIGIN = "http://localhost:5173";
@@ -313,6 +315,7 @@ describe("authenticated editorial routes", () => {
   it.each([
     ["POST", "/search", { query: "urban climate", page_size: 5 }],
     ["POST", "/generations", { result_id: "search-missing", baseline_band: 6.5 }],
+    ["POST", "/imports", { document: {}, assets: [] }],
     ["GET", "/generations/generation-missing", undefined],
     ["GET", "/articles", undefined],
     ["GET", "/articles/missing", undefined],
@@ -660,5 +663,136 @@ describe("search-first editorial lifecycle", () => {
       provider_interaction_id: null,
       completed_at: null,
     });
+  });
+});
+
+describe("authenticated legacy editorial import", () => {
+  function importBody(objectKey = "editorial/primary/cities-rediscover-shade/source.pdf") {
+    return {
+      document: generatedDocument(),
+      assets: [
+        {
+          id: "legacy-source-pdf",
+          article_slug: "cities-rediscover-shade",
+          kind: "pdf",
+          object_key: objectKey,
+          content_type: "application/pdf",
+          byte_size: 4_096,
+          sha256: "f".repeat(64),
+          created_at: "2026-07-29T08:00:00.000Z",
+        },
+      ],
+    };
+  }
+
+  it("writes normalized reader JSON and idempotently upserts uploaded asset metadata", async () => {
+    const fetchMock = providerFetch();
+    vi.stubGlobal("fetch", fetchMock);
+    const cookie = await login();
+
+    const first = await request("/imports", {
+      method: "POST",
+      cookie,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(importBody()),
+    });
+    const firstBody = await first.json<EditorialImportResponse>();
+    expect(first.status).toBe(200);
+    expect(firstBody).toMatchObject({
+      schema_version: "editorial-import.v1",
+      article: { slug: "cities-rediscover-shade", status: "ready" },
+      assets: [
+        {
+          id: "legacy-source-pdf",
+          object_key: "editorial/primary/cities-rediscover-shade/source.pdf",
+        },
+      ],
+    });
+    expect(firstBody.document_sha256).toMatch(/^[a-f0-9]{64}$/u);
+
+    const retry = await request("/imports", {
+      method: "POST",
+      cookie,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(importBody()),
+    });
+    expect(retry.status).toBe(200);
+    const counts = await testEnv.DB.prepare(
+      `SELECT
+         (SELECT COUNT(*) FROM editorial_articles WHERE owner_id = 'primary') AS articles,
+         (SELECT COUNT(*) FROM editorial_documents WHERE owner_id = 'primary') AS documents,
+         (SELECT COUNT(*) FROM editorial_assets WHERE owner_id = 'primary') AS assets`,
+    ).first<{ articles: number; documents: number; assets: number }>();
+    expect(counts).toEqual({ articles: 1, documents: 1, assets: 1 });
+
+    const reader = await request("/articles/cities-rediscover-shade", {
+      cookie,
+      origin: null,
+    });
+    expect(reader.status).toBe(200);
+    expect((await reader.json<EditorialArticleResponse>()).document).toMatchObject({
+      article_slug: "cities-rediscover-shade",
+      source: { url: SOURCE_URL },
+    });
+    const providerUrls = fetchMock.mock.calls.map(([url]) => String(url));
+    expect(providerUrls.some((url) => url.includes("source.pdf"))).toBe(false);
+  });
+
+  it("rejects cross-owner asset paths before touching private storage", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const cookie = await login();
+    const response = await request("/imports", {
+      method: "POST",
+      cookie,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(
+        importBody(
+          "editorial/secondary/cities-rediscover-shade/source.pdf",
+        ),
+      ),
+    });
+    expect(response.status).toBe(400);
+    expect((await response.json<ErrorResponse>()).error.code).toBe(
+      "invalid_editorial_import_assets",
+    );
+    expect(fetchMock).not.toHaveBeenCalled();
+    const count = await testEnv.DB.prepare(
+      "SELECT COUNT(*) AS count FROM editorial_articles",
+    ).first<{ count: number }>();
+    expect(count?.count).toBe(0);
+  });
+
+  it("bounds import bodies and enforces its authenticated rate limit", async () => {
+    const cookie = await login();
+    const oversized = await request("/imports", {
+      method: "POST",
+      cookie,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ padding: "x".repeat(513 * 1024) }),
+    });
+    expect(oversized.status).toBe(413);
+
+    const row = await testEnv.DB.prepare(
+      "SELECT token_hash FROM sessions LIMIT 1",
+    ).first<{ token_hash: string }>();
+    await testEnv.DB.prepare(
+      `INSERT OR REPLACE INTO authenticated_rate_limits (
+         subject_hash, scope, window_started_at, request_count
+       ) VALUES (?, 'editorial_import', ?, 10)`,
+    )
+      .bind(row?.token_hash, new Date().toISOString())
+      .run();
+    const limited = await request("/imports", {
+      method: "POST",
+      cookie,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(importBody()),
+    });
+    expect(limited.status).toBe(429);
+    expect(limited.headers.get("retry-after")).toMatch(/^\d+$/u);
+    expect((await limited.json<ErrorResponse>()).error.code).toBe(
+      "editorial_import_rate_limited",
+    );
   });
 });

@@ -5,6 +5,8 @@ import {
   EditorialArticleResponseSchema,
   EditorialGenerationRequestSchema,
   EditorialGenerationResponseSchema,
+  EditorialImportRequestSchema,
+  EditorialImportResponseSchema,
   EditorialReaderDocumentSchema,
   EditorialSearchRequestSchema,
 } from "../../shared/editorial";
@@ -40,10 +42,12 @@ import {
 } from "../storage/gcs";
 
 const EDITORIAL_BODY_LIMIT_BYTES = 8 * 1024;
+const EDITORIAL_IMPORT_BODY_LIMIT_BYTES = 512 * 1024;
 const EDITORIAL_SEARCH_RATE_LIMIT_PER_MINUTE = 12;
 const EDITORIAL_GENERATE_RATE_LIMIT_PER_MINUTE = 4;
 const EDITORIAL_POLL_RATE_LIMIT_PER_MINUTE = 30;
 const EDITORIAL_DELETE_RATE_LIMIT_PER_MINUTE = 20;
+const EDITORIAL_IMPORT_RATE_LIMIT_PER_MINUTE = 10;
 const GENERATION_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9:._-]{0,179}$/u;
 const ARTICLE_SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
 
@@ -468,6 +472,109 @@ editorialRoutes.get("/articles", async (context) => {
   const body = EditorialArticleListResponseSchema.parse({
     schema_version: "editorial-article-list.v1",
     articles,
+  });
+  return context.json(body, 200, { "Cache-Control": "no-store" });
+});
+
+editorialRoutes.post("/imports", async (context) => {
+  const session = await requireSession(context, "mutation");
+  const limited = await consumeRateLimit(
+    context,
+    session.tokenHash,
+    "editorial_import",
+    EDITORIAL_IMPORT_RATE_LIMIT_PER_MINUTE,
+    "editorial_import_rate_limited",
+    "Too many editorial imports. Try again shortly.",
+  );
+  if (limited !== null) return limited;
+
+  const parsed = EditorialImportRequestSchema.safeParse(
+    await readBoundedJson(
+      context.req.raw,
+      EDITORIAL_IMPORT_BODY_LIMIT_BYTES,
+    ),
+  );
+  if (!parsed.success) {
+    throw new ApiError(
+      400,
+      "invalid_editorial_import_request",
+      "Editorial import request is invalid.",
+    );
+  }
+
+  const repository = new EditorialRepository(context.env.DB);
+  const requestedSlug = parsed.data.document.article_slug;
+  const resolvedSlug = await repository.resolveArticleSlug(
+    session.accountId,
+    requestedSlug,
+    parsed.data.document.source.canonical_url,
+  );
+  if (resolvedSlug !== requestedSlug) {
+    throw new ApiError(
+      409,
+      "editorial_import_slug_conflict",
+      "Editorial import conflicts with an existing source slug.",
+    );
+  }
+  const ownedPrefix = `editorial/${session.accountId}/${resolvedSlug}/`;
+  const documentObjectKey = editorialObjectKey(
+    session.accountId,
+    resolvedSlug,
+  );
+  if (
+    parsed.data.assets.some(
+      (asset) =>
+        !asset.object_key.startsWith(ownedPrefix) ||
+        asset.object_key === documentObjectKey,
+    )
+  ) {
+    throw new ApiError(
+      400,
+      "invalid_editorial_import_assets",
+      "Imported assets must stay inside the owned editorial article.",
+    );
+  }
+
+  const importedAt = new Date();
+  let documentObject;
+  try {
+    documentObject = await putPrivateObject(context.env, {
+      objectKey: documentObjectKey,
+      contentType: "application/json",
+      body: JSON.stringify(parsed.data.document),
+    });
+  } catch (error) {
+    if (error instanceof GcsStorageError) throw providerApiError(error);
+    throw error;
+  }
+
+  let record;
+  try {
+    record = await repository.importReadyArticle(
+      session.accountId,
+      {
+        document: parsed.data.document,
+        documentObject,
+        assets: parsed.data.assets,
+      },
+      importedAt,
+    );
+  } catch (error) {
+    if (error instanceof TypeError) {
+      throw new ApiError(
+        400,
+        "invalid_editorial_import_request",
+        "Editorial import request is invalid.",
+      );
+    }
+    throw error;
+  }
+  const body = EditorialImportResponseSchema.parse({
+    schema_version: "editorial-import.v1",
+    article: record.article,
+    assets: record.assets,
+    document_sha256: documentObject.sha256,
+    imported_at: importedAt.toISOString(),
   });
   return context.json(body, 200, { "Cache-Control": "no-store" });
 });

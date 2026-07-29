@@ -414,3 +414,97 @@ describe("EditorialRepository article reads and deletion", () => {
     ).resolves.toBeNull();
   });
 });
+
+describe("EditorialRepository legacy imports", () => {
+  it("idempotently upserts one ready private article and keeps owner scope", async () => {
+    const repository = new EditorialRepository(testEnv.DB);
+    const document = readerDocument("legacy-city-shade");
+    const input = {
+      document,
+      documentObject: {
+        objectKey: "editorial/primary/legacy-city-shade/reader.v1.json",
+        contentType: "application/json",
+        byteSize: 1_024,
+        sha256: "c".repeat(64),
+      },
+      assets: [
+        {
+          id: "legacy-asset-01",
+          article_slug: "legacy-city-shade",
+          kind: "pdf" as const,
+          object_key: "editorial/primary/legacy-city-shade/source.pdf",
+          content_type: "application/pdf",
+          byte_size: 4_096,
+          sha256: "d".repeat(64),
+          created_at: "2026-07-29T08:00:00.000Z",
+        },
+      ],
+    };
+
+    const first = await repository.importReadyArticle(
+      owner,
+      input,
+      new Date("2026-07-29T10:00:00.000Z"),
+    );
+    const retry = await repository.importReadyArticle(
+      owner,
+      input,
+      new Date("2026-07-29T10:01:00.000Z"),
+    );
+    expect(first.article.slug).toBe("legacy-city-shade");
+    expect(retry).toMatchObject({
+      article: { slug: "legacy-city-shade", status: "ready" },
+      document: {
+        objectKey: "editorial/primary/legacy-city-shade/reader.v1.json",
+      },
+      assets: [
+        {
+          id: "legacy-asset-01",
+          object_key: "editorial/primary/legacy-city-shade/source.pdf",
+        },
+      ],
+    });
+    const counts = await testEnv.DB.prepare(
+      `SELECT
+         (SELECT COUNT(*) FROM editorial_articles WHERE owner_id = ?) AS articles,
+         (SELECT COUNT(*) FROM editorial_documents WHERE owner_id = ?) AS documents,
+         (SELECT COUNT(*) FROM editorial_assets WHERE owner_id = ?) AS assets`,
+    )
+      .bind(owner, owner, owner)
+      .first<{ articles: number; documents: number; assets: number }>();
+    expect(counts).toEqual({ articles: 1, documents: 1, assets: 1 });
+    await expect(repository.listArticles(otherOwner)).resolves.toEqual([]);
+    await expect(
+      repository.getArticle(otherOwner, "legacy-city-shade"),
+    ).resolves.toBeNull();
+  });
+
+  it("rejects asset metadata outside the owned article prefix", async () => {
+    const repository = new EditorialRepository(testEnv.DB);
+    const document = readerDocument("legacy-city-shade");
+    await expect(
+      repository.importReadyArticle(owner, {
+        document,
+        documentObject: {
+          objectKey: "editorial/primary/legacy-city-shade/reader.v1.json",
+          contentType: "application/json",
+          byteSize: 1_024,
+          sha256: "c".repeat(64),
+        },
+        assets: [
+          {
+            id: "legacy-asset-escape",
+            article_slug: "legacy-city-shade",
+            kind: "image",
+            object_key: "editorial/secondary/legacy-city-shade/hero.webp",
+            content_type: "image/webp",
+            byte_size: 512,
+            sha256: "e".repeat(64),
+            created_at: "2026-07-29T08:00:00.000Z",
+          },
+        ],
+      }),
+    ).rejects.toThrow("outside the owned article");
+    await expect(repository.listArticles(owner)).resolves.toEqual([]);
+  });
+});

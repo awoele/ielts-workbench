@@ -2,6 +2,7 @@ import {
   EditorialArticleSummarySchema,
   EditorialAssetSchema,
   EditorialGenerationJobSchema,
+  EditorialImportRequestSchema,
   EditorialReaderDocumentSchema,
   EditorialSearchResultSchema,
   type EditorialArticleSummary,
@@ -117,6 +118,12 @@ export interface EditorialDocumentWrite {
   readonly contentType: string;
   readonly byteSize: number;
   readonly sha256: string;
+}
+
+export interface EditorialReadyImportInput {
+  readonly document: EditorialReaderDocument;
+  readonly documentObject: EditorialDocumentWrite;
+  readonly assets: readonly EditorialAsset[];
 }
 
 export interface EditorialArticleRecord {
@@ -627,6 +634,158 @@ export class EditorialRepository {
       )
       .bind(ownerId, generationId, interactionId)
       .run();
+  }
+
+  async importReadyArticle(
+    ownerIdInput: string,
+    rawInput: EditorialReadyImportInput,
+    now: Date = new Date(),
+  ): Promise<EditorialArticleRecord> {
+    const ownerId = validateOwnerId(ownerIdInput);
+    const parsed = EditorialImportRequestSchema.parse({
+      document: rawInput.document,
+      assets: rawInput.assets,
+    });
+    const document = parsed.document;
+    const assets = parsed.assets;
+    const importedAt = validDate(now);
+    const slug = await this.resolveArticleSlug(
+      ownerId,
+      document.article_slug,
+      document.source.canonical_url,
+    );
+    if (slug !== document.article_slug) {
+      throw new TypeError("import article slug conflicts with an existing source");
+    }
+
+    const pointer = {
+      objectKey: rawInput.documentObject.objectKey.trim(),
+      contentType: rawInput.documentObject.contentType.trim().toLowerCase(),
+      byteSize: rawInput.documentObject.byteSize,
+      sha256: validateSha256(rawInput.documentObject.sha256),
+    };
+    const ownedPrefix = `editorial/${ownerId}/${slug}/`;
+    if (!pointer.objectKey.startsWith(ownedPrefix)) {
+      throw new TypeError("document object key is outside the owned article");
+    }
+    if (pointer.contentType !== "application/json") {
+      throw new TypeError("editorial reader documents must use application/json");
+    }
+    if (
+      !Number.isSafeInteger(pointer.byteSize) ||
+      pointer.byteSize < 0 ||
+      pointer.byteSize > 100 * 1024 * 1024
+    ) {
+      throw new TypeError("document byte size is invalid");
+    }
+    for (const asset of assets) {
+      if (!asset.object_key.startsWith(ownedPrefix)) {
+        throw new TypeError("asset object key is outside the owned article");
+      }
+      if (asset.object_key === pointer.objectKey) {
+        throw new TypeError("asset object key collides with the reader document");
+      }
+    }
+
+    const canonicalHash = await sha256Hex(document.source.canonical_url);
+    const documentId = `reader-${canonicalHash.slice(0, 32)}`;
+    await this.db.batch([
+      this.db
+        .prepare(
+          `INSERT INTO editorial_articles (
+             owner_id, slug, source_url, canonical_url_hash, source_title,
+             source_name, source_author, source_published_at, title_en,
+             title_zh, status, generated_at, created_at, updated_at
+           ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'ready', ?, ?, ?)
+           ON CONFLICT(owner_id, canonical_url_hash) DO UPDATE SET
+             source_url = excluded.source_url,
+             source_title = excluded.source_title,
+             source_name = excluded.source_name,
+             source_author = excluded.source_author,
+             source_published_at = excluded.source_published_at,
+             title_en = excluded.title_en,
+             title_zh = excluded.title_zh,
+             status = 'ready',
+             generated_at = excluded.generated_at,
+             updated_at = excluded.updated_at`,
+        )
+        .bind(
+          ownerId,
+          slug,
+          document.source.url,
+          canonicalHash,
+          document.source.title,
+          document.source.publisher,
+          document.source.author,
+          document.source.published_at,
+          document.title_en,
+          document.title_zh,
+          document.generated_at,
+          importedAt,
+          importedAt,
+        ),
+      this.db
+        .prepare(
+          `INSERT INTO editorial_documents (
+             owner_id, id, article_slug, schema_version, object_key,
+             content_type, byte_size, sha256, created_at, updated_at
+           ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+           ON CONFLICT(owner_id, id) DO UPDATE SET
+             article_slug = excluded.article_slug,
+             schema_version = excluded.schema_version,
+             object_key = excluded.object_key,
+             content_type = excluded.content_type,
+             byte_size = excluded.byte_size,
+             sha256 = excluded.sha256,
+             updated_at = excluded.updated_at`,
+        )
+        .bind(
+          ownerId,
+          documentId,
+          slug,
+          document.schema_version,
+          pointer.objectKey,
+          pointer.contentType,
+          pointer.byteSize,
+          pointer.sha256,
+          importedAt,
+          importedAt,
+        ),
+      ...assets.map((asset) =>
+        this.db
+          .prepare(
+            `INSERT INTO editorial_assets (
+               owner_id, id, article_slug, kind, object_key, content_type,
+               byte_size, sha256, created_at
+             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+             ON CONFLICT(owner_id, id) DO UPDATE SET
+               article_slug = excluded.article_slug,
+               kind = excluded.kind,
+               object_key = excluded.object_key,
+               content_type = excluded.content_type,
+               byte_size = excluded.byte_size,
+               sha256 = excluded.sha256,
+               created_at = excluded.created_at`,
+          )
+          .bind(
+            ownerId,
+            asset.id,
+            slug,
+            asset.kind,
+            asset.object_key,
+            asset.content_type,
+            asset.byte_size,
+            asset.sha256,
+            asset.created_at,
+          ),
+      ),
+    ]);
+
+    const record = await this.getArticle(ownerId, slug);
+    if (record === null || record.document === null) {
+      throw new Error("D1 did not return the imported editorial article");
+    }
+    return record;
   }
 
   async listArticles(
