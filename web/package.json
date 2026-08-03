@@ -26,6 +26,9 @@
     "audit:dist": "node scripts/audit-dist.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/fraunces": "^5.3.0",
+    "@fontsource-variable/manrope": "^5.3.0",
+    "@fontsource/ibm-plex-mono": "^5.3.0",
     "hono": "4.12.31",
     "react": "19.2.8",
     "react-dom": "19.2.8",

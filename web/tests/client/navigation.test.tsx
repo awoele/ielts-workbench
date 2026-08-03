@@ -150,6 +150,11 @@ describe("application navigation", () => {
     const navigation = screen.getByRole("navigation", {
       name: "主导航",
     });
+    expect(
+      screen
+        .getByRole("link", { name: "IELTS workbench" })
+        .getAttribute("href"),
+    ).toBe("/");
     const expectedDestinations = PRIMARY_NAV_ROUTES.map((route) => route.path);
     const links = within(navigation).getAllByRole("link");
 

@@ -106,10 +106,24 @@ export function NavigationRail({
   return (
     <header className="navigation-rail site-masthead">
       <div className="site-masthead__primary">
-        <div className="site-brand">
+        <a
+          aria-label="IELTS workbench"
+          className="site-brand"
+          href="/"
+          onClick={(event) => {
+            if (
+              event.defaultPrevented ||
+              !isUnmodifiedPrimaryClick(event)
+            ) {
+              return;
+            }
+            event.preventDefault();
+            handleNavigate("/");
+          }}
+        >
           <span className="site-brand__mark">IELTS</span>
           <span className="site-brand__name">workbench</span>
-        </div>
+        </a>
 
         <nav
           aria-label="主导航"

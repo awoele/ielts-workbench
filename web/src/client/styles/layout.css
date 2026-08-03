@@ -6,11 +6,14 @@
 
 .navigation-rail,
 .site-masthead {
-  position: relative;
+  position: sticky;
+  inset-block-start: 0;
   z-index: 30;
   width: 100%;
   padding-inline: var(--page-gutter);
-  background: var(--surface);
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: 0 1px 0 rgba(21, 21, 21, 0.06);
+  backdrop-filter: blur(16px);
 }
 
 .site-masthead__primary {
@@ -18,9 +21,9 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  min-height: 64px;
+  min-height: 68px;
   margin-inline: auto;
-  border-bottom: var(--hairline) solid var(--ink);
+  border: 0;
 }
 
 .site-masthead__secondary {
@@ -39,6 +42,7 @@
   font-family: var(--font-brand);
   line-height: 1;
   white-space: nowrap;
+  text-decoration: none;
 }
 
 .site-brand__mark {
@@ -57,7 +61,10 @@
   display: none;
   grid-column: 1 / -1;
   padding-block: var(--space-2) var(--space-3);
-  border-top: var(--hairline) solid var(--ink);
+  border: 0;
+  border-radius: var(--radius-medium);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
 }
 
 .navigation-rail nav[data-open="true"] {
@@ -92,24 +99,25 @@
 
 .site-navigation__link::after,
 .site-masthead__settings::after {
-  position: absolute;
-  inset-inline: var(--space-2);
-  inset-block-end: 2px;
-  height: var(--hairline);
-  background: currentColor;
-  content: "";
-  opacity: 0;
+  display: none;
 }
 
 .site-navigation__link:is(:hover, [aria-current="page"])::after,
 .site-masthead__settings:is(:hover, [aria-current="page"])::after {
-  opacity: 1;
+  display: none;
+}
+
+.site-navigation__link[aria-current="page"],
+.site-masthead__settings[aria-current="page"] {
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-radius: var(--radius-small);
 }
 
 .site-masthead__settings {
   min-height: 48px;
   padding-inline: var(--space-3);
-  border-inline-start: var(--hairline) solid var(--line);
+  border-inline-start: 0;
   margin-inline-start: var(--space-1);
   font-size: 0.875rem;
 }
@@ -131,7 +139,7 @@
 
 .document-stage {
   min-width: 0;
-  padding: var(--space-5) var(--page-gutter) var(--space-7);
+  padding: clamp(24px, 4vw, 48px) var(--page-gutter) var(--space-8);
   overflow-x: clip;
 }
 
@@ -148,7 +156,7 @@
 
 .page-header {
   padding-block: var(--space-3) var(--space-6);
-  border-bottom: var(--hairline) solid var(--line);
+  border: 0;
 }
 
 .page-header__copy {
@@ -182,7 +190,7 @@
 }
 
 .page-section + .page-section {
-  border-top: var(--hairline) solid var(--line);
+  border: 0;
 }
 
 .page-section__header {
@@ -215,8 +223,10 @@
   width: 100%;
   min-width: 0;
   padding: var(--space-4);
-  border: var(--hairline) solid var(--ink);
+  border: 0;
+  border-radius: var(--radius-medium);
   background: var(--surface);
+  box-shadow: var(--shadow-sm);
 }
 
 .mobile-navigation {
@@ -224,14 +234,17 @@
 }
 
 .review-section-nav {
-  border-bottom: var(--hairline) solid var(--line);
+  border: 0;
+  border-radius: var(--radius-medium);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
 }
 
 .review-section-nav ul {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-4);
-  padding: 0;
+  padding: var(--space-1);
   margin: 0;
   list-style: none;
 }
@@ -245,15 +258,17 @@
   font-size: 0.9375rem;
   font-weight: 650;
   text-decoration: none;
+  border-radius: var(--radius-small);
+  padding-inline: var(--space-3);
 }
 
 .review-section-nav a[aria-current="page"]::after {
-  position: absolute;
-  inset-inline: 0;
-  inset-block-end: -1px;
-  height: 2px;
-  background: var(--ink);
-  content: "";
+  display: none;
+}
+
+.review-section-nav a[aria-current="page"] {
+  background: var(--accent-soft);
+  color: var(--accent);
 }
 
 .review-entry-list {
@@ -300,7 +315,7 @@
   .site-masthead__primary {
     grid-template-columns: auto minmax(0, 1fr) auto;
     gap: clamp(var(--space-5), 4vw, var(--space-8));
-    min-height: 76px;
+    min-height: 72px;
   }
 
   .navigation-rail nav,
@@ -310,6 +325,9 @@
     grid-column: 2;
     padding: 0;
     border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
   }
 
   .site-navigation__list,
@@ -329,20 +347,19 @@
   }
 
   .site-navigation__link {
-    min-height: 76px;
+    min-height: 44px;
     padding-inline: 0;
   }
 
   .site-masthead__settings {
-    min-height: 76px;
+    min-height: 44px;
     padding-inline: var(--space-3) 0;
     border-inline-start: 0;
     margin-inline-start: 0;
   }
 
   .site-navigation__link::after {
-    inset-inline: 0;
-    inset-block-end: -1px;
+    display: none;
   }
 
   .site-masthead__menu {
