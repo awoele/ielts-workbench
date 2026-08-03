@@ -83,7 +83,8 @@ describe("TodayPage", () => {
         name: "Pocket wetlands above the city",
       }),
     ).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "开始" }));
+    expect(document.querySelector("[data-today-hero]")).toBeInTheDocument();
+    await user.click(screen.getByRole("link", { name: "开始" }));
 
     expect(onOpenPractice).toHaveBeenCalledWith(
       `direct:${PREFERRED_TODAY_SET_ID}`,

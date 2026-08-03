@@ -67,6 +67,12 @@ describe("application structure", () => {
       "href",
       "#main-content",
     );
+    expect(
+      container.querySelector(
+        '.login-page__media[data-media-placeholder="true"]',
+      ),
+    ).not.toBeNull();
+    expect(container.querySelector("img")).toBeNull();
     expect(screen.queryByText("资料库")).not.toBeInTheDocument();
   });
 

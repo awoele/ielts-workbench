@@ -230,7 +230,7 @@ for (const viewport of [
 
     await openPrimary(page, "今日");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(set.title);
-    await page.getByRole("button", { name: "开始" }).click();
+    await page.getByRole("link", { name: "开始", exact: true }).click();
     await expect(page).toHaveURL(
       new RegExp(`/practice/${encodeURIComponent(`direct:${set.set_id}`)}$`, "u"),
     );
@@ -252,7 +252,7 @@ for (const viewport of [
 
     await openPrimary(page, "今日");
     await expect(page.getByRole("heading", { level: 1, name: "1 项到期复习" })).toBeVisible();
-    await page.getByRole("button", { name: "复习 1 项" }).click();
+    await page.getByRole("link", { name: "复习 1 项", exact: true }).click();
     await expect(page).toHaveURL(/\/review\?item=/u);
     await page.getByRole("link", { name: /urban heat/u }).click();
     await expect(page).toHaveURL(/\/review\/vocabulary$/u);

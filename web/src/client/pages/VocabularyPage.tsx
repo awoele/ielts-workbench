@@ -42,6 +42,17 @@ type LevelChoice =
   | "cet6"
   | "none";
 
+type VocabularyTab = "review" | "extract" | "manage";
+
+const VOCABULARY_TABS: ReadonlyArray<{
+  id: VocabularyTab;
+  label: string;
+}> = [
+  { id: "review", label: "复习" },
+  { id: "extract", label: "AI 摘录" },
+  { id: "manage", label: "管理" },
+];
+
 type VocabularyExtractor = (
   request: VocabularyExtractionRequest,
 ) => Promise<VocabularyExtractionResponse>;
@@ -237,6 +248,10 @@ export function VocabularyPage({
   const [workspace, setWorkspace] = useState<VocabularyWorkspace>(() =>
     store.load(),
   );
+  const [activeTab, setActiveTab] = useState<VocabularyTab>(() =>
+    workspace.cards.length > 0 ? "review" : "extract",
+  );
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const [levelChoice, setLevelChoice] = useState<LevelChoice>(() =>
     levelChoiceFromBaseline(workspace.baseline),
   );
@@ -261,13 +276,10 @@ export function VocabularyPage({
   const [reviewIndex, setReviewIndex] = useState(0);
   const [revealed, setRevealed] = useState(false);
   const [reviewStatus, setReviewStatus] = useState<string | null>(null);
-  const [managementOpen, setManagementOpen] = useState(
-    () => workspace.cards.length === 0,
-  );
-
   useEffect(() => {
     const next = store.load();
     setWorkspace(next);
+    setActiveTab(next.cards.length > 0 ? "review" : "extract");
     setLevelChoice(levelChoiceFromBaseline(next.baseline));
     setScore(scoreFromBaseline(next.baseline));
     setEditingBaseline(false);
@@ -427,6 +439,11 @@ export function VocabularyPage({
       const addedCount = next.cards.length - withMaterial.cards.length;
       setWorkspace(next);
       setMaterialStatus(`已保存 ${addedCount} 张新卡片`);
+      if (addedCount > 0) {
+        setReviewIndex(0);
+        setRevealed(false);
+        selectTab("review", true);
+      }
     } catch (error) {
       const savedWorkspace = store.load();
       setWorkspace(savedWorkspace);
@@ -494,7 +511,11 @@ export function VocabularyPage({
 
   function deleteCard(cardId: string): void {
     try {
-      setWorkspace(store.deleteCard(cardId));
+      const next = store.deleteCard(cardId);
+      setWorkspace(next);
+      if (next.cards.length === 0) {
+        selectTab("extract", true);
+      }
       setManualStatus("卡片已删除。");
     } catch (error) {
       setManualStatus(messageFrom(error, "卡片未能删除。"));
@@ -551,6 +572,37 @@ export function VocabularyPage({
     { new: 0, learning: 0, known: 0 },
   );
 
+  function selectTab(tab: VocabularyTab, focus = false): void {
+    setActiveTab(tab);
+    if (!focus) {
+      return;
+    }
+    const index = VOCABULARY_TABS.findIndex((candidate) => candidate.id === tab);
+    tabRefs.current[index]?.focus();
+  }
+
+  function handleTabKeyDown(
+    event: KeyboardEvent<HTMLButtonElement>,
+    index: number,
+  ): void {
+    let nextIndex: number | null = null;
+    if (event.key === "ArrowRight") {
+      nextIndex = (index + 1) % VOCABULARY_TABS.length;
+    } else if (event.key === "ArrowLeft") {
+      nextIndex = (index - 1 + VOCABULARY_TABS.length) % VOCABULARY_TABS.length;
+    } else if (event.key === "Home") {
+      nextIndex = 0;
+    } else if (event.key === "End") {
+      nextIndex = VOCABULARY_TABS.length - 1;
+    }
+
+    if (nextIndex === null) {
+      return;
+    }
+    event.preventDefault();
+    selectTab(VOCABULARY_TABS[nextIndex]!.id, true);
+  }
+
   return (
     <div className="page page--vocabulary">
       <header className="page-header vocabulary-opener">
@@ -561,6 +613,11 @@ export function VocabularyPage({
       </header>
 
       <ReviewSectionNav current="vocabulary" />
+
+      <div className="visually-hidden" aria-live="polite" aria-atomic="true">
+        <span>{materialStatus ?? ""}</span>
+        <span>{manualStatus ?? ""}</span>
+      </div>
 
       <div className="page-section vocabulary-flow">
         <section className="vocabulary-baseline-panel" aria-labelledby="vocabulary-level-title">
@@ -666,13 +723,46 @@ export function VocabularyPage({
           ) : null}
         </section>
 
-        <details
-          className="vocabulary-manual vocabulary-management"
-          open={managementOpen}
-          onToggle={(event) => setManagementOpen(event.currentTarget.open)}
+        <div
+          className="vocabulary-tabs"
+          role="tablist"
+          aria-label="词汇工作区"
         >
-          <summary>管理材料与卡片</summary>
-          <div className="vocabulary-management__body">
+          {VOCABULARY_TABS.map((tab, index) => {
+            const selected = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                ref={(element) => {
+                  tabRefs.current[index] = element;
+                }}
+                id={`vocabulary-${tab.id}-tab`}
+                type="button"
+                role="tab"
+                aria-selected={selected}
+                aria-controls={`vocabulary-${tab.id}-panel`}
+                tabIndex={selected ? 0 : -1}
+                onClick={() => selectTab(tab.id)}
+                onKeyDown={(event) => handleTabKeyDown(event, index)}
+              >
+                {tab.label}
+                {tab.id === "review" && workspace.cards.length > 0 ? (
+                  <span aria-label={`${reviewCards.length} 张到期卡片`}>
+                    {reviewCards.length}
+                  </span>
+                ) : null}
+              </button>
+            );
+          })}
+        </div>
+
+        <section
+          className="vocabulary-tab-panel"
+          id="vocabulary-extract-panel"
+          role="tabpanel"
+          aria-labelledby="vocabulary-extract-tab"
+          hidden={activeTab !== "extract"}
+        >
         <section className="vocabulary-step" aria-labelledby="vocabulary-material-title">
           <div className="vocabulary-step__heading">
             <h2 id="vocabulary-material-title">摘录</h2>
@@ -738,7 +828,7 @@ export function VocabularyPage({
                 </p>
               </div>
               {materialStatus !== null ? (
-                <p className="vocabulary-status" data-tone="success" role="status">
+                <p className="vocabulary-status" data-tone="success">
                   {materialStatus}
                 </p>
               ) : null}
@@ -774,7 +864,15 @@ export function VocabularyPage({
             ) : null}
           </div>
         </section>
+        </section>
 
+        <section
+          className="vocabulary-tab-panel"
+          id="vocabulary-manage-panel"
+          role="tabpanel"
+          aria-labelledby="vocabulary-manage-tab"
+          hidden={activeTab !== "manage"}
+        >
         <section className="vocabulary-step" aria-labelledby="vocabulary-cards-title">
           <div className="vocabulary-step__heading">
             <h2 id="vocabulary-cards-title">卡片</h2>
@@ -970,7 +1068,7 @@ export function VocabularyPage({
                   </button>
                 </div>
                 {manualStatus !== null ? (
-                  <p className="vocabulary-status" role="status">
+                  <p className="vocabulary-status">
                     {manualStatus}
                   </p>
                 ) : null}
@@ -978,9 +1076,15 @@ export function VocabularyPage({
             </details>
           </div>
         </section>
-          </div>
-        </details>
+        </section>
 
+        <section
+          className="vocabulary-tab-panel"
+          id="vocabulary-review-panel"
+          role="tabpanel"
+          aria-labelledby="vocabulary-review-tab"
+          hidden={activeTab !== "review"}
+        >
         {workspace.cards.length > 0 ? (
           <section className="vocabulary-step" aria-labelledby="vocabulary-review-title">
             <div className="vocabulary-step__heading">
@@ -1089,7 +1193,20 @@ export function VocabularyPage({
             )}
             </div>
           </section>
-        ) : null}
+        ) : (
+          <section className="vocabulary-step vocabulary-empty-state" aria-labelledby="vocabulary-review-title">
+            <h2 id="vocabulary-review-title">还没有复习卡片</h2>
+            <p>粘贴一篇英文材料，让 AI 摘录值得记住的词汇与表达。</p>
+            <button
+              className="button button--primary"
+              type="button"
+              onClick={() => selectTab("extract", true)}
+            >
+              去 AI 摘录
+            </button>
+          </section>
+        )}
+        </section>
       </div>
     </div>
   );

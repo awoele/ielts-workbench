@@ -4,6 +4,8 @@ import type {
   PracticeQuestion,
   PracticeSetDetail,
 } from "../../../shared/practice";
+import { EvidenceIndex } from "../../components/EvidenceIndex";
+import { MediaFrame } from "../../components/MediaFrame";
 
 export interface PracticeSessionProps {
   readonly practiceSet: PracticeSetDetail;
@@ -35,34 +37,49 @@ export function PracticeSession({
         <a href="#answer-sheet">去答题</a>
       </nav>
 
-      <header className="practice-paper-header">
-        <a
-          className="text-action"
-          aria-label="返回练习库"
-          href="/library/practice"
-          onClick={(event) => {
-            event.preventDefault();
-            onExit();
-          }}
-        >
-          ← 返回练习库
-        </a>
-        <h1>{practiceSet.title}</h1>
-        <p>{practiceSet.instructions}</p>
-        <dl>
-          <div>
-            <dt>时间</dt>
-            <dd>{Math.round(practiceSet.duration_seconds / 60)} 分钟</dd>
+      <header
+        className="practice-paper-header practice-paper-header--session surface-card"
+        data-practice-header
+      >
+        <div className="practice-paper-header__copy">
+          <div className="practice-paper-header__topline">
+            <a
+              className="text-action"
+              aria-label="返回练习库"
+              href="/library/practice"
+              onClick={(event) => {
+                event.preventDefault();
+                onExit();
+              }}
+            >
+              ← 返回练习库
+            </a>
+            <EvidenceIndex>{practiceSet.public_label}</EvidenceIndex>
           </div>
-          <div>
-            <dt>题数</dt>
-            <dd>{practiceSet.question_count}</dd>
+          <div
+            className="practice-paper-header__summary"
+            data-practice-summary
+          >
+            <div className="practice-paper-header__lead">
+              <h1>{practiceSet.title}</h1>
+              <p>{practiceSet.instructions}</p>
+            </div>
+            <dl aria-label="练习概览">
+              <div>
+                <dt>时间</dt>
+                <dd>{Math.round(practiceSet.duration_seconds / 60)} 分钟</dd>
+              </div>
+              <div>
+                <dt>题数</dt>
+                <dd>{practiceSet.question_count}</dd>
+              </div>
+              <div>
+                <dt>已答</dt>
+                <dd>{answeredCount}</dd>
+              </div>
+            </dl>
           </div>
-          <div>
-            <dt>已答</dt>
-            <dd>{answeredCount}</dd>
-          </div>
-        </dl>
+        </div>
       </header>
 
       {storageWarning !== null ? (
@@ -80,11 +97,17 @@ export function PracticeSession({
 
       <form className="practice-workspace" onSubmit={onSubmit}>
         <article
-          className="reading-passage"
+          className="reading-passage surface-card"
           id="reading-passage"
           aria-labelledby="passage-title"
+          data-practice-passage
         >
           <p className="eyebrow">Reading passage</p>
+          <MediaFrame
+            aspect="landscape"
+            className="reading-passage__media"
+            label="Practice visual"
+          />
           <h2 id="passage-title">{practiceSet.passage.title}</h2>
           {practiceSet.passage.sections.map((section) => (
             <section key={section.section_label}>
@@ -94,7 +117,12 @@ export function PracticeSession({
           ))}
         </article>
 
-        <aside className="question-sheet" id="answer-sheet" aria-label="答题区">
+        <aside
+          className="question-sheet surface-card"
+          id="answer-sheet"
+          aria-label="答题区"
+          data-answer-sheet
+        >
           <header>
             <p>ANSWER SHEET</p>
             <span>
@@ -138,16 +166,23 @@ function QuestionField({
   readonly value: string;
   readonly onChange: (value: string) => void;
 }) {
+  const answerLimitId = `${question.question_id}-answer-limit`;
+
   return (
     <fieldset className="question-field">
       <legend>
         <span>{question.number}</span>
         {question.prompt}
       </legend>
-      {question.answer_limit !== null ? <p>{question.answer_limit}</p> : null}
+      {question.answer_limit !== null ? (
+        <p id={answerLimitId}>{question.answer_limit}</p>
+      ) : null}
       {question.question_type === "gap_fill" ? (
         <input
           aria-label={`第 ${question.number} 题答案`}
+          aria-describedby={
+            question.answer_limit === null ? undefined : answerLimitId
+          }
           type="text"
           value={value}
           onChange={(event) => onChange(event.currentTarget.value)}
@@ -158,6 +193,9 @@ function QuestionField({
           {question.options.map((option) => (
             <label key={option.value}>
               <input
+                aria-describedby={
+                  question.answer_limit === null ? undefined : answerLimitId
+                }
                 type="radio"
                 name={question.question_id}
                 value={option.value}

@@ -226,6 +226,10 @@ describe("editorial library", () => {
       "/library/editorial/cities-growing-upward",
     );
     expect(
+      issueLink.querySelector("[data-media-placeholder='true']"),
+    ).toHaveClass("editorial-issue-media");
+    expect(issueLink.querySelector("img")).toBeNull();
+    expect(
       search.compareDocumentPosition(recent) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     expect(container.querySelector("[class*='poster']")).toBeNull();

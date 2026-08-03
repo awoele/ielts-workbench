@@ -281,6 +281,11 @@ describe("editorial reader", () => {
     expect(screen.getByText("Reading Toolkit")).toBeVisible();
     expect(screen.getByText("Article Map")).toBeVisible();
     expect(screen.getByText("Expression Bank")).toBeVisible();
+    const hero = container.querySelector(
+      ".editorial-reader__hero[data-media-placeholder='true']",
+    );
+    expect(hero).toBeInTheDocument();
+    expect(hero?.querySelector("img")).toBeNull();
 
     const columns = Array.from(
       container.querySelectorAll<HTMLElement>("[data-reader-column]"),

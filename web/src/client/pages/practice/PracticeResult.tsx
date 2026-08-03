@@ -5,6 +5,7 @@ import type {
   PracticeSubmissionResponse,
 } from "../../../shared/practice";
 import { attemptReviewPath } from "../../app/router";
+import { EvidenceIndex } from "../../components/EvidenceIndex";
 import {
   cardInputFromResult,
   mistakesFromSubmission,
@@ -101,14 +102,21 @@ export function PracticeResult({
 
   return (
     <div className="page page--practice practice-review">
-      <header className="practice-result" id="practice-result" tabIndex={-1}>
-        <p className="eyebrow">本次核对结果</p>
-        <h1>
-          {submission.correct_count} / {submission.question_count}
-        </h1>
-        <p>
-          {practiceSet.title} · 正确率 {submission.accuracy_percent}%
-        </p>
+      <header
+        className="practice-result surface-card"
+        id="practice-result"
+        tabIndex={-1}
+      >
+        <EvidenceIndex>本次核对结果</EvidenceIndex>
+        <div className="practice-result__summary">
+          <h1>
+            {submission.correct_count} / {submission.question_count}
+          </h1>
+          <div>
+            <h2>{practiceSet.title}</h2>
+            <p>正确率 {submission.accuracy_percent}%</p>
+          </div>
+        </div>
         {storageWarning !== null ? (
           <p className="field-error" role="alert">
             {storageWarning}
@@ -160,7 +168,7 @@ export function PracticeResult({
         </div>
 
         {captureOpen ? (
-          <form className="question-field" onSubmit={saveCapture}>
+          <form className="practice-result__capture" onSubmit={saveCapture}>
             <label>
               <span>摘录类型</span>
               <select
@@ -212,6 +220,7 @@ export function PracticeResult({
       <ol className="review-list">
         {submission.results.map((result) => (
           <li
+            className="surface-card"
             key={result.question_id}
             data-correct={result.is_correct ? "true" : "false"}
           >

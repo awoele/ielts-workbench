@@ -89,6 +89,25 @@ describe("public artifact privacy audit", () => {
     expect(result.stdout).toContain("Public artifact audit passed");
   });
 
+  it("accepts Vite-emitted WOFF2 fonts under the public asset directory", async () => {
+    const artifactRoot = await temporaryArtifactRoot();
+    const fontDirectory = join(artifactRoot, "client", "assets");
+    await mkdir(fontDirectory, { recursive: true });
+    await writeFile(
+      join(fontDirectory, "editorial-hash.woff2"),
+      Buffer.concat([
+        Buffer.from("wOF2", "ascii"),
+        Buffer.from(String.raw`C:\binary-noise-is-not-text`, "utf8"),
+      ]),
+    );
+
+    const result = runAudit(artifactRoot);
+
+    expect(result.error).toBeUndefined();
+    expect(result.status, result.stderr).toBe(0);
+    expect(result.stdout).toContain("Public artifact audit passed");
+  });
+
   it("accepts a safe extensionless artifact", async () => {
     const artifactRoot = await temporaryArtifactRoot();
     await writeFile(

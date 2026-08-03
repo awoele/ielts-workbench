@@ -17,6 +17,7 @@ import {
 } from "../practice/question-index";
 import type { PracticeInventoryStatus } from "../practice/usePracticeInventory";
 import { createQueueStore } from "../study-loop/queue-store";
+import { MediaFrame } from "./MediaFrame";
 
 const PAGE_SIZE = 24;
 
@@ -268,7 +269,11 @@ function PracticeItem({
 }) {
   return (
     <li data-kind={item.kind}>
-      <article className="practice-question-browser__card">
+      <article className="practice-question-browser__card media-card surface-card">
+        <MediaFrame
+          aspect="thumbnail"
+          label={item.skills.join(" / ") + " visual"}
+        />
         <a
           className="practice-question-browser__open"
           href={practicePath(item.id)}

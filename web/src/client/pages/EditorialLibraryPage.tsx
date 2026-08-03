@@ -12,6 +12,7 @@ import {
   useEditorialLibrary,
   type EditorialJobStorage,
 } from "../editorial/state";
+import { MediaFrame } from "../components/MediaFrame";
 import { createVocabularyWorkspaceStore } from "../vocabulary/workspace";
 import { LibrarySectionNav } from "./library/LibrarySectionNav";
 
@@ -78,8 +79,14 @@ export function EditorialLibraryPage({
   return (
     <div className="page page--library page--editorial-library">
       <header className="saved-page-header library-panel__header">
-        <h1>外刊</h1>
-        <p>{readyArticles.length} 篇</p>
+        <div>
+          <p className="editorial-library-kicker">EDITORIAL LIBRARY</p>
+          <h1>外刊</h1>
+        </div>
+        <p className="editorial-library-count">
+          <strong>{readyArticles.length}</strong>
+          <span>篇精读</span>
+        </p>
       </header>
       <LibrarySectionNav current="editorial" />
 
@@ -292,7 +299,12 @@ function SearchResultRow({
       aria-label={result.title}
       data-selected={selected ? "true" : "false"}
     >
-      <article>
+      <MediaFrame
+        aspect="hero"
+        className="editorial-result-media"
+        label="Editorial visual"
+      />
+      <article className="editorial-result-copy">
         <p className="editorial-source">{result.source}</p>
         <h3>{result.title}</h3>
         <p className="editorial-snippet">{result.snippet}</p>
@@ -382,10 +394,21 @@ function RecentIssues({
         <ol className="editorial-issue-list">
           {articles.map((article) => (
             <li key={article.slug}>
-              <a href={editorialArticlePath(article.slug)}>
-                <span className="editorial-source">{article.source_name}</span>
-                <strong>{article.title_en}</strong>
-                <span>{article.title_zh}</span>
+              <a
+                className="media-card editorial-issue-card"
+                href={editorialArticlePath(article.slug)}
+              >
+                <MediaFrame
+                  aspect="hero"
+                  className="editorial-issue-media"
+                  label="Editorial visual"
+                />
+                <span className="editorial-issue-copy">
+                  <span className="editorial-source">{article.source_name}</span>
+                  <strong>{article.title_en}</strong>
+                  <span>{article.title_zh}</span>
+                  <span className="editorial-issue-action">开始精读 →</span>
+                </span>
               </a>
             </li>
           ))}

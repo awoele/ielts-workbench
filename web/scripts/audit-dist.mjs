@@ -190,9 +190,12 @@ function binaryMagic(buffer) {
 
 function isApprovedWebFont(buffer, artifactPath) {
   const extension = extname(artifactPath).toLowerCase();
+  const isPublicFontPath =
+    artifactPath.startsWith("client/fonts/") ||
+    artifactPath.startsWith("client/assets/");
   if (
     (extension !== ".woff" && extension !== ".woff2") ||
-    !artifactPath.startsWith("client/fonts/")
+    !isPublicFontPath
   ) {
     return false;
   }

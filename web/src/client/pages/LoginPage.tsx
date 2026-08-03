@@ -1,6 +1,7 @@
 import { type FormEvent, useState } from "react";
 
 import { useSession } from "../app/SessionProvider";
+import { MediaFrame } from "../components/MediaFrame";
 
 export function LoginPage() {
   const { error, login, retry, status } = useSession();
@@ -36,7 +37,10 @@ export function LoginPage() {
         </header>
 
         <div className="login-page__document">
-          <section className="login-panel" aria-labelledby="login-title">
+          <section
+            className="login-panel surface-card"
+            aria-labelledby="login-title"
+          >
             <div className="login-panel__copy">
               <h1 id="login-title">进入学习台</h1>
             </div>
@@ -83,6 +87,11 @@ export function LoginPage() {
               ) : null}
             </div>
           </section>
+          <MediaFrame
+            aspect="portrait"
+            className="login-page__media"
+            label="Study visual"
+          />
         </div>
       </main>
     </>

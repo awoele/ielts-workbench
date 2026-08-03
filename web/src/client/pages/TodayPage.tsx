@@ -4,6 +4,8 @@ import {
   navigate,
   resolveAppRoute,
 } from "../app/router";
+import { EvidenceIndex } from "../components/EvidenceIndex";
+import { MediaFrame } from "../components/MediaFrame";
 import type { TodayTask } from "../study-loop/model";
 import {
   chooseTodayPractice,
@@ -45,30 +47,45 @@ export function TodayPage({ onOpenPractice }: TodayPageProps) {
   };
 
   return (
-    <div className="page page--today">
+    <div className="page page--today today-editorial">
       {primary ? (
         <section
-          className="today-recommendation"
+          className="today-editorial__feature surface-card"
           aria-labelledby="today-recommendation-title"
+          data-today-hero
         >
-          <p className="today-recommendation__label">今日</p>
-          <h1 id="today-recommendation-title">{primary.title}</h1>
-          <a
-            className="button button--primary today-recommendation__action"
-            href={primary.href}
-            role="button"
-            onClick={(event) => openTask(event, primary)}
-          >
-            {primary.actionLabel}
-          </a>
+          <div className="today-editorial__feature-copy">
+            <EvidenceIndex>今日重点</EvidenceIndex>
+            <h1 id="today-recommendation-title">{primary.title}</h1>
+            <p className="today-editorial__lead">
+              从最重要的一项开始，完成后直接进入核对与复盘。
+            </p>
+            <a
+              className="button button--primary today-editorial__action"
+              href={primary.href}
+              onClick={(event) => openTask(event, primary)}
+            >
+              {primary.actionLabel}
+            </a>
+          </div>
+
+          <MediaFrame
+            aspect="hero"
+            className="today-editorial__media"
+            label="Today visual"
+          />
 
           {secondary.length > 0 ? (
-            <ol className="today-recommendation__secondary" aria-label="接下来">
+            <ol className="today-editorial__secondary" aria-label="接下来">
               {secondary.map((task) => (
-                <li key={task.id}>
-                  <span>{task.title}</span>
-                  <a href={task.href} onClick={(event) => openTask(event, task)}>
-                    {task.actionLabel}
+                <li className="surface-card" key={task.id}>
+                  <span className="today-editorial__secondary-label">接下来</span>
+                  <strong>{task.title}</strong>
+                  <a
+                    href={task.href}
+                    onClick={(event) => openTask(event, task)}
+                  >
+                    {task.actionLabel} →
                   </a>
                 </li>
               ))}

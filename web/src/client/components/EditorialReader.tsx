@@ -4,6 +4,7 @@ import type {
 } from "../../shared/editorial";
 import { editorialAssetPath } from "../editorial/api";
 import type { EditorialExpression } from "../review/repository";
+import { MediaFrame } from "./MediaFrame";
 
 function publishedDate(value: string | null): string | null {
   if (value === null) return null;
@@ -65,7 +66,9 @@ export function EditorialReader({
     <article className="editorial-reader" aria-labelledby="editorial-reader-title">
       <header className="editorial-reader__masthead">
         <div className="editorial-reader__topline">
-          <a href="/library/editorial">← 返回外刊</a>
+          <a className="editorial-reader__back" href="/library/editorial">
+            ← 返回外刊
+          </a>
           <span>IELTS {document.baseline_band.toFixed(1)}</span>
         </div>
         <p className="editorial-reader__source-name">{document.source.publisher}</p>
@@ -74,12 +77,18 @@ export function EditorialReader({
         <p className="editorial-reader__dek" lang="zh-CN">
           {document.dek_zh}
         </p>
+        <MediaFrame
+          aspect="reader"
+          className="editorial-reader__hero"
+          label="Editorial visual"
+        />
         <div className="editorial-reader__source">
           <div>
             <p>{sourceMeta}</p>
             <p>{document.source.citation}</p>
           </div>
           <a
+            className="button button--quiet"
             href={document.source.url}
             target="_blank"
             rel="noopener noreferrer"
@@ -104,25 +113,6 @@ export function EditorialReader({
           ))}
         </ol>
       </nav>
-
-      <section className="editorial-toolkit" aria-labelledby="editorial-toolkit-title">
-        <header>
-          <p>STUDY NOTES</p>
-          <h2 id="editorial-toolkit-title">Reading Toolkit</h2>
-        </header>
-        <ol>
-          {document.toolkit.map((item, index) => (
-            <li key={item.id}>
-              <span>{String(index + 1).padStart(2, "0")}</span>
-              <div>
-                <p>{item.label_en}</p>
-                <h3 lang="zh-CN">{item.title_zh}</h3>
-                <p lang="zh-CN">{item.body_zh}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
-      </section>
 
       <div className="editorial-reader__sections">
         {document.sections.map((section, sectionIndex) => (
@@ -183,6 +173,25 @@ export function EditorialReader({
         ))}
       </div>
 
+      <section className="editorial-toolkit" aria-labelledby="editorial-toolkit-title">
+        <header>
+          <p>STUDY NOTES</p>
+          <h2 id="editorial-toolkit-title">Reading Toolkit</h2>
+        </header>
+        <ol>
+          {document.toolkit.map((item, index) => (
+            <li key={item.id}>
+              <span>{String(index + 1).padStart(2, "0")}</span>
+              <div>
+                <p>{item.label_en}</p>
+                <h3 lang="zh-CN">{item.title_zh}</h3>
+                <p lang="zh-CN">{item.body_zh}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </section>
+
       {assets.length > 0 ? (
         <EditorialAssets
           articleSlug={document.article_slug}
@@ -232,6 +241,7 @@ export function EditorialReader({
                   </div>
                   <button
                     type="button"
+                    className="button button--quiet"
                     disabled={saved}
                     aria-label={`${saved ? "已保存" : "保存到复习"}：${expression.target}`}
                     onClick={() => onSaveExpression(expression)}
@@ -246,18 +256,34 @@ export function EditorialReader({
       </section>
 
       <footer className="editorial-reader__footer">
-        <a href="/library/editorial">返回我的外刊</a>
+        <a className="button button--quiet" href="/library/editorial">
+          返回我的外刊
+        </a>
         {!deleteConfirmationOpen ? (
-          <button type="button" onClick={onRequestDelete}>
+          <button
+            type="button"
+            className="button button--danger"
+            onClick={onRequestDelete}
+          >
             删除外刊
           </button>
         ) : (
           <div className="editorial-delete-confirmation" role="group" aria-label="删除确认">
             <p>删除后无法恢复。确认删除？</p>
-            <button type="button" disabled={deleting} onClick={onConfirmDelete}>
+            <button
+              type="button"
+              className="button button--danger"
+              disabled={deleting}
+              onClick={onConfirmDelete}
+            >
               {deleting ? "正在删除" : "确认删除"}
             </button>
-            <button type="button" disabled={deleting} onClick={onCancelDelete}>
+            <button
+              type="button"
+              className="button button--quiet"
+              disabled={deleting}
+              onClick={onCancelDelete}
+            >
               取消删除
             </button>
           </div>
@@ -303,10 +329,12 @@ function EditorialAssets({
                   rel="noopener noreferrer"
                   aria-label={`查看图片 ${index}`}
                 >
-                  <img
+                  <MediaFrame
+                    aspect="landscape"
+                    className="editorial-asset__media"
                     src={path}
                     alt={`${title} · 图片 ${index}`}
-                    loading="lazy"
+                    label="Editorial attachment"
                   />
                 </a>
               </li>

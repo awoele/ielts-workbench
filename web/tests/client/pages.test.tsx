@@ -283,7 +283,7 @@ describe("local learning loop entry points", () => {
     expect(
       screen.getByRole("heading", { name: "Resume reading" }),
     ).toBeInTheDocument();
-    const resume = screen.getByRole("button", { name: "继续" });
+    const resume = screen.getByRole("link", { name: "继续" });
     expect(resume).toHaveAttribute("href", practicePath(contentId));
     await user.click(resume);
     expect(onOpenPractice).toHaveBeenCalledWith(contentId);
@@ -306,6 +306,8 @@ describe("local learning loop entry points", () => {
     ).enqueue("direct:reading-drill-one");
 
     render(<PracticeLanding />);
+
+    expect(document.querySelectorAll("[data-skill-card]")).toHaveLength(4);
 
     expect(screen.getByRole("link", { name: "继续：Resume reading" })).toHaveAttribute(
       "href",

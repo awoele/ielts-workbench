@@ -79,6 +79,10 @@ describe("VocabularyPage", () => {
     render(<VocabularyPage storage={storage} extractor={extractor} />);
 
     expect(screen.getByRole("heading", { name: "词汇" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "AI 摘录" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
     expect(screen.queryByText("个人词汇工作台")).not.toBeInTheDocument();
     expect(
       screen.queryByRole("region", { name: "复习" }),
@@ -111,7 +115,15 @@ describe("VocabularyPage", () => {
         max_items: 10,
       }),
     );
-    await screen.findByText("产生切实影响");
+    expect(
+      await screen.findByRole("tab", { name: /复习/u }),
+    ).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tab", { name: /复习/u })).toHaveFocus();
+    expect(
+      screen.getByText("已保存 1 张新卡片", {
+        selector: ".visually-hidden span",
+      }),
+    ).toBeInTheDocument();
 
     const saved = createVocabularyWorkspaceStore(storage).load();
     expect(saved.materials).toHaveLength(1);
@@ -154,6 +166,7 @@ describe("VocabularyPage", () => {
       />,
     );
 
+    await user.click(screen.getByRole("tab", { name: "管理" }));
     await user.click(screen.getByText("手动添加漏网内容"));
     fireEvent.change(screen.getByLabelText("卡片正面"), {
       target: { value: "on balance" },
@@ -165,7 +178,7 @@ describe("VocabularyPage", () => {
 
     expect(
       await screen.findAllByRole("heading", { name: "on balance" }),
-    ).toHaveLength(2);
+    ).toHaveLength(1);
     expect(createVocabularyWorkspaceStore(storage).load().cards[0]).toMatchObject({
       target: "on balance",
       origin: "manual",
@@ -271,7 +284,8 @@ describe("VocabularyPage", () => {
     expect(screen.getByText("本次到期已完成")).toBeInTheDocument();
   });
 
-  it("keeps paste, import, and manual card controls in one secondary details", () => {
+  it("separates review, AI extraction, and management into accessible tabs", async () => {
+    const user = userEvent.setup();
     const storage = new MemoryStorage();
     render(
       <VocabularyPage
@@ -282,11 +296,53 @@ describe("VocabularyPage", () => {
       />,
     );
 
-    const summary = screen.getByText("管理材料与卡片");
-    const details = summary.closest("details");
-    expect(details).toBeInTheDocument();
-    expect(details).toContainElement(screen.getByLabelText("正文"));
-    expect(details).toContainElement(screen.getByText("手动添加漏网内容"));
+    const tabs = screen.getAllByRole("tab");
+    expect(tabs.map((tab) => tab.textContent)).toEqual([
+      "复习",
+      "AI 摘录",
+      "管理",
+    ]);
+    expect(screen.getByRole("tabpanel", { name: "AI 摘录" })).toContainElement(
+      screen.getByLabelText("正文"),
+    );
+
+    await user.click(screen.getByRole("tab", { name: "AI 摘录" }));
+    await user.keyboard("{ArrowRight}");
+    expect(screen.getByRole("tab", { name: "管理" })).toHaveFocus();
+    expect(screen.getByRole("tab", { name: "管理" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    expect(screen.getByRole("tabpanel", { name: "管理" })).toContainElement(
+      screen.getByText("手动添加漏网内容"),
+    );
+  });
+
+  it("opens on review when saved cards already exist", () => {
+    const storage = new MemoryStorage();
+    createVocabularyWorkspaceStore(storage).addCards({
+      kind: "word",
+      target: "retention",
+      origin: "manual",
+    });
+
+    render(
+      <VocabularyPage
+        storage={storage}
+        extractor={vi.fn(async () => {
+          throw new Error("not used");
+        })}
+      />,
+    );
+
+    expect(screen.getByRole("tab", { name: /复习/u })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    expect(screen.getByRole("tabpanel", { name: /复习/u })).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "查看卡片释义：retention" }),
+    ).toBeVisible();
   });
 });
 

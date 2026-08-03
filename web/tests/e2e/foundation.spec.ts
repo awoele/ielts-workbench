@@ -181,7 +181,7 @@ test("authenticated learners can move from Today into the exact practice", async
     }),
   ).toBeVisible();
 
-  await page.getByRole("button", { name: "开始" }).click();
+  await page.getByRole("link", { name: "开始", exact: true }).click();
 
   await expect(page).toHaveURL(
     /\/practice\/direct%3Aoriginal-reading-pocket-wetlands-v1$/u,

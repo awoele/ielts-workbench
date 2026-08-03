@@ -337,6 +337,21 @@ describe("PracticePage", () => {
     expect(
       await screen.findByRole("heading", { name: setSummary.title }),
     ).toBeInTheDocument();
+    expect(document.querySelector("[data-practice-header]")).toBeInTheDocument();
+    const sessionSummary = document.querySelector("[data-practice-summary]");
+    expect(sessionSummary).toBeInTheDocument();
+    expect(sessionSummary).toContainElement(
+      screen.getByRole("heading", { name: setSummary.title }),
+    );
+    expect(
+      sessionSummary?.querySelector('dl[aria-label="练习概览"]'),
+    ).toBeInTheDocument();
+    expect(document.querySelector("[data-practice-passage]")).toBeInTheDocument();
+    expect(document.querySelector("[data-answer-sheet]")).toBeInTheDocument();
+    expect(screen.getByLabelText("第 3 题答案")).toHaveAttribute(
+      "aria-describedby",
+      "wetlands-q03-answer-limit",
+    );
     expect(screen.getByRole("link", { name: "返回练习库" })).toHaveAttribute(
       "href",
       "/library/practice",

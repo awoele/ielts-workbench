@@ -47,15 +47,15 @@ export function FoundationPage({
       </header>
 
       <dl className="settings-list">
-        <div>
+        <div className="surface-card">
           <dt>数据边界</dt>
           <dd>仅同步分数与逐题正误；答案原文、收藏和词汇留在当前浏览器。</dd>
         </div>
-        <div>
+        <div className="surface-card">
           <dt>AI 服务</dt>
           <dd>批改与词汇摘录只使用 Gemini；材料临时处理，密钥仅保存在服务端。</dd>
         </div>
-        <div>
+        <div className="surface-card">
           <dt>账户</dt>
           <dd>
             {onLogout ? (
@@ -79,7 +79,7 @@ export function FoundationPage({
       </dl>
 
       <section
-        className="settings-technical-sources"
+        className="settings-technical-sources surface-card"
         aria-labelledby="technical-sources-title"
       >
         <header>

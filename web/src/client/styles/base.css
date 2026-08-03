@@ -153,9 +153,21 @@ a:hover {
   opacity: 1;
 }
 
-:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+:where(
+    a,
+    button,
+    input,
+    select,
+    textarea,
+    [tabindex]:not([tabindex="-1"])
+  ):focus-visible {
   outline: 0;
   box-shadow: var(--focus-ring);
+}
+
+#main-content:focus {
+  outline: 0;
+  box-shadow: none;
 }
 
 :target {
