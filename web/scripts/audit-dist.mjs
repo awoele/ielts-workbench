@@ -203,6 +203,16 @@ function isApprovedWebFont(buffer, artifactPath) {
   return buffer.subarray(0, 4).equals(Buffer.from(expectedMagic, "ascii"));
 }
 
+function isApprovedClientWebp(buffer, artifactPath) {
+  return (
+    artifactPath.startsWith("client/assets/") &&
+    extname(artifactPath).toLowerCase() === ".webp" &&
+    buffer.length >= 12 &&
+    buffer.subarray(0, 4).equals(Buffer.from("RIFF", "ascii")) &&
+    buffer.subarray(8, 12).equals(Buffer.from("WEBP", "ascii"))
+  );
+}
+
 function isApprovedAuthVerifierReference(text, index, artifactPath) {
   const normalized = artifactPath.toLowerCase();
   if (!normalized.startsWith("ielts_workbench/")) {
@@ -502,6 +512,9 @@ export async function auditPublicArtifacts({ artifactRoot = distRoot } = {}) {
       failures.push(`${artifactPath}: forbidden ${magic} magic in public build`);
     }
     if (isApprovedWebFont(buffer, artifactPath)) {
+      continue;
+    }
+    if (isApprovedClientWebp(buffer, artifactPath)) {
       continue;
     }
     const text = buffer.toString("utf8");

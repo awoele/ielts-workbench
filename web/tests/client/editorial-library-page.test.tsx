@@ -225,10 +225,9 @@ describe("editorial library", () => {
       "href",
       "/library/editorial/cities-growing-upward",
     );
-    expect(
-      issueLink.querySelector("[data-media-placeholder='true']"),
-    ).toHaveClass("editorial-issue-media");
-    expect(issueLink.querySelector("img")).toBeNull();
+    const issueImage = issueLink.querySelector(".editorial-issue-media img");
+    expect(issueImage).toBeInTheDocument();
+    expect(issueImage).toHaveAttribute("alt", "");
     expect(
       search.compareDocumentPosition(recent) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();

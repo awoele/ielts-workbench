@@ -6,6 +6,7 @@ import type {
 } from "../../../shared/practice";
 import { EvidenceIndex } from "../../components/EvidenceIndex";
 import { MediaFrame } from "../../components/MediaFrame";
+import { photoForPracticeSet } from "../../media/study-photos";
 
 export interface PracticeSessionProps {
   readonly practiceSet: PracticeSetDetail;
@@ -104,6 +105,7 @@ export function PracticeSession({
         >
           <p className="eyebrow">Reading passage</p>
           <MediaFrame
+            {...photoForPracticeSet(practiceSet.set_id, practiceSet.skill)}
             aspect="landscape"
             className="reading-passage__media"
             label="Practice visual"

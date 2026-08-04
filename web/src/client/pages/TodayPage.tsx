@@ -6,6 +6,10 @@ import {
 } from "../app/router";
 import { EvidenceIndex } from "../components/EvidenceIndex";
 import { MediaFrame } from "../components/MediaFrame";
+import {
+  photoForPracticeItem,
+  STUDY_PHOTOS,
+} from "../media/study-photos";
 import type { TodayTask } from "../study-loop/model";
 import {
   chooseTodayPractice,
@@ -22,6 +26,14 @@ export interface TodayPageProps {
 export function TodayPage({ onOpenPractice }: TodayPageProps) {
   const plan = useTodayPlan();
   const [primary, ...secondary] = plan.tasks;
+  const primaryRoute = primary
+    ? resolveAppRoute(primary.href).route
+    : null;
+  const primaryPhoto =
+    primaryRoute?.id === "practice-content" &&
+    primaryRoute.params.contentId
+      ? photoForPracticeItem(primaryRoute.params.contentId, ["reading"])
+      : STUDY_PHOTOS.today;
 
   const openTask = (
     event: MouseEvent<HTMLAnchorElement>,
@@ -70,8 +82,10 @@ export function TodayPage({ onOpenPractice }: TodayPageProps) {
           </div>
 
           <MediaFrame
+            {...primaryPhoto}
             aspect="hero"
             className="today-editorial__media"
+            eager
             label="Today visual"
           />
 

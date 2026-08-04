@@ -65,9 +65,11 @@ describe("LibraryPracticeBrowser", () => {
       24,
     );
     expect(
-      container.querySelectorAll('[data-media-placeholder="true"]'),
+      container.querySelectorAll(".practice-question-browser__card img"),
     ).toHaveLength(24);
-    expect(container.querySelector("img")).toBeNull();
+    expect(
+      container.querySelectorAll('[data-media-placeholder="true"]'),
+    ).toHaveLength(0);
     expect(screen.queryByRole("button", { name: /打开练习/u })).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "下一页" }));

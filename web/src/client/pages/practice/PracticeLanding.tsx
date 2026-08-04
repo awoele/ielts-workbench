@@ -3,6 +3,7 @@ import { useMemo } from "react";
 import { practicePath } from "../../app/router";
 import { EvidenceIndex } from "../../components/EvidenceIndex";
 import { MediaFrame } from "../../components/MediaFrame";
+import { STUDY_PHOTOS } from "../../media/study-photos";
 import { findPracticeItem } from "../../practice/question-index";
 import { usePracticeInventory } from "../../practice/usePracticeInventory";
 import { createQueueStore } from "../../study-loop/queue-store";
@@ -17,21 +18,25 @@ const skillEntries = [
     label: "Listening",
     skill: "listening",
     description: "用音频和答题纸完成一次听力练习。",
+    photo: STUDY_PHOTOS.listening,
   },
   {
     label: "Reading",
     skill: "reading",
     description: "阅读原文、作答并核对每道题的证据。",
+    photo: STUDY_PHOTOS.reading,
   },
   {
     label: "Writing",
     skill: "writing",
     description: "选题、完成草稿，再进入练习反馈。",
+    photo: STUDY_PHOTOS.writing,
   },
   {
     label: "Speaking",
     skill: "speaking",
     description: "用话题卡和转写文本保留可复盘证据。",
+    photo: STUDY_PHOTOS.speaking,
   },
 ] as const;
 
@@ -112,7 +117,11 @@ export function PracticeLanding({
                 aria-label={entry.label}
                 href={`/library/practice?skill=${entry.skill}`}
               >
-                <MediaFrame aspect="thumbnail" label={`${entry.label} visual`} />
+                <MediaFrame
+                  {...entry.photo}
+                  aspect="thumbnail"
+                  label={`${entry.label} visual`}
+                />
                 <span className="practice-landing__skill-copy">
                   <strong>{entry.label}</strong>
                   <span>{entry.description}</span>

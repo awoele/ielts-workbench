@@ -7,6 +7,7 @@ import {
 
 import { practicePath } from "../app/router";
 import { skillLabels } from "../catalog/format";
+import { photoForPracticeItem } from "../media/study-photos";
 import { usePracticeFavorites } from "../practice/favorites";
 import {
   filterPracticeIndex,
@@ -267,10 +268,13 @@ function PracticeItem({
   onToggleSaved: () => void;
   onToggleQueued: () => void;
 }) {
+  const photo = photoForPracticeItem(item.id, item.skills);
+
   return (
     <li data-kind={item.kind}>
       <article className="practice-question-browser__card media-card surface-card">
         <MediaFrame
+          {...photo}
           aspect="thumbnail"
           label={item.skills.join(" / ") + " visual"}
         />

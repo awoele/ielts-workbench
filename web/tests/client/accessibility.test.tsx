@@ -67,12 +67,12 @@ describe("application structure", () => {
       "href",
       "#main-content",
     );
-    expect(
-      container.querySelector(
-        '.login-page__media[data-media-placeholder="true"]',
-      ),
-    ).not.toBeNull();
-    expect(container.querySelector("img")).toBeNull();
+    const loginPhoto = container.querySelector<HTMLImageElement>(
+      ".login-page__media img",
+    );
+    expect(loginPhoto).not.toBeNull();
+    expect(loginPhoto).toHaveAttribute("alt", "");
+    expect(loginPhoto).toHaveAttribute("loading", "eager");
     expect(screen.queryByText("资料库")).not.toBeInTheDocument();
   });
 

@@ -13,6 +13,7 @@ import {
   type EditorialJobStorage,
 } from "../editorial/state";
 import { MediaFrame } from "../components/MediaFrame";
+import { photoForEditorialCard } from "../media/study-photos";
 import { createVocabularyWorkspaceStore } from "../vocabulary/workspace";
 import { LibrarySectionNav } from "./library/LibrarySectionNav";
 
@@ -292,6 +293,7 @@ function SearchResultRow({
 }) {
   const completedSlug = article?.slug ?? job?.article_slug ?? null;
   const hasActiveJob = job !== undefined && isEditorialJobActive(job);
+  const photo = photoForEditorialCard(result.id);
 
   return (
     <li
@@ -300,6 +302,7 @@ function SearchResultRow({
       data-selected={selected ? "true" : "false"}
     >
       <MediaFrame
+        {...photo}
         aspect="hero"
         className="editorial-result-media"
         label="Editorial visual"
@@ -392,26 +395,30 @@ function RecentIssues({
         <p className="editorial-state">还没有外刊</p>
       ) : (
         <ol className="editorial-issue-list">
-          {articles.map((article) => (
-            <li key={article.slug}>
-              <a
-                className="media-card editorial-issue-card"
-                href={editorialArticlePath(article.slug)}
-              >
-                <MediaFrame
-                  aspect="hero"
-                  className="editorial-issue-media"
-                  label="Editorial visual"
-                />
-                <span className="editorial-issue-copy">
-                  <span className="editorial-source">{article.source_name}</span>
-                  <strong>{article.title_en}</strong>
-                  <span>{article.title_zh}</span>
-                  <span className="editorial-issue-action">开始精读 →</span>
-                </span>
-              </a>
-            </li>
-          ))}
+          {articles.map((article) => {
+            const photo = photoForEditorialCard(article.slug);
+            return (
+              <li key={article.slug}>
+                <a
+                  className="media-card editorial-issue-card"
+                  href={editorialArticlePath(article.slug)}
+                >
+                  <MediaFrame
+                    {...photo}
+                    aspect="hero"
+                    className="editorial-issue-media"
+                    label="Editorial visual"
+                  />
+                  <span className="editorial-issue-copy">
+                    <span className="editorial-source">{article.source_name}</span>
+                    <strong>{article.title_en}</strong>
+                    <span>{article.title_zh}</span>
+                    <span className="editorial-issue-action">开始精读 →</span>
+                  </span>
+                </a>
+              </li>
+            );
+          })}
         </ol>
       )}
     </section>

@@ -142,7 +142,7 @@ for (const viewport of [
       "8px",
     );
     await expect(
-      page.locator('[data-media-placeholder="true"]').first(),
+      page.locator(".media-frame img").first(),
     ).toBeVisible();
     await expect(page.locator(".button--primary").first()).toHaveCSS(
       "background-color",

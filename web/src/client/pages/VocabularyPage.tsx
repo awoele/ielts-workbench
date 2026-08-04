@@ -9,6 +9,8 @@ import {
 } from "react";
 
 import { ApiError, vocabularyApi } from "../api/client";
+import { MediaFrame } from "../components/MediaFrame";
+import { STUDY_PHOTOS } from "../media/study-photos";
 import {
   createVocabularyWorkspaceStore,
   estimateStudyBase,
@@ -610,6 +612,12 @@ export function VocabularyPage({
           <h1>词汇</h1>
           <p>把文章变成可复习的卡片。</p>
         </div>
+        <MediaFrame
+          {...STUDY_PHOTOS.vocabulary}
+          aspect="thumbnail"
+          className="vocabulary-opener__media"
+          label="Vocabulary visual"
+        />
       </header>
 
       <ReviewSectionNav current="vocabulary" />

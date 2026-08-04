@@ -108,6 +108,27 @@ describe("public artifact privacy audit", () => {
     expect(result.stdout).toContain("Public artifact audit passed");
   });
 
+  it("accepts a valid Vite-emitted WebP without scanning binary noise as text", async () => {
+    const artifactRoot = await temporaryArtifactRoot();
+    const assetDirectory = join(artifactRoot, "client", "assets");
+    await mkdir(assetDirectory, { recursive: true });
+    await writeFile(
+      join(assetDirectory, "study-photo-hash.webp"),
+      Buffer.concat([
+        Buffer.from("RIFF", "ascii"),
+        Buffer.alloc(4),
+        Buffer.from("WEBP", "ascii"),
+        Buffer.from(String.raw`C:\binary-noise-is-not-text`, "utf8"),
+      ]),
+    );
+
+    const result = runAudit(artifactRoot);
+
+    expect(result.error).toBeUndefined();
+    expect(result.status, result.stderr).toBe(0);
+    expect(result.stdout).toContain("Public artifact audit passed");
+  });
+
   it("accepts a safe extensionless artifact", async () => {
     const artifactRoot = await temporaryArtifactRoot();
     await writeFile(

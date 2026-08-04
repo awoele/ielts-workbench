@@ -3,6 +3,7 @@ import type {
   EditorialReaderDocument,
 } from "../../shared/editorial";
 import { editorialAssetPath } from "../editorial/api";
+import { STUDY_PHOTOS } from "../media/study-photos";
 import type { EditorialExpression } from "../review/repository";
 import { MediaFrame } from "./MediaFrame";
 
@@ -61,6 +62,14 @@ export function EditorialReader({
   const sourceMeta = [document.source.author, document.source.publisher, date]
     .filter((value): value is string => value !== null)
     .join(" · ");
+  const heroAsset = assets.find((asset) => asset.kind === "image");
+  const heroPhoto = heroAsset
+    ? {
+        src: editorialAssetPath(document.article_slug, heroAsset.id),
+        alt: `${document.title_zh} · 文章图片`,
+        focalPoint: "50% 50%",
+      }
+    : STUDY_PHOTOS.editorial;
 
   return (
     <article className="editorial-reader" aria-labelledby="editorial-reader-title">
@@ -78,6 +87,7 @@ export function EditorialReader({
           {document.dek_zh}
         </p>
         <MediaFrame
+          {...heroPhoto}
           aspect="reader"
           className="editorial-reader__hero"
           label="Editorial visual"

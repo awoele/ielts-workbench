@@ -1,5 +1,13 @@
 .vocabulary-opener {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(240px, 360px);
+  gap: var(--space-5);
+  align-items: end;
   padding-block: var(--space-3) var(--space-5);
+}
+
+.vocabulary-opener__media {
+  width: 100%;
 }
 
 .page--vocabulary .page-header__copy {
@@ -459,6 +467,12 @@
   .vocabulary-form__row,
   .vocabulary-review-card__details {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .vocabulary-opener {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
