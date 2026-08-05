@@ -2,6 +2,7 @@ import {
   type ChangeEvent,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 
@@ -52,6 +53,7 @@ export interface LibraryPracticeBrowserProps {
   readonly items: readonly PracticeIndexItem[];
   readonly status: PracticeInventoryStatus;
   readonly initialSkill: PracticeIndexSkillFilter;
+  readonly focusSearch?: boolean;
   readonly onRetry: () => void;
 }
 
@@ -59,6 +61,7 @@ export function LibraryPracticeBrowser({
   items,
   status,
   initialSkill,
+  focusSearch = false,
   onRetry,
 }: LibraryPracticeBrowserProps) {
   const [query, setQuery] = useState("");
@@ -66,6 +69,7 @@ export function LibraryPracticeBrowser({
     useState<PracticeIndexSkillFilter>(initialSkill);
   const [kind, setKind] = useState<PracticeIndexKindFilter>("all");
   const [page, setPage] = useState(1);
+  const searchInputRef = useRef<HTMLInputElement>(null);
   const favorites = usePracticeFavorites();
   const queueStore = useMemo(
     () =>
@@ -100,6 +104,10 @@ export function LibraryPracticeBrowser({
     setSkill(initialSkill);
     setPage(1);
   }, [initialSkill]);
+
+  useEffect(() => {
+    if (focusSearch) searchInputRef.current?.focus();
+  }, [focusSearch]);
 
   const filtered = useMemo(
     () => filterPracticeIndex(items, { query, skill, kind }),
@@ -136,9 +144,11 @@ export function LibraryPracticeBrowser({
       </header>
 
       <div className="practice-question-browser__toolbar">
-        <label className="field">
+        <label className="field" htmlFor="practice-library-search">
           <span>搜索题目</span>
           <input
+            id="practice-library-search"
+            ref={searchInputRef}
             type="search"
             value={query}
             onChange={updateQuery}
@@ -272,54 +282,52 @@ function PracticeItem({
 
   return (
     <li data-kind={item.kind}>
-      <article className="practice-question-browser__card media-card surface-card">
+      <article className="practice-question-browser__card">
         <MediaFrame
           {...photo}
           aspect="thumbnail"
           label={item.skills.join(" / ") + " visual"}
         />
-        <a
-          className="practice-question-browser__open"
-          href={practicePath(item.id)}
-          aria-label={`开始学习：${item.title}`}
-        >
-          <span className="practice-question-browser__rubric">
+        <div className="practice-question-browser__copy">
+          <p className="practice-question-browser__rubric">
             <strong>{kindLabels[item.kind]}</strong>
             <span>{item.sourceLabel}</span>
-          </span>
-          <span className="practice-question-browser__title">
-            {item.title}
-          </span>
-          <span className="practice-question-browser__meta">
+          </p>
+          <h2 className="practice-question-browser__title">{item.title}</h2>
+          <p className="practice-question-browser__meta">
             {item.skills.map((itemSkill) => skillLabels[itemSkill]).join(" / ")}
             {" · "}
             {item.questionCount === null
               ? formatTaskType(item.taskType)
               : `${item.questionCount} 题`}
-          </span>
-          <span className="practice-question-browser__action">
-            开始学习
-          </span>
-        </a>
-        <div className="practice-question-browser__relations">
-          <button
-            className="practice-question-browser__favorite"
-            type="button"
-            aria-label={`${saved ? "取消保存" : "保存"}：${item.title}`}
-            aria-pressed={saved}
-            onClick={onToggleSaved}
+          </p>
+          <div className="practice-question-browser__relations">
+            <button
+              className="practice-question-browser__favorite"
+              type="button"
+              aria-label={`${saved ? "取消保存" : "保存"}：${item.title}`}
+              aria-pressed={saved}
+              onClick={onToggleSaved}
+            >
+              {saved ? "已保存" : "保存"}
+            </button>
+            <button
+              className="practice-question-browser__favorite"
+              type="button"
+              aria-label={`${queued ? "已加入稍后练" : "稍后练"}：${item.title}`}
+              aria-pressed={queued}
+              onClick={onToggleQueued}
+            >
+              {queued ? "已加入稍后练" : "稍后练"}
+            </button>
+          </div>
+          <a
+            className="practice-question-browser__open"
+            href={practicePath(item.id)}
+            aria-label={`开始学习：${item.title}`}
           >
-            {saved ? "已保存" : "保存"}
-          </button>{" "}
-          <button
-            className="practice-question-browser__favorite"
-            type="button"
-            aria-label={`${queued ? "已加入稍后练" : "稍后练"}：${item.title}`}
-            aria-pressed={queued}
-            onClick={onToggleQueued}
-          >
-            {queued ? "已加入稍后练" : "稍后练"}
-          </button>
+            开始学习 <span aria-hidden="true">→</span>
+          </a>
         </div>
       </article>
     </li>

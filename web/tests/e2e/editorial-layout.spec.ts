@@ -135,18 +135,23 @@ for (const viewport of [
     ).toBeVisible();
     await expect(page.locator("body")).toHaveCSS(
       "background-color",
-      "rgb(251, 251, 249)",
+      "rgb(255, 255, 255)",
     );
-    await expect(page.locator(".surface-card").first()).toHaveCSS(
+    await expect(page.locator("[data-lead-mosaic]")).toBeVisible();
+    await expect(page.locator("[data-lead-mosaic]")).toHaveAttribute(
+      "data-secondary-count",
+      "0",
+    );
+    await expect(page.locator(".editorial-story-card").first()).toHaveCSS(
       "border-radius",
-      "8px",
+      "0px",
     );
     await expect(
       page.locator(".media-frame img").first(),
     ).toBeVisible();
-    await expect(page.locator(".button--primary").first()).toHaveCSS(
+    await expect(page.locator(".site-masthead__continue")).toHaveCSS(
       "background-color",
-      "rgb(211, 47, 47)",
+      "rgb(229, 57, 53)",
     );
     await expect(page.locator("#main-content")).toHaveCSS("box-shadow", "none");
 

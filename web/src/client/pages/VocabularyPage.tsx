@@ -609,6 +609,7 @@ export function VocabularyPage({
     <div className="page page--vocabulary">
       <header className="page-header vocabulary-opener">
         <div className="page-header__copy">
+          <p className="eyebrow">VOCABULARY WORKBENCH</p>
           <h1>词汇</h1>
           <p>把文章变成可复习的卡片。</p>
         </div>

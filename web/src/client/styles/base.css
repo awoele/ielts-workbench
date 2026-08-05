@@ -7,7 +7,7 @@
 html {
   min-width: 320px;
   min-height: 100%;
-  background: var(--paper);
+  background: var(--canvas-home);
   color: var(--ink);
   font-family: var(--font-sans);
   font-synthesis: none;
@@ -20,9 +20,9 @@ body {
   min-height: 100vh;
   min-height: 100dvh;
   margin: 0;
-  background: var(--paper);
-  color: var(--ink);
-  font-family: var(--font-sans);
+  background: var(--canvas-home);
+  color: var(--heading);
+  font-family: var(--font-body);
   font-size: var(--text-body);
   font-variant-numeric: lining-nums;
   font-weight: 400;
@@ -119,12 +119,12 @@ h3 {
 
 .content-display-title,
 .reading-passage__title {
-  font-family: var(--font-serif);
+  font-family: var(--font-display);
 }
 
 .stat-value,
 .score-value {
-  font-family: var(--font-numeric);
+  font-family: var(--font-data);
   font-variant-numeric: lining-nums tabular-nums;
 }
 
@@ -141,6 +141,17 @@ a {
 
 a:hover {
   text-decoration-thickness: var(--rule);
+}
+
+a,
+button,
+input,
+select,
+textarea {
+  transition:
+    border-color var(--motion-fast) ease,
+    background-color var(--motion-fast) ease,
+    color var(--motion-fast) ease;
 }
 
 ::selection {
@@ -171,14 +182,14 @@ a:hover {
 }
 
 :target {
-  scroll-margin-block-start: var(--space-4);
+  scroll-margin-block-start: calc(var(--masthead-height) + var(--space-4));
 }
 
 hr {
   height: var(--hairline);
   margin: var(--space-5) 0;
   border: 0;
-  background: var(--line);
+  background: var(--rule-light);
 }
 
 body > a[href="#main-content"],
@@ -189,7 +200,7 @@ body > a[href="#main-content"],
   inset-inline-start: var(--space-2);
   min-height: var(--touch-target);
   padding: 10px var(--space-3);
-  border: var(--hairline) solid var(--line);
+  border: var(--hairline) solid var(--rule-light);
   border-radius: var(--radius-small);
   background: var(--surface);
   color: var(--ink);

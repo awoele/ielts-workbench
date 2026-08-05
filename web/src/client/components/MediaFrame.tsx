@@ -2,6 +2,8 @@ import { useEffect, useState, type CSSProperties } from "react";
 
 export type MediaAspect =
   | "hero"
+  | "feed"
+  | "detail"
   | "landscape"
   | "thumbnail"
   | "reader"
@@ -16,6 +18,7 @@ export interface MediaFrameProps {
   readonly caption?: string;
   readonly label?: string;
   readonly className?: string;
+  readonly sizes?: string;
 }
 
 export function MediaFrame({
@@ -25,8 +28,9 @@ export function MediaFrame({
   aspect = "landscape",
   eager = false,
   caption,
-  label = "Visual reserved",
+  label = "",
   className,
+  sizes,
 }: MediaFrameProps) {
   const [failed, setFailed] = useState(false);
 
@@ -45,7 +49,9 @@ export function MediaFrame({
         className={classes}
         data-media-placeholder="true"
       >
-        <span className="media-frame__placeholder-label">{label}</span>
+        {label ? (
+          <span className="media-frame__placeholder-label">{label}</span>
+        ) : null}
       </div>
     );
   }
@@ -57,6 +63,7 @@ export function MediaFrame({
         decoding="async"
         loading={eager ? "eager" : "lazy"}
         onError={() => setFailed(true)}
+        sizes={sizes}
         src={src}
         style={{ objectPosition: focalPoint } as CSSProperties}
       />

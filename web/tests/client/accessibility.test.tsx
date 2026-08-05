@@ -71,7 +71,7 @@ describe("application structure", () => {
       ".login-page__media img",
     );
     expect(loginPhoto).not.toBeNull();
-    expect(loginPhoto).toHaveAttribute("alt", "");
+    expect(loginPhoto?.getAttribute("alt")?.trim().length).toBeGreaterThan(0);
     expect(loginPhoto).toHaveAttribute("loading", "eager");
     expect(screen.queryByText("资料库")).not.toBeInTheDocument();
   });
@@ -107,7 +107,7 @@ describe("application structure", () => {
 
     expect(
       await screen.findByRole("heading", {
-        name: "已保存",
+        name: "收藏",
       }),
     ).toBeInTheDocument();
     expect(container.querySelectorAll("main")).toHaveLength(1);
@@ -161,7 +161,7 @@ describe("application structure", () => {
 
     await user.click(screen.getAllByRole("link", { name: "资料库" })[0]!);
     await screen.findByRole("heading", {
-      name: "已保存",
+      name: "收藏",
     });
 
     await waitFor(() => {

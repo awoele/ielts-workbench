@@ -20,50 +20,49 @@
     U+4e00-9fff, U+f900-faff, U+ff00-ff65;
 }
 
-@font-face {
-  font-family: "IELTS Numerals";
-  src: local("Georgia");
-  font-style: normal;
-  font-weight: 100 500;
-  unicode-range: U+0030-0039;
-}
-
-@font-face {
-  font-family: "IELTS Numerals";
-  src: local("Georgia Bold");
-  font-style: normal;
-  font-weight: 600 900;
-  unicode-range: U+0030-0039;
-}
-
 :root {
   color-scheme: light;
 
-  --paper: #fbfbf9;
+  --canvas-home: #ffffff;
+  --canvas-detail: #f9fafb;
   --surface: #ffffff;
-  --wash: #f0efeb;
-  --surface-ink: #151515;
-  --ink: #151515;
-  --muted: #68645f;
-  --quiet: #918d86;
-  --line: #e7e4de;
-  --line-soft: #efede8;
-  --accent: #d32f2f;
-  --accent-soft: #fcebec;
-  --signal: #d32f2f;
-  --success: #47613d;
+  --ink: #111111;
+  --heading: #161616;
+  --body-copy: #4e4e4e;
+  --muted: #6b7280;
+  --quiet: #8b8b8b;
+  --accent: #e53935;
+  --accent-strong: #df2f20;
+  --accent-hover: #cc0000;
+  --accent-soft: #fff0ef;
+  --rule-color: #cfcfcf;
+  --rule-soft: #d4d4d4;
+  --rule-light: #e5e7eb;
+  --signal-surface: #004c55;
+  --success: #315d49;
+  --error: #c62828;
 
-  --font-display: "Fraunces Variable", "IELTS CJK Sans", "Noto Sans SC",
-    serif;
-  --font-brand: "Manrope Variable", "IELTS CJK Sans", "Noto Sans SC",
-    "PingFang SC", "Microsoft YaHei", sans-serif;
-  --font-sans: "Manrope Variable", "IELTS CJK Sans", "Noto Sans SC",
-    "PingFang SC", "Microsoft YaHei", sans-serif;
-  --font-serif: "Fraunces Variable", "IELTS CJK Serif", "Noto Serif SC",
+  --font-display: "Fraunces Variable", "IELTS CJK Serif", "Noto Serif SC",
     Georgia, serif;
-  --font-mono: "IBM Plex Mono", "SFMono-Regular", Consolas,
+  --font-body: "Manrope Variable", "IELTS CJK Sans", "Noto Sans SC",
+    "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-utility: "Manrope Variable", "IELTS CJK Sans", "Noto Sans SC",
+    "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-data: "IBM Plex Mono", "SFMono-Regular", Consolas,
     "Liberation Mono", monospace;
-  --font-numeric: "IBM Plex Mono", "SFMono-Regular", Consolas, monospace;
+
+  /* Compatibility aliases retained while page families migrate. */
+  --paper: #ffffff;
+  --wash: #f2f3f4;
+  --surface-ink: var(--ink);
+  --line: var(--rule-light);
+  --line-soft: #f0f1f2;
+  --signal: var(--error);
+  --font-brand: var(--font-utility);
+  --font-sans: var(--font-body);
+  --font-serif: var(--font-display);
+  --font-mono: var(--font-data);
+  --font-numeric: var(--font-data);
 
   --space-0: 0;
   --space-1: 4px;
@@ -74,49 +73,54 @@
   --space-6: 32px;
   --space-7: 48px;
   --space-8: 64px;
-  /* Compatibility aliases for existing page styles; new work uses 1–8. */
-  --space-10: var(--space-8);
-  --space-12: var(--space-8);
-  --space-16: var(--space-8);
+  --space-10: 80px;
+  --space-12: 96px;
+  --space-16: 128px;
 
   --hairline: 1px;
   --rule: 2px;
-  --radius-small: 6px;
+  --rule-width: 2px;
+  --radius-small: 4px;
   --radius-medium: 8px;
   --radius-large: 8px;
-  --shadow-sm:
-    0 1px 2px rgba(20, 18, 15, 0.04),
-    0 8px 24px rgba(20, 18, 15, 0.035);
-  --shadow-hover:
-    0 2px 4px rgba(20, 18, 15, 0.05),
-    0 14px 34px rgba(20, 18, 15, 0.07);
+  --shadow-detail: 0 1px 2px rgba(0, 0, 0, 0.05);
+  --shadow-sm: var(--shadow-detail);
+  --shadow-hover: var(--shadow-detail);
 
-  --measure-reading: 68ch;
-  --page-width: 1280px;
-  --page-gutter: clamp(20px, 3vw, 40px);
+  --page-max: 1380px;
+  --detail-max: 1280px;
+  --reading-measure: 68ch;
+  --gutter-desktop: 32px;
+  --gutter-tablet: 24px;
+  --gutter-mobile: 20px;
+  --page-width: var(--page-max);
+  --measure-reading: var(--reading-measure);
+  --page-gutter: clamp(var(--gutter-mobile), 3vw, var(--gutter-desktop));
+  --masthead-height: 103px;
   --touch-target: 44px;
 
-  --motion-fast: 100ms;
+  --motion-fast: 120ms;
   --motion-standard: 160ms;
-  --motion-slow: 220ms;
+  --motion-slow: 180ms;
   --focus-ring: 0 0 0 2px var(--surface), 0 0 0 5px var(--accent);
 
-  --text-caption: 0.875rem;
+  --text-caption: 0.8125rem;
   --text-small: 0.9375rem;
-  --text-body: 1.0625rem;
-  --text-lead: 1.1875rem;
-  --text-section: clamp(1.5rem, 2.4vw, 2.25rem);
-  --text-title: clamp(2.25rem, 4vw, 3.5rem);
-  --text-hero: clamp(2.75rem, 4.6vw, 4.5rem);
-  --text-score: clamp(2.5rem, 5vw, 4rem);
+  --text-body: 1rem;
+  --text-lead: 1.125rem;
+  --text-section: clamp(2rem, 3vw, 2.5rem);
+  --text-title: clamp(2.25rem, 4vw, 2.75rem);
+  --text-hero: clamp(2.35rem, 4vw, 3.5rem);
+  --text-score: clamp(2.25rem, 5vw, 4rem);
 }
 
-@media (max-width: 640px) {
+@media (max-width: 767px) {
   :root {
-    --page-gutter: 16px;
-    --text-title: 2.25rem;
-    --text-section: 1.625rem;
-    --text-hero: 2.75rem;
+    --page-gutter: var(--gutter-mobile);
+    --masthead-height: 68px;
+    --text-title: clamp(1.875rem, 9vw, 2.125rem);
+    --text-section: clamp(1.75rem, 8vw, 2rem);
+    --text-hero: clamp(1.875rem, 9vw, 2.25rem);
     --text-score: 2.75rem;
   }
 }

@@ -16,7 +16,7 @@ export interface NavigationRailProps {
 
 interface NavigationLinkProps {
   currentRoute: AppRoute;
-  onNavigate?: NavigationHandler;
+  onNavigate: NavigationHandler;
   route: PrimaryNavRoute;
 }
 
@@ -35,15 +35,6 @@ function NavigationLink({
   onNavigate,
   route,
 }: NavigationLinkProps) {
-  const handleClick = (event: MouseEvent<HTMLAnchorElement>): void => {
-    if (event.defaultPrevented || !isUnmodifiedPrimaryClick(event)) {
-      return;
-    }
-
-    event.preventDefault();
-    (onNavigate ?? navigate)(route.path);
-  };
-
   return (
     <a
       aria-current={
@@ -51,9 +42,15 @@ function NavigationLink({
       }
       className="site-navigation__link"
       href={route.path}
-      onClick={handleClick}
+      onClick={(event) => {
+        if (event.defaultPrevented || !isUnmodifiedPrimaryClick(event)) {
+          return;
+        }
+        event.preventDefault();
+        onNavigate(route.path);
+      }}
     >
-      <span className="navigation-link__label">{route.label}</span>
+      {route.label}
     </a>
   );
 }
@@ -82,87 +79,103 @@ export function NavigationRail({
     };
 
     window.addEventListener("keydown", closeOnEscape);
-    return () => {
-      window.removeEventListener("keydown", closeOnEscape);
-    };
+    return () => window.removeEventListener("keydown", closeOnEscape);
   }, [menuOpen]);
 
-  const handleNavigate: NavigationHandler = (to) => {
+  const go: NavigationHandler = (to) => {
     setMenuOpen(false);
     (onNavigate ?? navigate)(to);
   };
 
-  const handleSettingsClick = (
-    event: MouseEvent<HTMLAnchorElement>,
-  ): void => {
-    if (event.defaultPrevented || !isUnmodifiedPrimaryClick(event)) {
-      return;
-    }
-
-    event.preventDefault();
-    handleNavigate("/settings");
-  };
+  const internalClick =
+    (to: string) => (event: MouseEvent<HTMLAnchorElement>): void => {
+      if (event.defaultPrevented || !isUnmodifiedPrimaryClick(event)) {
+        return;
+      }
+      event.preventDefault();
+      go(to);
+    };
 
   return (
-    <header className="navigation-rail site-masthead">
-      <div className="site-masthead__primary">
-        <a
-          aria-label="IELTS workbench"
-          className="site-brand"
-          href="/"
-          onClick={(event) => {
-            if (
-              event.defaultPrevented ||
-              !isUnmodifiedPrimaryClick(event)
-            ) {
-              return;
-            }
-            event.preventDefault();
-            handleNavigate("/");
-          }}
-        >
-          <span className="site-brand__mark">IELTS</span>
-          <span className="site-brand__name">workbench</span>
-        </a>
-
-        <nav
-          aria-label="主导航"
-          className="site-navigation"
-          data-open={menuOpen ? "true" : "false"}
-        >
-          <ul className="site-navigation__list" id="primary-navigation-list">
-            {PRIMARY_NAV_ROUTES.map((route) => (
-              <li key={route.path}>
-                <NavigationLink
-                  currentRoute={currentRoute}
-                  onNavigate={handleNavigate}
-                  route={route}
-                />
-              </li>
-            ))}
-          </ul>
-        </nav>
-
-        <div className="site-masthead__secondary">
+    <header
+      className="navigation-rail site-masthead"
+      data-menu-open={menuOpen ? "true" : "false"}
+    >
+      <div className="site-masthead__brand-row">
+        <div className="site-masthead__brand-inner">
           <a
-            aria-current={currentRoute.id === "settings" ? "page" : undefined}
-            className="site-masthead__settings"
-            href="/settings"
-            onClick={handleSettingsClick}
+            aria-label="IELTS workbench"
+            className="site-brand"
+            href="/"
+            onClick={internalClick("/")}
           >
-            设置
+            <strong className="site-brand__mark">IELTS</strong>
+            <span className="site-brand__name">Workbench</span>
           </a>
-          <button
-            ref={menuButtonRef}
-            className="site-masthead__menu"
-            type="button"
-            aria-expanded={menuOpen}
-            aria-controls="primary-navigation-list"
-            aria-label={menuOpen ? "关闭导航" : "打开导航"}
-            onClick={() => setMenuOpen((current) => !current)}
+
+          <p className="site-masthead__tagline">
+            Learn English with evidence
+          </p>
+
+          <div className="site-masthead__secondary">
+            <a
+              aria-label="搜索题库"
+              className="site-masthead__utility site-masthead__search"
+              href="/library/practice?focus=search"
+              onClick={internalClick("/library/practice?focus=search")}
+            >
+              搜索
+            </a>
+            <a
+              aria-current={currentRoute.id === "settings" ? "page" : undefined}
+              className="site-masthead__settings"
+              href="/settings"
+              onClick={internalClick("/settings")}
+            >
+              设置
+            </a>
+            <a
+              className="site-masthead__continue"
+              href="/practice"
+              onClick={internalClick("/practice")}
+            >
+              今日继续
+            </a>
+            <button
+              ref={menuButtonRef}
+              aria-controls="primary-navigation"
+              aria-expanded={menuOpen}
+              aria-label={menuOpen ? "关闭导航" : "打开导航"}
+              className="site-masthead__menu"
+              onClick={() => setMenuOpen((current) => !current)}
+              type="button"
+            >
+              <span aria-hidden="true" className="site-masthead__menu-lines" />
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div className="site-masthead__channel-row">
+        <div className="site-masthead__channel-inner">
+          <nav
+            aria-label="主导航"
+            className="site-navigation"
+            data-open={menuOpen ? "true" : "false"}
+            id="primary-navigation"
           >
-            {menuOpen ? "关闭" : "菜单"}
-          </button>
+            <ul className="site-navigation__list">
+              {PRIMARY_NAV_ROUTES.map((route) => (
+                <li key={route.path}>
+                  <NavigationLink
+                    currentRoute={currentRoute}
+                    onNavigate={go}
+                    route={route}
+                  />
+                </li>
+              ))}
+            </ul>
+          </nav>
         </div>
       </div>
     </header>

@@ -42,20 +42,23 @@ export function FoundationPage({
   return (
     <div className="page page--foundation">
       <header className="settings-header">
-        <h1>{copy.title}</h1>
+        <div>
+          <p className="eyebrow">WORKBENCH SETTINGS</p>
+          <h1>{copy.title}</h1>
+        </div>
         <p>{copy.summary}</p>
       </header>
 
       <dl className="settings-list">
-        <div className="surface-card">
+        <div>
           <dt>数据边界</dt>
           <dd>仅同步分数与逐题正误；答案原文、收藏和词汇留在当前浏览器。</dd>
         </div>
-        <div className="surface-card">
+        <div>
           <dt>AI 服务</dt>
           <dd>批改与词汇摘录只使用 Gemini；材料临时处理，密钥仅保存在服务端。</dd>
         </div>
-        <div className="surface-card">
+        <div>
           <dt>账户</dt>
           <dd>
             {onLogout ? (

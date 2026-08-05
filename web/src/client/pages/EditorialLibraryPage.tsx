@@ -13,6 +13,12 @@ import {
   type EditorialJobStorage,
 } from "../editorial/state";
 import { MediaFrame } from "../components/MediaFrame";
+import {
+  EditorialEmptyState,
+  EditorialSectionHeader,
+  EditorialStoryCard,
+  type EditorialStory,
+} from "../components/editorial";
 import { photoForEditorialCard } from "../media/study-photos";
 import { createVocabularyWorkspaceStore } from "../vocabulary/workspace";
 import { LibrarySectionNav } from "./library/LibrarySectionNav";
@@ -78,17 +84,17 @@ export function EditorialLibraryPage({
   };
 
   return (
-    <div className="page page--library page--editorial-library">
-      <header className="saved-page-header library-panel__header">
-        <div>
-          <p className="editorial-library-kicker">EDITORIAL LIBRARY</p>
-          <h1>外刊</h1>
-        </div>
-        <p className="editorial-library-count">
-          <strong>{readyArticles.length}</strong>
-          <span>篇精读</span>
-        </p>
-      </header>
+    <div className="page page--library page--editorial-library editorial-index library-index">
+      <EditorialSectionHeader
+        eyebrow="Editorial library"
+        title="外刊"
+        headingLevel={1}
+        description="搜索感兴趣的英文文章，生成后直接进入精读。"
+      />
+      <p className="editorial-library-count" aria-label={`${readyArticles.length} 篇精读`}>
+        <strong>{readyArticles.length}</strong>
+        <span>篇精读</span>
+      </p>
       <LibrarySectionNav current="editorial" />
 
       <form
@@ -392,30 +398,32 @@ function RecentIssues({
         <h2>我的外刊</h2>
       </header>
       {articles.length === 0 ? (
-        <p className="editorial-state">还没有外刊</p>
+        <EditorialEmptyState
+          title="还没有外刊"
+          description="在上方搜索一篇感兴趣的英文文章。"
+        />
       ) : (
-        <ol className="editorial-issue-list">
+        <ol className="editorial-issue-list editorial-feed-grid">
           {articles.map((article) => {
             const photo = photoForEditorialCard(article.slug);
+            const story: EditorialStory = {
+              id: article.slug,
+              category: article.source_name,
+              title: article.title_en,
+              summary: article.title_zh,
+              meta: article.generated_at
+                ? [new Intl.DateTimeFormat("zh-CN", {
+                    month: "short",
+                    day: "numeric",
+                  }).format(new Date(article.generated_at))]
+                : undefined,
+              photo,
+              href: editorialArticlePath(article.slug),
+              actionLabel: "开始精读",
+            };
             return (
               <li key={article.slug}>
-                <a
-                  className="media-card editorial-issue-card"
-                  href={editorialArticlePath(article.slug)}
-                >
-                  <MediaFrame
-                    {...photo}
-                    aspect="hero"
-                    className="editorial-issue-media"
-                    label="Editorial visual"
-                  />
-                  <span className="editorial-issue-copy">
-                    <span className="editorial-source">{article.source_name}</span>
-                    <strong>{article.title_en}</strong>
-                    <span>{article.title_zh}</span>
-                    <span className="editorial-issue-action">开始精读 →</span>
-                  </span>
-                </a>
+                <EditorialStoryCard story={story} headingLevel={3} />
               </li>
             );
           })}

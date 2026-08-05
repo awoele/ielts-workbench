@@ -84,7 +84,14 @@ describe("TodayPage", () => {
       }),
     ).toBeInTheDocument();
     expect(document.querySelector("[data-today-hero]")).toBeInTheDocument();
-    await user.click(screen.getByRole("link", { name: "开始" }));
+    expect(document.querySelector("[data-lead-mosaic]")).toBeInTheDocument();
+    expect(document.querySelectorAll(".latest-strip__item")).toHaveLength(4);
+    expect(document.querySelectorAll(".today-index__library [data-editorial-story]")).toHaveLength(4);
+    await user.click(
+      screen.getByRole("link", {
+        name: /开始.*Pocket wetlands above the city/u,
+      }),
+    );
 
     expect(onOpenPractice).toHaveBeenCalledWith(
       `direct:${PREFERRED_TODAY_SET_ID}`,

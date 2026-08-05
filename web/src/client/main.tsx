@@ -12,12 +12,15 @@ import "./styles/tokens.css";
 import "./styles/base.css";
 import "./styles/layout.css";
 import "./styles/components.css";
+import "./styles/editorial-system.css";
 import "./styles/editorial.css";
 import "./styles/practice.css";
 import "./styles/own-material.css";
 import "./styles/progress.css";
 import "./styles/vocabulary.css";
 import "./styles/review.css";
+import "./styles/editorial-indexes.css";
+import "./styles/learning-flow.css";
 
 const root = document.getElementById("root");
 

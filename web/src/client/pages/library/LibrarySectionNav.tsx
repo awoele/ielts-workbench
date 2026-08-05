@@ -9,8 +9,8 @@ const sections: ReadonlyArray<{
   readonly href: string;
   readonly label: string;
 }> = [
-  { id: "saved", href: "/library", label: "已保存" },
-  { id: "practice", href: "/library/practice", label: "练习" },
+  { id: "saved", href: "/library", label: "收藏" },
+  { id: "practice", href: "/library/practice", label: "题库" },
   { id: "editorial", href: "/library/editorial", label: "外刊" },
   { id: "sources", href: "/library/sources", label: "来源" },
 ];
@@ -36,7 +36,7 @@ export function LibrarySectionNav({
   current: LibrarySection;
 }) {
   return (
-    <nav className="section-navigation" aria-label="资料库分类">
+    <nav className="section-navigation library-channel-nav" aria-label="资料库分类">
       <ul>
         {sections.map((section) => (
           <li key={section.id}>

@@ -155,6 +155,15 @@ describe("application navigation", () => {
         .getByRole("link", { name: "IELTS workbench" })
         .getAttribute("href"),
     ).toBe("/");
+    expect(screen.getByText("Learn English with evidence").textContent).toBe(
+      "Learn English with evidence",
+    );
+    expect(
+      screen.getByRole("link", { name: "搜索题库" }).getAttribute("href"),
+    ).toBe("/library/practice?focus=search");
+    expect(
+      screen.getByRole("link", { name: "今日继续" }).getAttribute("href"),
+    ).toBe("/practice");
     const expectedDestinations = PRIMARY_NAV_ROUTES.map((route) => route.path);
     const links = within(navigation).getAllByRole("link");
 
@@ -178,6 +187,9 @@ describe("application navigation", () => {
     expect(settingsLink.getAttribute("href")).toBe("/settings");
     expect(navigation.contains(settingsLink)).toBe(false);
     expect(settingsLink.classList.contains("site-masthead__settings")).toBe(true);
+    expect(
+      document.querySelector(".site-masthead__channel-row"),
+    ).not.toBeNull();
 
     const main = screen.getByRole("main");
     expect(main.id).toBe("main-content");

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 
+import { EditorialSectionHeader } from "../../components/editorial";
 import {
   RESOURCE_CATEGORY_LABELS,
   STUDY_RESOURCES,
@@ -24,8 +25,7 @@ const resourceFilters: ReadonlyArray<{
 const SOURCE_PAGE_SIZE = 18;
 
 export function LibrarySourcesPage() {
-  const [resourceFilter, setResourceFilter] =
-    useState<ResourceFilter>("all");
+  const [resourceFilter, setResourceFilter] = useState<ResourceFilter>("all");
   const [resourceQuery, setResourceQuery] = useState("");
   const [resourcePage, setResourcePage] = useState(1);
 
@@ -53,25 +53,31 @@ export function LibrarySourcesPage() {
     resourcePage * SOURCE_PAGE_SIZE,
   );
 
-  useEffect(() => {
-    setResourcePage(1);
-  }, [resourceFilter, resourceQuery]);
+  useEffect(() => setResourcePage(1), [resourceFilter, resourceQuery]);
 
   useEffect(() => {
-    if (resourcePage > resourcePageCount) {
-      setResourcePage(resourcePageCount);
-    }
+    if (resourcePage > resourcePageCount) setResourcePage(resourcePageCount);
   }, [resourcePage, resourcePageCount]);
 
   return (
-    <div className="page page--library page--library-sources">
-      <header className="saved-page-header library-panel__header">
-        <h1>来源</h1>
-        <p>{STUDY_RESOURCES.length} 个</p>
-      </header>
+    <div className="page page--library page--library-sources editorial-index library-index">
+      <EditorialSectionHeader
+        eyebrow="Reference desks"
+        title="来源"
+        headingLevel={1}
+        description="官方样题、练习网站与语言工具。"
+      />
       <LibrarySectionNav current="sources" />
 
-      <section className="library-panel" aria-label="题源网站">
+      <section className="library-source-desk" aria-labelledby="study-source-title">
+        <EditorialSectionHeader
+          id="study-source-title"
+          eyebrow="IELTS & English"
+          title="学习来源"
+          headingLevel={2}
+          description={`${STUDY_RESOURCES.length} 个官方、练习与语言参考入口。`}
+        />
+
         <div className="library-source-controls">
           <label>
             <span className="visually-hidden">搜索题源网站</span>
@@ -79,7 +85,7 @@ export function LibrarySourcesPage() {
               type="search"
               value={resourceQuery}
               aria-label="搜索题源网站"
-              placeholder="搜索"
+              placeholder="搜索来源"
               onChange={(event) => setResourceQuery(event.currentTarget.value)}
             />
           </label>
@@ -97,7 +103,7 @@ export function LibrarySourcesPage() {
           </div>
         </div>
 
-        <p className="library-panel__count visually-hidden" role="status">
+        <p className="visually-hidden" role="status">
           {visibleResources.length} 个结果
         </p>
         {visibleResources.length === 0 ? (
@@ -125,6 +131,7 @@ export function LibrarySourcesPage() {
             ))}
           </ol>
         )}
+
         {resourcePageCount > 1 ? (
           <nav className="library-pagination" aria-label="题源网站分页">
             <button
@@ -141,9 +148,7 @@ export function LibrarySourcesPage() {
               type="button"
               disabled={resourcePage === resourcePageCount}
               onClick={() =>
-                setResourcePage((page) =>
-                  Math.min(resourcePageCount, page + 1),
-                )
+                setResourcePage((page) => Math.min(resourcePageCount, page + 1))
               }
             >
               下一页
@@ -172,14 +177,10 @@ function SourceItem({
           <span>{RESOURCE_CATEGORY_LABELS[resource.category]}</span>
           <span>{resource.owner}</span>
         </div>
-        <h2>{resource.title}</h2>
+        <h3>{resource.title}</h3>
         <p>{resource.useFor}</p>
       </article>
-      <a
-        href={resource.url}
-        target="_blank"
-        rel="noopener noreferrer"
-      >
+      <a href={resource.url} target="_blank" rel="noopener noreferrer">
         打开网站
       </a>
     </li>

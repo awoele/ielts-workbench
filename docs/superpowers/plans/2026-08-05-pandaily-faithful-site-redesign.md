@@ -2,9 +2,9 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use the local `ielts-workbench` and `frontend-design` skills. Execute this plan task-by-task with tests before implementation and keep each commit independently buildable.
 
-**Goal:** Rebuild IELTS Workbench as a coherent Pandaily-like editorial learning site and replace generic placeholder photography with locally bundled, license-verified public-domain or CC0 film frames.
+**Goal:** Rebuild IELTS Workbench as a coherent Pandaily-like editorial learning site and replace generic placeholder photography with locally bundled photographs selected from the user's own site, awoelexuan.com.
 
-**Architecture:** Keep the existing router, learning data, scoring, persistence, authentication, Gemini worker, and source contracts. Add one shared editorial presentation layer (`EditorialMasthead`, `LeadMosaic`, `EditorialStoryCard`, `LatestStrip`, `SignalBand`, and `DetailShell`) and map every existing page onto either an editorial index or an editorial detail shell. All film imagery is stored locally, resolved through the existing `StudyPhoto` registry, and documented in a machine-checkable license ledger.
+**Architecture:** Keep the existing router, learning data, scoring, persistence, authentication, Gemini worker, and source contracts. Add one shared editorial presentation layer (`EditorialMasthead`, `LeadMosaic`, `EditorialStoryCard`, `LatestStrip`, `SignalBand`, and `DetailShell`) and map every existing page onto either an editorial index or an editorial detail shell. All study imagery is stored locally, resolved through the existing `StudyPhoto` registry, and documented in a machine-checkable authorization ledger.
 
 **Tech Stack:** React 19, TypeScript 5.9, Vite 8, CSS, Vitest + Testing Library, Playwright, Cloudflare Worker/Pages, Sharp for deterministic WebP conversion.
 
@@ -15,8 +15,7 @@
 - Use `#ffffff` for index canvases, `#f9fafb` for detail canvases, `#111111` for ink, and `#e53935` for the single accent.
 - Fraunces is reserved for English editorial display titles; Manrope/Noto Sans SC is used for Chinese and UI; IBM Plex Mono is used for numeric evidence.
 - Ordinary story cards have no rounded container, fill, or shadow. Detail tools may use an 8px white panel with a light shadow.
-- Do not hotlink or copy FilmGrab, Screenmusings, ShotDeck, or Flim images. They are reference links only.
-- Bundle only film frames with an explicit public-domain/CC0 or user-owned license. Record exact source URL, work title, author/studio when known, license, source file, crop, and local output.
+- Bundle only the photographs selected from awoelexuan.com and explicitly authorized by the user for IELTS Workbench. Record the exact source URL, authorization date, source checksum, crop, and local output.
 - Keep images under 350KB, strip metadata, and use descriptive alt text. Failed images retain layout through the existing fallback.
 - Keep the primary navigation as 今日 / 练习 / 复盘 / 资料库; keep 设置 secondary.
 - Preserve Today → Practice → Result → Review → Next Task.
@@ -24,14 +23,14 @@
 
 ---
 
-### Task 1: Build the licensed film-frame asset pack
+### Task 1: Build the owner-authorized photography pack
 
 **Files:**
 - Modify: `web/src/client/media/study-photos.ts`
 - Modify: `web/tests/client/study-photos.test.ts`
 - Modify: `web/docs/photography-licenses.md`
 - Add: `web/src/client/assets/photography/*.webp`
-- Add: `web/scripts/prepare-film-stills.mjs`
+- Add: `web/scripts/prepare-owner-photos.mjs`
 
 **Contract:**
 
@@ -42,17 +41,17 @@ export interface StudyPhoto {
   focalPoint: string;
   credit: string;
   sourceUrl: string;
-  license: "Public domain" | "CC0 1.0";
+  license: "User-owned; authorized for IELTS Workbench on 2026-08-05";
 }
 ```
 
 - [ ] Add a failing test that requires every mapped asset to exist, begin with a WebP RIFF header, remain below 350KB, have a non-empty alt/credit/source/license, appear in the ledger, and never use a restricted-domain URL.
-- [ ] Run `npm run test:client -- --run tests/client/study-photos.test.ts` from `web`; expect failure for the new film keys/assets.
-- [ ] Add exact authoritative source records, then download only the verified source files and convert them with Sharp to 1600px-long-edge WebP, stripped metadata, quality 78–84.
-- [ ] Replace the ten generic mappings with the verified film-frame mappings; preserve stable exported key names so page logic does not change.
+- [ ] Run `npm run test:client -- --run tests/client/study-photos.test.ts` from `web`; expect failure for the new owner-photo keys/assets.
+- [ ] Add exact awoelexuan.com storage records, pin each object generation and SHA-256, then convert the verified source files with Sharp to 1600px-long-edge WebP with metadata stripped.
+- [ ] Replace the ten generic mappings with the owner-authorized photo mappings; preserve stable exported key names so page logic does not change.
 - [ ] Delete superseded local photographs only after `rg` confirms no remaining imports.
 - [ ] Run the focused test; expect pass.
-- [ ] Commit: `feat: replace study photos with licensed film frames`.
+- [ ] Commit: `feat: use owner photography across study pages`.
 
 ---
 
@@ -158,11 +157,10 @@ export interface DetailShellProps {
 - Modify: `web/tests/client/editorial-library.test.tsx`
 - Add: `web/tests/client/library-sources.test.tsx`
 
-- [ ] Add failing tests that distinguish 收藏 / 题库 / 外刊 / 来源, retain search/filter/favorites behavior, and require a “电影构图参考” section with external links but no embedded restricted-site media.
+- [ ] Add failing tests that distinguish 收藏 / 题库 / 外刊 / 来源 and retain search/filter/favorites behavior.
 - [ ] Run the three focused library tests; expect failures for the new structure/reference section.
 - [ ] Build Library as a compact section directory with a saved-item feed, not a mixed tool dashboard.
 - [ ] Keep question browsing and PDF/original-practice behavior intact while rendering results as a responsive editorial feed; favorite action sits in metadata/actions, never steals title width.
-- [ ] Add FilmGrab, Screenmusings, ShotDeck, and Flim as clearly labeled off-site research references only.
 - [ ] Re-run focused tests; expect pass.
 - [ ] Commit: `feat: clarify the editorial library hierarchy`.
 
@@ -246,6 +244,6 @@ export interface DetailShellProps {
 
 - Ten key desktop screenshots and ten matching mobile screenshots show one consistent editorial system.
 - Every visible study image is local, responsive, credited, ledgered, and license-verified.
-- Restricted film-reference sites are linked only in the sources directory and are never hotlinked or bundled.
+- Every study photograph is an owner-authorized local derivative; the public app does not hotlink source images.
 - Practice submission, answer checking, result storage, review navigation, favorites, editorial reading, vocabulary extraction, and login all remain functional.
 - Typecheck, client tests, worker tests, unit/audit tests, build, and critical Playwright flows pass.

@@ -92,13 +92,17 @@ afterEach(() => {
 });
 
 describe("catalog pages", () => {
-  it("opens as a saved-only library and keeps discovery in its own section", () => {
+  it("opens as a saved-only library and keeps discovery in named channels", () => {
     render(<LibraryPage />);
 
-    expect(screen.getByRole("heading", { name: "已保存" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "已保存" })).toHaveAttribute(
+    expect(screen.getByRole("heading", { name: "收藏" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "收藏" })).toHaveAttribute(
       "aria-current",
       "page",
+    );
+    expect(screen.getByRole("link", { name: "题库" })).toHaveAttribute(
+      "href",
+      "/library/practice",
     );
     expect(screen.queryByText("学习工具")).not.toBeInTheDocument();
     expect(screen.queryByText("我的收藏")).not.toBeInTheDocument();
@@ -166,10 +170,10 @@ describe("catalog pages", () => {
 
     await screen.findByText("Roman Tunnels");
     expect(
-      container.querySelector(".library-panel__header p"),
-    ).toHaveTextContent("1 项");
+      container.querySelector(".library-index__count"),
+    ).toHaveTextContent("1项已保存");
     expect(
-      screen.getByRole("heading", { name: "1 项保存内容已失效" }),
+      screen.getByRole("heading", { name: "1 项收藏已失效" }),
     ).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "移除失效内容" }));
@@ -194,6 +198,7 @@ describe("catalog pages", () => {
       "https://ielts.org/take-a-test/preparation-resources/sample-test-questions/academic-test",
     );
     expect(screen.queryByText("学习工具")).not.toBeInTheDocument();
+    expect(screen.queryByText("电影构图参考")).not.toBeInTheDocument();
   });
 
   it("offers a clear recovery action when source search has no matches", async () => {
@@ -215,12 +220,18 @@ describe("catalog pages", () => {
   it("opens the practice catalog with a URL-provided skill filter", async () => {
     render(<LibraryPracticePage initialSkill="reading" />);
 
-    expect(screen.getByRole("heading", { name: "练习" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "练习" })).toHaveAttribute(
+    expect(screen.getByRole("heading", { name: "题库" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "题库" })).toHaveAttribute(
       "aria-current",
       "page",
     );
     expect(await screen.findByLabelText("科目")).toHaveValue("reading");
+  });
+
+  it("focuses the catalogue search when opened from the masthead search", async () => {
+    render(<LibraryPracticePage initialSkill={null} focusSearch />);
+
+    expect(await screen.findByRole("searchbox", { name: "搜索题目" })).toHaveFocus();
   });
 });
 
@@ -314,7 +325,7 @@ describe("local learning loop entry points", () => {
       practicePath(sessionContentId),
     );
     expect(
-      await screen.findByRole("link", { name: "开始稍后练：Reading drill one" }),
+      await screen.findByRole("link", { name: "开始：Reading drill one" }),
     ).toHaveAttribute("href", practicePath("direct:reading-drill-one"));
   });
 });

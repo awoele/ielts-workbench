@@ -262,20 +262,19 @@ describe("PracticePage", () => {
 
     expect(screen.getByRole("heading", { name: "练习" })).toBeVisible();
     for (const [label, skill] of [
-      ["Listening", "listening"],
-      ["Reading", "reading"],
-      ["Writing", "writing"],
-      ["Speaking", "speaking"],
+      ["听力", "listening"],
+      ["阅读", "reading"],
+      ["写作", "writing"],
+      ["口语", "speaking"],
     ] as const) {
       expect(screen.getByRole("link", { name: label })).toHaveAttribute(
         "href",
         `/library/practice?skill=${skill}`,
       );
     }
-    expect(screen.getByRole("link", { name: "使用我的材料" })).toHaveAttribute(
-      "href",
-      "/practice/user-material",
-    );
+    expect(
+      screen.getByRole("link", { name: /用自己的材料作答/u }),
+    ).toHaveAttribute("href", "/practice/user-material");
     expect(screen.queryByText("个人工具")).not.toBeInTheDocument();
     expect(screen.queryByText("学习工具")).not.toBeInTheDocument();
   });
@@ -324,7 +323,7 @@ describe("PracticePage", () => {
     expect(
       await screen.findByRole("heading", { name: "练习不可用" }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "返回练习库" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "返回题库" })).toHaveAttribute(
       "href",
       "/library/practice",
     );

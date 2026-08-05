@@ -10,6 +10,7 @@ import {
   listDueVocabularyCards,
   type VocabularyWorkspaceStore,
 } from "../../vocabulary/workspace";
+import { SignalBand } from "../../components/editorial";
 import { ReviewSectionNav } from "./ReviewSectionNav";
 
 function openReview(event: MouseEvent<HTMLAnchorElement>): void {
@@ -123,6 +124,28 @@ export function ReviewIndexPage({
           </ol>
         )}
       </section>
+
+      <SignalBand
+        eyebrow="REVIEW SIGNAL"
+        title="先清空到期项，再开始新练习"
+        summary="这里只统计当前设备上已经到期、可以立即处理的复盘内容。"
+        stats={[
+          { label: "全部到期", value: String(due.length), note: "项" },
+          {
+            label: "错题",
+            value: String(due.filter((item) => item.href === "/review/mistakes").length),
+            note: "题",
+          },
+          {
+            label: "词卡",
+            value: String(due.filter((item) => item.href === "/review/vocabulary").length),
+            note: "张",
+          },
+        ]}
+        actionLabel={due.length > 0 ? "开始复盘" : "去练习"}
+        actionHref={due[0]?.href ?? "/practice"}
+        onNavigate={(href) => navigate(href)}
+      />
     </div>
   );
 }

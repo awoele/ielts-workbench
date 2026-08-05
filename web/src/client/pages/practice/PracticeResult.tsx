@@ -220,7 +220,7 @@ export function PracticeResult({
       <ol className="review-list">
         {submission.results.map((result) => (
           <li
-            className="surface-card"
+            className="review-list__item"
             key={result.question_id}
             data-correct={result.is_correct ? "true" : "false"}
           >

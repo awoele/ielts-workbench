@@ -79,7 +79,10 @@ export function ReviewHistoryPage(options: ReviewHistoryPageProps) {
   return (
     <div className="page page--progress">
       <header className="progress-header">
-        <h1>学习记录</h1>
+        <div>
+          <p className="eyebrow">REVIEW HISTORY</p>
+          <h1>学习记录</h1>
+        </div>
         <div className="progress-header__status">
           <p data-sync-state={history.syncState} aria-live="polite">
             {syncCopy}

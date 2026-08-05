@@ -57,16 +57,21 @@ describe("editorial design system", () => {
     expect(screen.queryByRole("img")).toBeNull();
   });
 
-  it("defines the approved palette and card radius", () => {
+  it("defines the approved editorial palette, measures, and detail radius", () => {
     const css = readFileSync(
       resolve(process.cwd(), "src/client/styles/tokens.css"),
       "utf8",
     ).toLowerCase();
 
-    expect(css).toContain("--paper: #fbfbf9");
+    expect(css).toContain("--canvas-home: #ffffff");
+    expect(css).toContain("--canvas-detail: #f9fafb");
     expect(css).toContain("--surface: #ffffff");
-    expect(css).toContain("--accent: #d32f2f");
+    expect(css).toContain("--ink: #111111");
+    expect(css).toContain("--accent: #e53935");
+    expect(css).toContain("--signal-surface: #004c55");
+    expect(css).toContain("--page-max: 1380px");
+    expect(css).toContain("--detail-max: 1280px");
     expect(css).toContain("--radius-medium: 8px");
-    expect(css).toContain("--shadow-sm:");
+    expect(css).toContain("--shadow-detail:");
   });
 });

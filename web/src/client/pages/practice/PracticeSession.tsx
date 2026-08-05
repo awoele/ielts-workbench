@@ -39,7 +39,7 @@ export function PracticeSession({
       </nav>
 
       <header
-        className="practice-paper-header practice-paper-header--session surface-card"
+        className="practice-paper-header practice-paper-header--session"
         data-practice-header
       >
         <div className="practice-paper-header__copy">
