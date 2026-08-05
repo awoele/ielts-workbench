@@ -9,8 +9,7 @@ import {
   type EditorialStory,
 } from "../../components/editorial";
 import {
-  photoForPracticeItem,
-  STUDY_PHOTOS,
+  photoForCardIndex,
 } from "../../media/study-photos";
 import {
   findPracticeItem,
@@ -25,6 +24,9 @@ export interface PracticeLandingProps {
   readonly unavailableContent?: boolean;
 }
 
+const PRACTICE_LEAD_PHOTO_OFFSET = 18;
+const PRACTICE_SUBJECT_PHOTO_OFFSET = 24;
+
 const skillStories: readonly EditorialStory[] = [
   {
     id: "practice-listening",
@@ -32,7 +34,7 @@ const skillStories: readonly EditorialStory[] = [
     title: "听力",
     summary: "听完整材料，在答题纸上留下可以核对的答案。",
     meta: ["音频", "题型训练"],
-    photo: STUDY_PHOTOS.listening,
+    photo: photoForCardIndex(0, PRACTICE_SUBJECT_PHOTO_OFFSET),
     href: "/library/practice?skill=listening",
     actionLabel: "选择听力练习",
   },
@@ -42,7 +44,7 @@ const skillStories: readonly EditorialStory[] = [
     title: "阅读",
     summary: "用原文证据核对答案、同义替换和干扰项。",
     meta: ["Academic", "证据核对"],
-    photo: STUDY_PHOTOS.reading,
+    photo: photoForCardIndex(1, PRACTICE_SUBJECT_PHOTO_OFFSET),
     href: "/library/practice?skill=reading",
     actionLabel: "选择阅读练习",
   },
@@ -52,7 +54,7 @@ const skillStories: readonly EditorialStory[] = [
     title: "写作",
     summary: "完成 Task 1 或 Task 2，再进入练习反馈与修改。",
     meta: ["Task 1 / 2", "练习反馈"],
-    photo: STUDY_PHOTOS.writing,
+    photo: photoForCardIndex(2, PRACTICE_SUBJECT_PHOTO_OFFSET),
     href: "/library/practice?skill=writing",
     actionLabel: "选择写作练习",
   },
@@ -62,7 +64,7 @@ const skillStories: readonly EditorialStory[] = [
     title: "口语",
     summary: "围绕话题卡完整表达，并保留转写作为复盘证据。",
     meta: ["Part 1 / 2 / 3", "转写复盘"],
-    photo: STUDY_PHOTOS.speaking,
+    photo: photoForCardIndex(3, PRACTICE_SUBJECT_PHOTO_OFFSET),
     href: "/library/practice?skill=speaking",
     actionLabel: "选择口语练习",
   },
@@ -182,13 +184,13 @@ function buildPrimaryStory(
       title: session.content.title,
       summary: "回到上次停下的位置，已填写的答案仍在本机。",
       meta: ["进行中"],
-      photo: photoForPracticeItem(session.content.contentId, ["reading"]),
+      photo: photoForCardIndex(0, PRACTICE_LEAD_PHOTO_OFFSET),
       href: practicePath(session.content.contentId),
       actionLabel: "继续",
     };
   }
-  if (queuedPractice) return storyForPracticeItem(queuedPractice, "Up next");
-  if (firstPractice) return storyForPracticeItem(firstPractice, "Start here");
+  if (queuedPractice) return storyForPracticeItem(queuedPractice, "Up next", 0);
+  if (firstPractice) return storyForPracticeItem(firstPractice, "Start here", 0);
   return null;
 }
 
@@ -198,7 +200,9 @@ function buildSecondaryStories(
   queuedPractice: PracticeIndexItem | null,
 ): readonly EditorialStory[] {
   if (!session || queuedContentId === null) return [];
-  if (queuedPractice) return [storyForPracticeItem(queuedPractice, "Saved for later")];
+  if (queuedPractice) {
+    return [storyForPracticeItem(queuedPractice, "Saved for later", 1)];
+  }
   return [
     {
       id: `queued-${queuedContentId}`,
@@ -206,7 +210,7 @@ function buildSecondaryStories(
       title: "稍后练习",
       summary: "队列里的下一项内容。",
       meta: ["稍后练"],
-      photo: STUDY_PHOTOS.library,
+      photo: photoForCardIndex(1, PRACTICE_LEAD_PHOTO_OFFSET),
       href: practicePath(queuedContentId),
       actionLabel: "开始",
     },
@@ -216,6 +220,7 @@ function buildSecondaryStories(
 function storyForPracticeItem(
   item: PracticeIndexItem,
   category: string,
+  index: number,
 ): EditorialStory {
   return {
     id: item.id,
@@ -226,7 +231,7 @@ function storyForPracticeItem(
       item.skills.map((skill) => skillLabels[skill]).join(" / "),
       item.questionCount === null ? "自助核对" : `${item.questionCount} 题`,
     ],
-    photo: photoForPracticeItem(item.id, item.skills),
+    photo: photoForCardIndex(index, PRACTICE_LEAD_PHOTO_OFFSET),
     href: practicePath(item.id),
     actionLabel: "开始",
   };

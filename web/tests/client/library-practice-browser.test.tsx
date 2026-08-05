@@ -67,6 +67,13 @@ describe("LibraryPracticeBrowser", () => {
     expect(
       container.querySelectorAll(".practice-question-browser__card img"),
     ).toHaveLength(24);
+    const firstPageSources = Array.from(
+      container.querySelectorAll<HTMLImageElement>(
+        ".practice-question-browser__card img",
+      ),
+      (image) => image.getAttribute("src"),
+    );
+    expect(new Set(firstPageSources).size).toBe(24);
     expect(
       container.querySelectorAll('[data-media-placeholder="true"]'),
     ).toHaveLength(0);
@@ -74,6 +81,13 @@ describe("LibraryPracticeBrowser", () => {
 
     await user.click(screen.getByRole("button", { name: "下一页" }));
     expect(screen.getByText(/第 2 页，共/u)).toBeInTheDocument();
+    const secondPageSources = Array.from(
+      container.querySelectorAll<HTMLImageElement>(
+        ".practice-question-browser__card img",
+      ),
+      (image) => image.getAttribute("src"),
+    );
+    expect(new Set(secondPageSources).size).toBe(secondPageSources.length);
   });
 
   it("starts every content kind through its exact practice route", async () => {

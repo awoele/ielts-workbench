@@ -87,6 +87,13 @@ describe("TodayPage", () => {
     expect(document.querySelector("[data-lead-mosaic]")).toBeInTheDocument();
     expect(document.querySelectorAll(".latest-strip__item")).toHaveLength(4);
     expect(document.querySelectorAll(".today-index__library [data-editorial-story]")).toHaveLength(4);
+    const visibleSources = Array.from(
+      document.querySelectorAll<HTMLImageElement>(
+        "[data-today-hero] img, .today-index__library img",
+      ),
+      (image) => image.getAttribute("src"),
+    );
+    expect(new Set(visibleSources).size).toBe(visibleSources.length);
     await user.click(
       screen.getByRole("link", {
         name: /开始.*Pocket wetlands above the city/u,

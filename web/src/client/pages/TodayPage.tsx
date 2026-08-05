@@ -13,9 +13,7 @@ import {
   resolveAppRoute,
 } from "../app/router";
 import {
-  photoForPracticeItem,
-  STUDY_PHOTOS,
-  type StudyPhoto,
+  photoForCardIndex,
 } from "../media/study-photos";
 import type { TodayTask } from "../study-loop/model";
 import {
@@ -30,6 +28,9 @@ export interface TodayPageProps {
   readonly onOpenPractice: (contentId: string) => void;
 }
 
+const TODAY_TASK_PHOTO_OFFSET = 0;
+const TODAY_SUBJECT_PHOTO_OFFSET = 12;
+
 const skillStories: readonly EditorialStory[] = [
   {
     id: "today-skill-listening",
@@ -37,7 +38,7 @@ const skillStories: readonly EditorialStory[] = [
     title: "听清信息，再把答案留在纸面上",
     summary: "进入听力题库，按题型和来源挑选下一组练习。",
     meta: ["音频训练", "站内作答"],
-    photo: STUDY_PHOTOS.listening,
+    photo: photoForCardIndex(0, TODAY_SUBJECT_PHOTO_OFFSET),
     href: "/library/practice?skill=listening",
     actionLabel: "浏览听力",
   },
@@ -47,7 +48,7 @@ const skillStories: readonly EditorialStory[] = [
     title: "从段落证据找到唯一成立的答案",
     summary: "完成阅读、提交核对，再把错因带进复盘。",
     meta: ["Academic", "证据核对"],
-    photo: STUDY_PHOTOS.reading,
+    photo: photoForCardIndex(1, TODAY_SUBJECT_PHOTO_OFFSET),
     href: "/library/practice?skill=reading",
     actionLabel: "浏览阅读",
   },
@@ -57,7 +58,7 @@ const skillStories: readonly EditorialStory[] = [
     title: "把想法写成可修改的英语",
     summary: "保留草稿与练习反馈，下一轮只改最关键的问题。",
     meta: ["Task 1 / 2", "练习反馈"],
-    photo: STUDY_PHOTOS.writing,
+    photo: photoForCardIndex(2, TODAY_SUBJECT_PHOTO_OFFSET),
     href: "/library/practice?skill=writing",
     actionLabel: "浏览写作",
   },
@@ -67,7 +68,7 @@ const skillStories: readonly EditorialStory[] = [
     title: "用一次完整表达留下复盘证据",
     summary: "从话题卡开始，记录转写、词汇和下一次改法。",
     meta: ["Part 1 / 2 / 3", "口语练习"],
-    photo: STUDY_PHOTOS.speaking,
+    photo: photoForCardIndex(3, TODAY_SUBJECT_PHOTO_OFFSET),
     href: "/library/practice?skill=speaking",
     actionLabel: "浏览口语",
   },
@@ -86,8 +87,10 @@ export function TodayPage({ onOpenPractice }: TodayPageProps) {
     navigate(href);
   };
 
-  const primaryStory = primary ? storyForTask(primary, true) : null;
-  const secondaryStories = secondary.map((task) => storyForTask(task, false));
+  const primaryStory = primary ? storyForTask(primary, 0) : null;
+  const secondaryStories = secondary.map((task, index) =>
+    storyForTask(task, index + 1),
+  );
   const latestItems = buildLatestItems(plan.tasks);
 
   return (
@@ -181,27 +184,17 @@ export function TodayPage({ onOpenPractice }: TodayPageProps) {
   );
 }
 
-function storyForTask(task: TodayTask, eager: boolean): EditorialStory {
+function storyForTask(task: TodayTask, index: number): EditorialStory {
   return {
     id: task.id,
     category: taskCategory(task),
     title: task.title,
     summary: taskSummary(task),
     meta: [taskMeta(task)],
-    photo: photoForTask(task, eager),
+    photo: photoForCardIndex(index, TODAY_TASK_PHOTO_OFFSET),
     href: task.href,
     actionLabel: task.actionLabel,
   };
-}
-
-function photoForTask(task: TodayTask, primary: boolean): StudyPhoto {
-  const route = resolveAppRoute(task.href).route;
-  if (route.id === "practice-content" && route.params.contentId) {
-    return photoForPracticeItem(route.params.contentId, ["reading"]);
-  }
-  if (task.kind === "due-review") return STUDY_PHOTOS.vocabulary;
-  if (task.kind === "queue") return STUDY_PHOTOS.library;
-  return primary ? STUDY_PHOTOS.today : STUDY_PHOTOS.editorial;
 }
 
 function taskCategory(task: TodayTask): string {

@@ -227,10 +227,8 @@ describe("editorial library", () => {
     );
     const issueImage = recent.querySelector(".editorial-story-card img");
     expect(issueImage).toBeInTheDocument();
-    expect(issueImage).toHaveAttribute(
-      "alt",
-      expect.stringContaining("metal staircase"),
-    );
+    expect(issueImage).toHaveAttribute("src", expect.stringMatching(/\.webp$/u));
+    expect(issueImage?.getAttribute("alt")?.trim()).not.toBe("");
     expect(
       search.compareDocumentPosition(recent) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();

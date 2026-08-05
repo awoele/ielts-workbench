@@ -8,11 +8,16 @@ import {
   EditorialStoryCard,
   type EditorialStory,
 } from "../components/editorial";
-import { photoForPracticeItem } from "../media/study-photos";
+import {
+  photoForCardIndex,
+  type StudyPhoto,
+} from "../media/study-photos";
 import { usePracticeFavorites } from "../practice/favorites";
 import type { PracticeIndexItem } from "../practice/question-index";
 import { usePracticeInventory } from "../practice/usePracticeInventory";
 import { LibrarySectionNav } from "./library/LibrarySectionNav";
+
+const SAVED_PHOTO_OFFSET = 28;
 
 export function LibraryPage() {
   const inventory = usePracticeInventory();
@@ -78,9 +83,10 @@ export function LibraryPage() {
           <div className="library-results" aria-live="polite">
             <p className="visually-hidden">已保存 {favoriteItems.length} 项</p>
             <ol className="library-list editorial-feed-grid">
-              {favoriteItems.map((item) => (
+              {favoriteItems.map((item, index) => (
                 <SavedItem
                   item={item}
+                  photo={photoForCardIndex(index, SAVED_PHOTO_OFFSET)}
                   onRemove={() => removeFavorite(item.id)}
                   key={item.id}
                 />
@@ -141,9 +147,11 @@ function LibraryNotice({
 
 function SavedItem({
   item,
+  photo,
   onRemove,
 }: {
   item: PracticeIndexItem;
+  photo: StudyPhoto;
   onRemove: () => void;
 }) {
   const story: EditorialStory = {
@@ -154,7 +162,7 @@ function SavedItem({
       item.skills.map((skill) => skillLabels[skill]).join(" / "),
       item.questionCount === null ? item.taskType : `${item.questionCount} 题`,
     ],
-    photo: photoForPracticeItem(item.id, item.skills),
+    photo,
     href: practicePath(item.id),
     actionLabel: "开始学习",
   };

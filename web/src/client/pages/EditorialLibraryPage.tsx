@@ -19,11 +19,16 @@ import {
   EditorialStoryCard,
   type EditorialStory,
 } from "../components/editorial";
-import { photoForEditorialCard } from "../media/study-photos";
+import {
+  photoForCardIndex,
+  type StudyPhoto,
+} from "../media/study-photos";
 import { createVocabularyWorkspaceStore } from "../vocabulary/workspace";
 import { LibrarySectionNav } from "./library/LibrarySectionNav";
 
 const DEFAULT_BASELINE_BAND = 4;
+const EDITORIAL_SEARCH_PHOTO_OFFSET = 4;
+const EDITORIAL_LIBRARY_PHOTO_OFFSET = 20;
 
 function currentBaselineBand(): number {
   try {
@@ -259,10 +264,11 @@ function SearchResults({
       ) : null}
       {status === "ready" && results.length > 0 ? (
         <ol className="editorial-result-list">
-          {results.map((result) => (
+          {results.map((result, index) => (
             <SearchResultRow
               key={result.id}
               result={result}
+              photo={photoForCardIndex(index, EDITORIAL_SEARCH_PHOTO_OFFSET)}
               article={articlesByUrl.get(result.url)}
               job={jobsByUrl.get(result.url)}
               selected={selectedResultId === result.id}
@@ -280,6 +286,7 @@ function SearchResults({
 
 function SearchResultRow({
   result,
+  photo,
   article,
   job,
   selected,
@@ -289,6 +296,7 @@ function SearchResultRow({
   onGenerate,
 }: {
   result: EditorialSearchResult;
+  photo: StudyPhoto;
   article: EditorialArticleSummary | undefined;
   job: EditorialGenerationJob | undefined;
   selected: boolean;
@@ -299,8 +307,6 @@ function SearchResultRow({
 }) {
   const completedSlug = article?.slug ?? job?.article_slug ?? null;
   const hasActiveJob = job !== undefined && isEditorialJobActive(job);
-  const photo = photoForEditorialCard(result.id);
-
   return (
     <li
       className="editorial-result-row"
@@ -404,8 +410,11 @@ function RecentIssues({
         />
       ) : (
         <ol className="editorial-issue-list editorial-feed-grid">
-          {articles.map((article) => {
-            const photo = photoForEditorialCard(article.slug);
+          {articles.map((article, index) => {
+            const photo = photoForCardIndex(
+              index,
+              EDITORIAL_LIBRARY_PHOTO_OFFSET,
+            );
             const story: EditorialStory = {
               id: article.slug,
               category: article.source_name,

@@ -8,7 +8,10 @@ import {
 
 import { practicePath } from "../app/router";
 import { skillLabels } from "../catalog/format";
-import { photoForPracticeItem } from "../media/study-photos";
+import {
+  photoForCardIndex,
+  type StudyPhoto,
+} from "../media/study-photos";
 import { usePracticeFavorites } from "../practice/favorites";
 import {
   filterPracticeIndex,
@@ -22,6 +25,7 @@ import { createQueueStore } from "../study-loop/queue-store";
 import { MediaFrame } from "./MediaFrame";
 
 const PAGE_SIZE = 24;
+const LIBRARY_PHOTO_OFFSET = 10;
 
 const kindLabels: Record<Exclude<PracticeIndexKindFilter, "all">, string> = {
   direct: "站内作答",
@@ -215,9 +219,13 @@ export function LibraryPracticeBrowser({
                 className="practice-question-browser__list"
                 aria-label="练习列表"
               >
-                {paginated.items.map((item) => (
+                {paginated.items.map((item, index) => (
                   <PracticeItem
                     item={item}
+                    photo={photoForCardIndex(
+                      (paginated.page - 1) * PAGE_SIZE + index,
+                      LIBRARY_PHOTO_OFFSET,
+                    )}
                     saved={favorites.isFavorite(item.id)}
                     queued={queuedIds.has(item.id)}
                     onToggleSaved={() => favorites.toggleFavorite(item.id)}
@@ -267,19 +275,19 @@ export function LibraryPracticeBrowser({
 
 function PracticeItem({
   item,
+  photo,
   saved,
   queued,
   onToggleSaved,
   onToggleQueued,
 }: {
   item: PracticeIndexItem;
+  photo: StudyPhoto;
   saved: boolean;
   queued: boolean;
   onToggleSaved: () => void;
   onToggleQueued: () => void;
 }) {
-  const photo = photoForPracticeItem(item.id, item.skills);
-
   return (
     <li data-kind={item.kind}>
       <article className="practice-question-browser__card">
