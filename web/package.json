@@ -17,6 +17,8 @@
     "auth:setup": "node scripts/create-access-verifier.mjs",
     "cloud-read:setup": "node scripts/create-cloud-read-token.mjs",
     "official:sync-local-assets": "node scripts/sync-private-official-assets.mjs",
+    "photos:unsplash": "node scripts/prepare-unsplash-photos.mjs",
+    "photos:contact-sheet": "node scripts/create-photo-contact-sheet.mjs",
     "official:sync-gcs": "powershell -ExecutionPolicy Bypass -File scripts/sync-private-official-to-gcs.ps1",
     "editorial:legacy:dry-run": "node scripts/import-legacy-editorial.mjs --source D:/Documents/随便/output",
     "editorial:legacy:upload": "node scripts/import-legacy-editorial.mjs --source D:/Documents/随便/output --upload --endpoint https://ielts.awoelexuan.com --bucket ielts-workbench-private-337893304981",

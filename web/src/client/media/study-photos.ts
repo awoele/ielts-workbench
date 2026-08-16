@@ -1,52 +1,40 @@
-import nature014MountainReflection from "../assets/photography/owner-nature-014-mountain-reflection.webp";
-import nature010CarWindowMountains from "../assets/photography/owner-nature-010-car-window-mountains.webp";
-import nature011MirrorMountains from "../assets/photography/owner-nature-011-mirror-mountains.webp";
-import nature012PinkMountainPlain from "../assets/photography/owner-nature-012-pink-mountain-plain.webp";
-import nature016PaleWinterShore from "../assets/photography/owner-nature-016-pale-winter-shore.webp";
-import nature020BlueLake from "../assets/photography/owner-nature-020-blue-lake.webp";
-import nature045MountainShadow from "../assets/photography/owner-nature-045-mountain-shadow.webp";
-import nature046CloudedPeaks from "../assets/photography/owner-nature-046-clouded-peaks.webp";
-import nature055GardenChurch from "../assets/photography/owner-nature-055-garden-church.webp";
-import nature057RainyGreenFields from "../assets/photography/owner-nature-057-rainy-green-fields.webp";
-import nature069WarmCloudedPeaks from "../assets/photography/owner-nature-069-warm-clouded-peaks.webp";
-import nature087ForestBacklight from "../assets/photography/owner-nature-087-forest-backlight.webp";
-import nature088LakeIsland from "../assets/photography/owner-nature-088-lake-island.webp";
-import nature091MistyLake from "../assets/photography/owner-nature-091-misty-lake.webp";
-import night003StairLight from "../assets/photography/owner-night-003-stair-light.webp";
-import portrait074ForestWalk from "../assets/photography/owner-portrait-074-forest-walk.webp";
-import portrait155DoubleExposure from "../assets/photography/owner-portrait-155-double-exposure.webp";
-import portrait156TreeShadow from "../assets/photography/owner-portrait-156-tree-shadow.webp";
-import street049NightStage from "../assets/photography/owner-street-049-night-stage.webp";
-import street051FerryWindow from "../assets/photography/owner-street-051-ferry-window.webp";
-import travel059ForestStream from "../assets/photography/owner-travel-059-forest-stream.webp";
-import travel060MountainThroughTrees from "../assets/photography/owner-travel-060-mountain-through-trees.webp";
-import travel067SeasideWindow from "../assets/photography/owner-travel-067-seaside-window.webp";
-import travel075AquariumFish from "../assets/photography/owner-travel-075-aquarium-fish.webp";
-import travel083WindowProfile from "../assets/photography/owner-travel-083-window-profile.webp";
-import travel104BlueCoast from "../assets/photography/owner-travel-104-blue-coast.webp";
-import travel107DistantShore from "../assets/photography/owner-travel-107-distant-shore.webp";
-import travel109WindTurbinesDusk from "../assets/photography/owner-travel-109-wind-turbines-dusk.webp";
-import travel110Sunset from "../assets/photography/owner-travel-110-sunset.webp";
-import travel115RockSilhouette from "../assets/photography/owner-travel-115-rock-silhouette.webp";
-import travel117Waterfront from "../assets/photography/owner-travel-117-waterfront.webp";
-import travel140Wildflowers from "../assets/photography/owner-travel-140-wildflowers.webp";
-import travel143GrazingSheep from "../assets/photography/owner-travel-143-grazing-sheep.webp";
+import mistyPeaks from "../assets/photography/unsplash-01-misty-peaks.webp";
+import darkDunes from "../assets/photography/unsplash-02-dark-dunes.webp";
+import blueMistLake from "../assets/photography/unsplash-03-blue-mist-lake.webp";
+import faroeCoast from "../assets/photography/unsplash-04-faroe-coast.webp";
+import stormIsland from "../assets/photography/unsplash-05-storm-island.webp";
+import redMountains from "../assets/photography/unsplash-06-red-mountains.webp";
+import mutedRockyCoast from "../assets/photography/unsplash-07-muted-rocky-coast.webp";
+import silverCoast from "../assets/photography/unsplash-08-silver-coast.webp";
+import autumnRoad from "../assets/photography/unsplash-09-autumn-road.webp";
+import shadowBuilding from "../assets/photography/unsplash-10-shadow-building.webp";
+import whiteStairwell from "../assets/photography/unsplash-11-white-stairwell.webp";
+import concreteWindows from "../assets/photography/unsplash-12-concrete-windows.webp";
+import sunlitLobby from "../assets/photography/unsplash-13-sunlit-lobby.webp";
+import industrialRoom from "../assets/photography/unsplash-14-industrial-room.webp";
+import brutalistRoom from "../assets/photography/unsplash-15-brutalist-room.webp";
+import whiteInterior from "../assets/photography/unsplash-16-white-interior.webp";
+import foggyNightStreet from "../assets/photography/unsplash-17-foggy-night-street.webp";
+import windowLight from "../assets/photography/unsplash-18-window-light.webp";
+import filmLightLeak from "../assets/photography/unsplash-19-film-light-leak.webp";
+import lonelyTower from "../assets/photography/unsplash-20-lonely-tower.webp";
+import horizontalLight from "../assets/photography/unsplash-21-horizontal-light.webp";
+import mountainPlane from "../assets/photography/unsplash-22-mountain-plane.webp";
+import fieldHouse from "../assets/photography/unsplash-23-field-house.webp";
+import beachFence from "../assets/photography/unsplash-24-beach-fence.webp";
 import type { MediaFrameProps } from "../components/MediaFrame";
 
 export interface StudyPhoto
   extends Pick<MediaFrameProps, "src" | "alt" | "focalPoint"> {
   credit: string;
   sourceUrl: string;
-  license: "User-owned; authorized for IELTS Workbench on 2026-08-05";
+  license: "Unsplash License";
 }
 
-const OWNER_CREDIT = "awoelexuan.com — user-owned photography";
-const OWNER_AUTHORIZATION =
-  "User-owned; authorized for IELTS Workbench on 2026-08-05";
-
-function ownerPhoto(
+function unsplashPhoto(
   src: string,
-  sourcePath: string,
+  photoId: string,
+  photographer: string,
   alt: string,
   focalPoint = "50% 50%",
 ): StudyPhoto {
@@ -54,242 +42,224 @@ function ownerPhoto(
     src,
     alt,
     focalPoint,
-    credit: OWNER_CREDIT,
-    sourceUrl: `https://storage.googleapis.com/shane-photos/photos/${sourcePath}`,
-    license: OWNER_AUTHORIZATION,
+    credit: `Photo by ${photographer} on Unsplash`,
+    sourceUrl: `https://unsplash.com/photos/${photoId}`,
+    license: "Unsplash License",
   };
 }
 
-export const STUDY_PHOTOS = {
-  today: {
-    src: travel110Sunset,
-    alt: "A person flying a drone beside wind turbines under an orange seaside sunset",
-    focalPoint: "44% 48%",
-    credit: OWNER_CREDIT,
-    sourceUrl:
-      "https://storage.googleapis.com/shane-photos/photos/travel/travel-110.jpg",
-    license: OWNER_AUTHORIZATION,
-  },
-  login: {
-    src: nature020BlueLake,
-    alt: "A pale blue lake mirroring a distant snow-covered mountain range",
-    focalPoint: "50% 54%",
-    credit: OWNER_CREDIT,
-    sourceUrl:
-      "https://storage.googleapis.com/shane-photos/photos/nature/nature-020.jpg",
-    license: OWNER_AUTHORIZATION,
-  },
-  listening: {
-    src: travel083WindowProfile,
-    alt: "A passenger profile silhouetted against snowy mountains through a car window",
-    focalPoint: "54% 50%",
-    credit: OWNER_CREDIT,
-    sourceUrl:
-      "https://storage.googleapis.com/shane-photos/photos/travel/travel-083.jpg",
-    license: OWNER_AUTHORIZATION,
-  },
-  reading: {
-    src: travel067SeasideWindow,
-    alt: "A woman in an orange cap framed by an open car window beside the sea",
-    focalPoint: "56% 54%",
-    credit: OWNER_CREDIT,
-    sourceUrl:
-      "https://storage.googleapis.com/shane-photos/photos/travel/travel-067.jpg",
-    license: OWNER_AUTHORIZATION,
-  },
-  writing: {
-    src: portrait155DoubleExposure,
-    alt: "A woman's face double-exposed with bare branches and a building",
-    focalPoint: "58% 48%",
-    credit: OWNER_CREDIT,
-    sourceUrl:
-      "https://storage.googleapis.com/shane-photos/photos/portrait/portrait-155.jpg",
-    license: OWNER_AUTHORIZATION,
-  },
-  speaking: {
-    src: portrait074ForestWalk,
-    alt: "Two women walking hand in hand along a railway through dense green foliage",
-    focalPoint: "50% 50%",
-    credit: OWNER_CREDIT,
-    sourceUrl:
-      "https://storage.googleapis.com/shane-photos/photos/portrait/portrait-074.jpg",
-    license: OWNER_AUTHORIZATION,
-  },
-  coast: {
-    src: nature014MountainReflection,
-    alt: "Snow-covered mountains glowing pink above their reflection in a calm lake",
-    focalPoint: "50% 52%",
-    credit: OWNER_CREDIT,
-    sourceUrl:
-      "https://storage.googleapis.com/shane-photos/photos/nature/nature-014.jpg",
-    license: OWNER_AUTHORIZATION,
-  },
-  library: {
-    src: night003StairLight,
-    alt: "Blue and violet lights tracing a metal staircase at night",
-    focalPoint: "52% 50%",
-    credit: OWNER_CREDIT,
-    sourceUrl:
-      "https://storage.googleapis.com/shane-photos/photos/night/night-003.jpg",
-    license: OWNER_AUTHORIZATION,
-  },
-  editorial: {
-    src: travel117Waterfront,
-    alt: "People seated beneath white umbrellas looking toward figures by the water",
-    focalPoint: "50% 55%",
-    credit: OWNER_CREDIT,
-    sourceUrl:
-      "https://storage.googleapis.com/shane-photos/photos/travel/travel-117.jpg",
-    license: OWNER_AUTHORIZATION,
-  },
-  vocabulary: {
-    src: portrait156TreeShadow,
-    alt: "A portrait layered with tree shadows in a pale double exposure",
-    focalPoint: "52% 44%",
-    credit: OWNER_CREDIT,
-    sourceUrl:
-      "https://storage.googleapis.com/shane-photos/photos/portrait/portrait-156.jpg",
-    license: OWNER_AUTHORIZATION,
-  },
-} satisfies Record<string, StudyPhoto>;
-
-const CURATED_CARD_PHOTOS = [
-  ownerPhoto(
-    nature010CarWindowMountains,
-    "nature/nature-010.jpg",
-    "Snow-covered mountains framed by a car window",
-  ),
-  ownerPhoto(
-    nature011MirrorMountains,
-    "nature/nature-011.jpg",
-    "Pink winter mountains reflected in a car mirror",
-  ),
-  ownerPhoto(
-    nature012PinkMountainPlain,
-    "nature/nature-012.jpg",
-    "A pink mountain range rising above a wide winter plain",
-  ),
-  ownerPhoto(
-    nature016PaleWinterShore,
-    "nature/nature-016.jpg",
-    "A pale winter shoreline fading into blue haze",
-  ),
-  ownerPhoto(
-    nature045MountainShadow,
-    "nature/nature-045.jpg",
-    "A mountain ridge emerging from deep blue shadow",
-  ),
-  ownerPhoto(
-    nature046CloudedPeaks,
-    "nature/nature-046.jpg",
-    "Clouds moving across snow-covered mountain peaks",
-  ),
-  ownerPhoto(
-    nature055GardenChurch,
-    "nature/nature-055.jpg",
-    "A small white church beyond a curved garden path",
-    "55% 50%",
-  ),
-  ownerPhoto(
-    nature057RainyGreenFields,
-    "nature/nature-057.jpg",
-    "Green fields and a distant hill seen through a rain-dark window",
-  ),
-  ownerPhoto(
-    nature069WarmCloudedPeaks,
-    "nature/nature-069.jpg",
-    "Warm clouds gathering around a snow-covered mountain ridge",
-  ),
-  ownerPhoto(
-    nature087ForestBacklight,
-    "nature/nature-087.jpg",
-    "Sunlight filtering through a quiet forest",
-  ),
-  ownerPhoto(
-    nature088LakeIsland,
-    "nature/nature-088.jpg",
-    "A small wooded island resting in a blue lake",
-  ),
-  ownerPhoto(
-    nature091MistyLake,
-    "nature/nature-091.jpg",
-    "A misty lake and distant islands in muted blue",
-  ),
-  ownerPhoto(
-    travel059ForestStream,
-    "travel/travel-059.jpg",
-    "A bright forest stream running over mossy stones",
-  ),
-  ownerPhoto(
-    travel060MountainThroughTrees,
-    "travel/travel-060.jpg",
-    "A snow-covered mountain framed by tall tree trunks",
-  ),
-  ownerPhoto(
-    travel075AquariumFish,
-    "travel/travel-075.jpg",
-    "A red-finned fish moving through a dark aquarium",
-  ),
-  ownerPhoto(
-    travel104BlueCoast,
-    "travel/travel-104.jpg",
-    "A sunlit headland above a deep blue coast",
-  ),
-  ownerPhoto(
-    travel107DistantShore,
-    "travel/travel-107.jpg",
-    "A distant shoreline beneath a pale evening sky",
-  ),
-  ownerPhoto(
-    travel109WindTurbinesDusk,
-    "travel/travel-109.jpg",
-    "Offshore wind turbines in a soft pink dusk",
-  ),
-  ownerPhoto(
-    travel115RockSilhouette,
-    "travel/travel-115.jpg",
-    "A figure silhouetted on rocks against a pastel sky",
-  ),
-  ownerPhoto(
-    travel140Wildflowers,
-    "travel/travel-140.jpg",
-    "Orange wildflowers glowing against a green background",
-  ),
-  ownerPhoto(
-    travel143GrazingSheep,
-    "travel/travel-143.jpg",
-    "Sheep grazing in a sunlit woodland clearing",
-  ),
-  ownerPhoto(
-    street049NightStage,
-    "street/street-049.jpg",
-    "A night performance glowing above a gathered crowd",
-  ),
-  ownerPhoto(
-    street051FerryWindow,
-    "street/street-051.jpg",
-    "A white ferry seen through a softly tinted window",
-  ),
-] as const;
+const PHOTO_MISTY_PEAKS = unsplashPhoto(
+  mistyPeaks,
+  "t4tn3SLE1z4",
+  "Jonas Degener",
+  "Dark mountain spires emerging through pale mist",
+  "50% 45%",
+);
+const PHOTO_DARK_DUNES = unsplashPhoto(
+  darkDunes,
+  "gY-EB9J1UPU",
+  "NIR HIMI",
+  "Layered black desert dunes beneath a hazy grey sky",
+  "50% 56%",
+);
+const PHOTO_BLUE_MIST_LAKE = unsplashPhoto(
+  blueMistLake,
+  "hrHsSoY4lWY",
+  "Rajesh Kavasseri",
+  "A blue mountain lake disappearing into soft mist",
+);
+const PHOTO_FAROE_COAST = unsplashPhoto(
+  faroeCoast,
+  "q0G3l6uCfPw",
+  "Evelin Magnus",
+  "A rocky grey coast below a cloud-covered ochre mountain",
+  "50% 46%",
+);
+const PHOTO_STORM_ISLAND = unsplashPhoto(
+  stormIsland,
+  "30ToFcp4c3o",
+  "Jonas Degener",
+  "A distant island across a dark sea under storm clouds",
+  "50% 45%",
+);
+const PHOTO_RED_MOUNTAINS = unsplashPhoto(
+  redMountains,
+  "JgOeRuGD_Y4",
+  "JOHN TOWNER",
+  "Deep red evening light cutting across a mountain range",
+  "50% 42%",
+);
+const PHOTO_MUTED_ROCKY_COAST = unsplashPhoto(
+  mutedRockyCoast,
+  "bJBugcbRXrE",
+  "Ronan Furuta",
+  "A muted rocky coastline beside a calm silver sea",
+  "50% 48%",
+);
+const PHOTO_SILVER_COAST = unsplashPhoto(
+  silverCoast,
+  "2Qjj6Q72XcI",
+  "Jackie Alexander",
+  "Silver ocean light washing over a rocky Tasmanian coast",
+  "52% 48%",
+);
+const PHOTO_AUTUMN_ROAD = unsplashPhoto(
+  autumnRoad,
+  "9BJJ3Azb52g",
+  "Mikhail Mamaev",
+  "A curved road winding through a dark amber autumn forest",
+  "50% 58%",
+);
+const PHOTO_SHADOW_BUILDING = unsplashPhoto(
+  shadowBuilding,
+  "PbPOTwPjoLc",
+  "Cai Fang",
+  "A minimalist concrete building divided by strong black shadows",
+  "48% 50%",
+);
+const PHOTO_WHITE_STAIRWELL = unsplashPhoto(
+  whiteStairwell,
+  "_sEPtlrWtQs",
+  "Randy Laybourne",
+  "A white stairwell patterned with long diagonal shadows",
+  "52% 48%",
+);
+const PHOTO_CONCRETE_WINDOWS = unsplashPhoto(
+  concreteWindows,
+  "MIByvZAgdX8",
+  "Jeffrey Glos",
+  "Horizontal windows crossing a concrete facade in half-shadow",
+  "50% 48%",
+);
+const PHOTO_SUNLIT_LOBBY = unsplashPhoto(
+  sunlitLobby,
+  "sKrn906e7rI",
+  "Declan Sun",
+  "Warm columns and plants inside a quiet glass lobby",
+  "54% 50%",
+);
+const PHOTO_INDUSTRIAL_ROOM = unsplashPhoto(
+  industrialRoom,
+  "fic8jWu7XqA",
+  "Kristian Gonzalez",
+  "Window light entering an empty weathered industrial room",
+  "56% 52%",
+);
+const PHOTO_BRUTALIST_ROOM = unsplashPhoto(
+  brutalistRoom,
+  "o4yUqya3HaI",
+  "Julia Taubitz",
+  "An empty monochrome room lit by fluorescent tubes and a wide window",
+  "50% 46%",
+);
+const PHOTO_WHITE_INTERIOR = unsplashPhoto(
+  whiteInterior,
+  "0-ypHJxt1-w",
+  "Declan Sun",
+  "A bright modern interior with white columns and large windows",
+  "50% 52%",
+);
+const PHOTO_FOGGY_NIGHT_STREET = unsplashPhoto(
+  foggyNightStreet,
+  "rVUz2LI8OkQ",
+  "Urvish Oza",
+  "A rain-softened city street glowing through blue night fog",
+  "50% 52%",
+);
+const PHOTO_WINDOW_LIGHT = unsplashPhoto(
+  windowLight,
+  "L7sLEwuORcg",
+  "F aint",
+  "A single chair and narrow beam of sunlight in an empty room",
+  "56% 50%",
+);
+const PHOTO_FILM_LIGHT_LEAK = unsplashPhoto(
+  filmLightLeak,
+  "n9UcAuxs-Xg",
+  "Linus Belanger",
+  "A dark red and amber film light leak fading into white",
+  "48% 50%",
+);
+const PHOTO_LONELY_TOWER = unsplashPhoto(
+  lonelyTower,
+  "X3dwlVbWqZg",
+  "Chris Weiher",
+  "A solitary red tower against a pale green film sky",
+  "54% 45%",
+);
+const PHOTO_HORIZONTAL_LIGHT = unsplashPhoto(
+  horizontalLight,
+  "Ro1LWK3yaA8",
+  "Linus L",
+  "Abstract blue-white horizontal light reflected on a dark surface",
+);
+const PHOTO_MOUNTAIN_PLANE = unsplashPhoto(
+  mountainPlane,
+  "x5SaLNPcfVY",
+  "Foad Roshan",
+  "A tiny aircraft crossing a pale sky above a snow-covered mountain",
+  "50% 44%",
+);
+const PHOTO_FIELD_HOUSE = unsplashPhoto(
+  fieldHouse,
+  "vVM7ZRq5lI0",
+  "Jade Stephens",
+  "A distant house in a muted green field beneath pale mountains",
+  "50% 54%",
+);
+const PHOTO_BEACH_FENCE = unsplashPhoto(
+  beachFence,
+  "PABUyNob9Pk",
+  "Amador Ramos",
+  "A simple wooden fence crossing quiet sand dunes under a blue sky",
+  "50% 56%",
+);
 
 export const CARD_PHOTOS = [
-  STUDY_PHOTOS.today,
-  STUDY_PHOTOS.login,
-  STUDY_PHOTOS.listening,
-  STUDY_PHOTOS.reading,
-  STUDY_PHOTOS.writing,
-  STUDY_PHOTOS.speaking,
-  STUDY_PHOTOS.coast,
-  STUDY_PHOTOS.editorial,
-  STUDY_PHOTOS.vocabulary,
-  ...CURATED_CARD_PHOTOS,
+  PHOTO_FOGGY_NIGHT_STREET,
+  PHOTO_MISTY_PEAKS,
+  PHOTO_HORIZONTAL_LIGHT,
+  PHOTO_RED_MOUNTAINS,
+  PHOTO_INDUSTRIAL_ROOM,
+  PHOTO_WINDOW_LIGHT,
+  PHOTO_FAROE_COAST,
+  PHOTO_WHITE_INTERIOR,
+  PHOTO_AUTUMN_ROAD,
+  PHOTO_DARK_DUNES,
+  PHOTO_BLUE_MIST_LAKE,
+  PHOTO_STORM_ISLAND,
+  PHOTO_MUTED_ROCKY_COAST,
+  PHOTO_SILVER_COAST,
+  PHOTO_SHADOW_BUILDING,
+  PHOTO_WHITE_STAIRWELL,
+  PHOTO_CONCRETE_WINDOWS,
+  PHOTO_SUNLIT_LOBBY,
+  PHOTO_BRUTALIST_ROOM,
+  PHOTO_FILM_LIGHT_LEAK,
+  PHOTO_LONELY_TOWER,
+  PHOTO_MOUNTAIN_PLANE,
+  PHOTO_FIELD_HOUSE,
+  PHOTO_BEACH_FENCE,
 ] as const satisfies readonly StudyPhoto[];
 
+export const STUDY_PHOTOS = {
+  today: PHOTO_FOGGY_NIGHT_STREET,
+  login: PHOTO_MISTY_PEAKS,
+  listening: PHOTO_HORIZONTAL_LIGHT,
+  reading: PHOTO_RED_MOUNTAINS,
+  writing: PHOTO_INDUSTRIAL_ROOM,
+  speaking: PHOTO_WINDOW_LIGHT,
+  coast: PHOTO_FAROE_COAST,
+  library: PHOTO_WHITE_INTERIOR,
+  editorial: PHOTO_AUTUMN_ROAD,
+  vocabulary: PHOTO_FILM_LIGHT_LEAK,
+} satisfies Record<string, StudyPhoto>;
+
 const PRACTICE_SET_PHOTOS: Readonly<Record<string, StudyPhoto>> = {
-  "original-reading-pocket-wetlands-v1": STUDY_PHOTOS.login,
-  "original-reading-adaptive-lighting-v1": STUDY_PHOTOS.today,
-  "original-reading-ancient-pigments-v1": STUDY_PHOTOS.editorial,
-  "original-reading-coastal-drones-v1": STUDY_PHOTOS.coast,
+  "original-reading-pocket-wetlands-v1": PHOTO_BLUE_MIST_LAKE,
+  "original-reading-adaptive-lighting-v1": PHOTO_HORIZONTAL_LIGHT,
+  "original-reading-ancient-pigments-v1": PHOTO_RED_MOUNTAINS,
+  "original-reading-coastal-drones-v1": PHOTO_FAROE_COAST,
 };
 
 const SKILL_PHOTOS: Readonly<Record<string, StudyPhoto>> = {

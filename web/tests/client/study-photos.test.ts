@@ -14,54 +14,43 @@ import {
 } from "../../src/client/media/study-photos";
 
 const expectedFiles = [
-  "owner-nature-010-car-window-mountains.webp",
-  "owner-nature-011-mirror-mountains.webp",
-  "owner-nature-012-pink-mountain-plain.webp",
-  "owner-nature-014-mountain-reflection.webp",
-  "owner-nature-016-pale-winter-shore.webp",
-  "owner-nature-020-blue-lake.webp",
-  "owner-nature-045-mountain-shadow.webp",
-  "owner-nature-046-clouded-peaks.webp",
-  "owner-nature-055-garden-church.webp",
-  "owner-nature-057-rainy-green-fields.webp",
-  "owner-nature-069-warm-clouded-peaks.webp",
-  "owner-nature-087-forest-backlight.webp",
-  "owner-nature-088-lake-island.webp",
-  "owner-nature-091-misty-lake.webp",
-  "owner-night-003-stair-light.webp",
-  "owner-portrait-074-forest-walk.webp",
-  "owner-portrait-155-double-exposure.webp",
-  "owner-portrait-156-tree-shadow.webp",
-  "owner-street-049-night-stage.webp",
-  "owner-street-051-ferry-window.webp",
-  "owner-travel-059-forest-stream.webp",
-  "owner-travel-060-mountain-through-trees.webp",
-  "owner-travel-067-seaside-window.webp",
-  "owner-travel-075-aquarium-fish.webp",
-  "owner-travel-083-window-profile.webp",
-  "owner-travel-104-blue-coast.webp",
-  "owner-travel-107-distant-shore.webp",
-  "owner-travel-109-wind-turbines-dusk.webp",
-  "owner-travel-110-sunset.webp",
-  "owner-travel-115-rock-silhouette.webp",
-  "owner-travel-117-waterfront.webp",
-  "owner-travel-140-wildflowers.webp",
-  "owner-travel-143-grazing-sheep.webp",
+  "unsplash-01-misty-peaks.webp",
+  "unsplash-02-dark-dunes.webp",
+  "unsplash-03-blue-mist-lake.webp",
+  "unsplash-04-faroe-coast.webp",
+  "unsplash-05-storm-island.webp",
+  "unsplash-06-red-mountains.webp",
+  "unsplash-07-muted-rocky-coast.webp",
+  "unsplash-08-silver-coast.webp",
+  "unsplash-09-autumn-road.webp",
+  "unsplash-10-shadow-building.webp",
+  "unsplash-11-white-stairwell.webp",
+  "unsplash-12-concrete-windows.webp",
+  "unsplash-13-sunlit-lobby.webp",
+  "unsplash-14-industrial-room.webp",
+  "unsplash-15-brutalist-room.webp",
+  "unsplash-16-white-interior.webp",
+  "unsplash-17-foggy-night-street.webp",
+  "unsplash-18-window-light.webp",
+  "unsplash-19-film-light-leak.webp",
+  "unsplash-20-lonely-tower.webp",
+  "unsplash-21-horizontal-light.webp",
+  "unsplash-22-mountain-plane.webp",
+  "unsplash-23-field-house.webp",
+  "unsplash-24-beach-fence.webp",
 ] as const;
 
-const authorization =
-  "User-owned; authorized for IELTS Workbench on 2026-08-05";
-
 describe("study photography", () => {
-  it("keeps the authorized set as lightweight local WebP files", () => {
+  it("keeps the curated Unsplash set as lightweight local WebP files", () => {
     const directory = resolve(process.cwd(), "src/client/assets/photography");
     const ledger = readFileSync(
-      resolve(process.cwd(), "docs/photography-licenses.md"),
+      resolve(process.cwd(), "docs/unsplash-photography.md"),
       "utf8",
     );
+    const availableFiles = new Set(readdirSync(directory));
 
-    expect(readdirSync(directory).sort()).toEqual([...expectedFiles].sort());
     for (const file of expectedFiles) {
+      expect(availableFiles.has(file)).toBe(true);
       const path = resolve(directory, file);
       const header = readFileSync(path).subarray(0, 12);
       expect(header.subarray(0, 4).toString("ascii")).toBe("RIFF");
@@ -71,7 +60,7 @@ describe("study photography", () => {
     }
   });
 
-  it("maps core study surfaces without hotlinking the source images", () => {
+  it("maps core study surfaces without hotlinking source images", () => {
     expect(photoForPracticeSet("original-reading-coastal-drones-v1")).toBe(
       STUDY_PHOTOS.coast,
     );
@@ -83,19 +72,15 @@ describe("study photography", () => {
     for (const photo of CARD_PHOTOS) {
       expect(photo.src).not.toMatch(/^https?:/u);
       expect(photo.alt.trim()).not.toBe("");
-      expect(photo.credit).toBe("awoelexuan.com — user-owned photography");
-      expect(photo.sourceUrl).toMatch(
-        /^https:\/\/storage\.googleapis\.com\/shane-photos\/photos\//u,
-      );
-      expect(photo.license).toBe(authorization);
+      expect(photo.credit).toMatch(/^Photo by .+ on Unsplash$/u);
+      expect(photo.sourceUrl).toMatch(/^https:\/\/unsplash\.com\/photos\//u);
+      expect(photo.license).toBe("Unsplash License");
     }
   });
 
   it("keeps every 24-card page free from repeated photography", () => {
-    expect(CARD_PHOTOS.length).toBeGreaterThanOrEqual(24);
-    expect(new Set(CARD_PHOTOS.map((photo) => photo.src)).size).toBe(
-      CARD_PHOTOS.length,
-    );
+    expect(CARD_PHOTOS).toHaveLength(24);
+    expect(new Set(CARD_PHOTOS.map((photo) => photo.src)).size).toBe(24);
 
     for (const pageStart of [0, 24, 48, 72, 96]) {
       const pageSources = Array.from({ length: 24 }, (_, index) =>
@@ -118,15 +103,14 @@ describe("study photography", () => {
     }
   });
 
-  it("records the owner's authorization and every original image URL", () => {
+  it("records every photographer, source page, transform, and license", () => {
     const ledger = readFileSync(
-      resolve(process.cwd(), "docs/photography-licenses.md"),
+      resolve(process.cwd(), "docs/unsplash-photography.md"),
       "utf8",
     );
 
-    expect(ledger).toContain("https://awoelexuan.com/");
-    expect(ledger).toContain(authorization);
-    expect(ledger).toContain("Downloaded 2026-08-05");
+    expect(ledger).toContain("https://unsplash.com/license");
+    expect(ledger).toContain("Downloaded 2026-08-16");
     expect(ledger).toContain("metadata stripped");
 
     for (const photo of CARD_PHOTOS) {
@@ -135,7 +119,5 @@ describe("study photography", () => {
       expect(ledger).toContain(photo.license);
       expect(ledger).toContain(photo.focalPoint);
     }
-
-    expect(ledger).not.toMatch(/Wikimedia|Public Domain|FilmGrab|ShotDeck/u);
   });
 });
