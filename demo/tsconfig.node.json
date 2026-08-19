@@ -11,5 +11,5 @@
     "noEmit": true,
     "types": ["node", "@cloudflare/workers-types"]
   },
-  "include": ["vite.config.ts", "vitest.config.ts", "src/worker.ts", "scripts"]
+  "include": ["vite.config.ts", "src/worker.ts", "scripts"]
 }

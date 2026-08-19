@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "IELTS Workbench Demo",
+  "name": "IELTS Workbench Static Demo",
   "short_name": "IELTS Demo",
-  "description": "IELTS Workbench 公开面试演示版，使用脱敏样例数据。",
+  "description": "IELTS Workbench 公开静态演示版，使用脱敏样例数据。",
   "lang": "zh-CN",
   "start_url": "/",
   "scope": "/",
@@ -18,4 +18,3 @@
     }
   ]
 }
-
