@@ -1,0 +1,21 @@
+{
+  "id": "/",
+  "name": "IELTS Workbench Demo",
+  "short_name": "IELTS Demo",
+  "description": "IELTS Workbench 公开面试演示版，使用脱敏样例数据。",
+  "lang": "zh-CN",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
+
