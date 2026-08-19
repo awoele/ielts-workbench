@@ -619,9 +619,9 @@
   margin: 0;
   font-family: var(--font-serif);
   font-size: clamp(3rem, 6.2vw, 6.3rem);
-  font-weight: 650;
-  letter-spacing: -0.05em;
-  line-height: 0.95;
+  font-weight: 750;
+  letter-spacing: -0.018em;
+  line-height: 1.05;
 }
 
 .review-entry-list {

@@ -42,8 +42,8 @@
   --success: #315d49;
   --error: #c62828;
 
-  --font-display: "Fraunces Variable", "IELTS CJK Serif", "Noto Serif SC",
-    Georgia, serif;
+  --font-display: "Fraunces Variable", "IELTS CJK Sans", "Noto Sans SC",
+    "PingFang SC", "Microsoft YaHei", Georgia, serif;
   --font-body: "Manrope Variable", "IELTS CJK Sans", "Noto Sans SC",
     "PingFang SC", "Microsoft YaHei", sans-serif;
   --font-utility: "Manrope Variable", "IELTS CJK Sans", "Noto Sans SC",
