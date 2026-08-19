@@ -41,6 +41,21 @@ export default {
       );
     }
 
-    return withSecurityHeaders(await env.ASSETS.fetch(request));
+    const assetResponse = await env.ASSETS.fetch(request);
+    const lastPathSegment = url.pathname.split("/").at(-1) ?? "";
+    const isDocumentRoute =
+      (request.method === "GET" || request.method === "HEAD") &&
+      !lastPathSegment.includes(".");
+
+    if (assetResponse.status === 404 && isDocumentRoute) {
+      const indexUrl = new URL("/index.html", url);
+      const indexRequest = new Request(indexUrl, {
+        method: request.method,
+        headers: request.headers,
+      });
+      return withSecurityHeaders(await env.ASSETS.fetch(indexRequest));
+    }
+
+    return withSecurityHeaders(assetResponse);
   },
 };
